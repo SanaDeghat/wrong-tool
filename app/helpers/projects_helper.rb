@@ -6,13 +6,15 @@ module ProjectsHelper
   BUILD_TIME_SOON = { "after school" => "after school", "evening" => "this evening", "late night" => "tonight",
                       "weekends" => "today" }.freeze
 
-  # "ANBERNIC RG35XX Pro"
+  # "ANBERNIC RG35XX Pro", or that they've not picked one.
   def project_prize_name(project)
-    project.console.full
+    project.console&.full || "None picked"
   end
 
-  # "1.5 of 12 hrs": the hours your pick takes (Project#hours_needed).
+  # "1.5 of 12 hrs": the hours your pick takes (Project#hours_needed). "1.5 hrs" with no pick.
   def project_hours_label(project, hours = project.hours_logged)
+    return "#{project_hours(hours)} hrs" unless project.console
+
     "#{project_hours(hours)} of #{project_hours(project.hours_needed)} hrs"
   end
 

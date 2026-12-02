@@ -4,7 +4,7 @@
     Real names and emails are here, so nothing on this page is recorded. %>
 <div class="spreadsheet onboarding project">
   <%= render "pages/app_bar" %>
-  <% on_seller = @waiting.count { |order| order.project.seller_requests.any? { |ask| ask.pending? && ask.prize == order.prize } } %>
+  <% on_seller = @waiting.count { |order| order.user.seller_requests.any? { |ask| ask.pending? && ask.prize == order.prize } } %>
   <%= render "onboarding/formula_bar", name_box: "A1",
         formula: "=ORDERS(wrong tool)  →  #{@waiting.size} to order#{", #{on_seller} waiting on a seller" if on_seller.positive?}" %>
 
@@ -44,7 +44,7 @@
                 </thead>
                 <tbody>
                   <% orders.each do |order| %>
-                    <% ask = order.waiting? && order.project.seller_requests.find { |it| it.pending? && it.prize == order.prize } %>
+                    <% ask = order.waiting? && order.user.seller_requests.find { |it| it.pending? && it.prize == order.prize } %>
                     <%= render "admin/orders/row", order:, ask: (ask || nil) do %>
                       <% if ask %>
                         <td class="admin__actions">

@@ -162,7 +162,7 @@ module ShopHelper
 
   # The latest ask for each console the project's asked about: { "miyoo" => { url:, host:, status:, label: } }.
   def shop_asks_data(project)
-    project.seller_requests.order(:created_at).to_h { |ask| [ ask.prize, shop_ask_data(ask) ] }
+    project.user.seller_requests.order(:created_at).to_h { |ask| [ ask.prize, shop_ask_data(ask) ] }
   end
 
   # The Seller row on the Customize panel: the console's store, or the seller you asked for and how it's going.

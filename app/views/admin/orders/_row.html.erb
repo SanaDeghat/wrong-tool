@@ -2,8 +2,7 @@
 <%# One claim: who (with their email, for their address on Hack Club Auth), what exactly, where to order it from
     (and the other seller they've asked for, while nobody's decided: `ask`), the hours it took and when, then whatever
     the table puts last (the form, or who ordered it). %>
-<% project = order.project %>
-<% user = project.user %>
+<% user = order.user %>
 <tr id="<%= dom_id(order) %>">
   <th scope="row">
     <%= avatar_tag(user, "admin__avatar", aria: { hidden: true }, role: nil, title: nil) %>

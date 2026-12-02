@@ -6,7 +6,7 @@ class Admin::UsersController < Admin::BaseController
 
   def index
     @query = params[:q].to_s.strip
-    users = User.includes(:project).order(created_at: :desc)
+    users = User.includes(:projects).order(created_at: :desc)
     users = users.search(@query) if @query.present?
     @total = users.count
     @users = users.limit(LIMIT)

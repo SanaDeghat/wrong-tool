@@ -111,11 +111,11 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "only takes the answers onboarding offers" do
     project = projects(:orpheus)
-    project.assign_attributes(tool: "notepad", prize: "switch", pace_minutes: 5, build_time: "never",
+    project.assign_attributes(tool: "notepad", pace_minutes: 5, build_time: "never",
                               repo_url: "my repo")
 
     assert_not project.valid?
-    assert_equal %i[tool prize pace_minutes build_time repo_url].sort, project.errors.attribute_names.sort
+    assert_equal %i[tool pace_minutes build_time repo_url].sort, project.errors.attribute_names.sort
   end
 
   test "your console's colour is one it comes in, or the first one, and goes with the console" do
@@ -123,22 +123,22 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "Miyoo Mini Plus in gray", project.prize_name
     assert_equal "grey", project.console_color.id
 
-    project.prize_color = "purple"
-    assert project.valid?
+    project.user.prize_color = "purple"
+    assert project.user.valid?
     assert_equal "Miyoo Mini Plus in purple", project.prize_name
 
-    project.prize_color = "plaid"
-    assert_not project.valid?
-    assert_equal [ :prize_color ], project.errors.attribute_names
+    project.user.prize_color = "plaid"
+    assert_not project.user.valid?
+    assert_equal [ :prize_color ], project.user.errors.attribute_names
 
     # Grey's a colour the SP comes in too, so it stays; teal isn't one the Miyoo comes in.
-    project.update!(prize: "rg35xxsp", prize_color: "grey")
+    project.user.update!(prize: "rg35xxsp", prize_color: "grey")
     assert_equal "grey", project.prize_color
-    project.update!(prize: "miyoo", prize_color: "teal")
+    project.user.update!(prize: "miyoo", prize_color: "teal")
     assert_nil project.prize_color
     assert_equal "Gray", project.console_color.name
 
-    assert_empty project.orders, "nothing bought"
+    assert_empty project.user.orders, "nothing bought"
   end
 
   test "your pick's extras are ones its maker offers, price it as the maker does, and set the hours it takes" do
@@ -151,23 +151,23 @@ class ProjectTest < ActiveSupport::TestCase
     assert project.afford?(10)
     assert_equal 14, project.build_days.size # 10 hours at 45 minutes
 
-    project.prize_options = { storage: "none" }
-    assert project.valid?
+    project.user.prize_options = { storage: "none" }
+    assert project.user.valid?
     assert_equal 53.99, project.prize_price
     assert_equal 10.0, project.hours_needed # a cheaper choice takes nothing off a promised prize
     assert_equal "Miyoo Mini Plus in gray", project.prize_configuration
 
-    project.prize_options = { storage: "512", bag: "yes" } # Miyoo sells no bags
-    assert_not project.valid?
-    assert_equal [ :prize_options ], project.errors.attribute_names
+    project.user.prize_options = { storage: "512", bag: "yes" } # Miyoo sells no bags
+    assert_not project.user.valid?
+    assert_equal [ :prize_options ], project.user.errors.attribute_names
 
     # A 64 GB card is something the SP sells too, so it carries over; "no card" isn't, so it wouldn't.
-    project.update!(prize_options: { storage: "64" })
-    project.update!(prize: "rg35xxsp")
+    project.user.update!(prize_options: { storage: "64" })
+    project.user.update!(prize: "rg35xxsp")
     assert_equal({ "storage" => "64" }, project.prize_options)
     # And a bigger card and a bag on the SP carry over to the RG34XX SP, which Anbernic sells them for too.
-    project.update!(prize_options: { storage: "128", bag: "yes" })
-    project.update!(prize: "rg34xxsp")
+    project.user.update!(prize_options: { storage: "128", bag: "yes" })
+    project.user.update!(prize: "rg34xxsp")
     assert_equal({ "storage" => "128", "bag" => "yes" }, project.prize_options)
     assert_equal 107.98, project.prize_price
 

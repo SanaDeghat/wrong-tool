@@ -25,7 +25,7 @@ module User::Streakable
     update_columns(current_streak: streak, streak_skip_used_on: skipped_on)
     Reward.award_streak!(self)
     Reward.award_hours!(self)
-    project&.pair&.then { |pair| Reward.award_pair!(pair) }
+    projects.filter_map(&:pair).each { |pair| Reward.award_pair!(pair) }
   end
 
   # Hours on your linked Hackatime projects over some days, as of the last sync. Weekly hours and pair weeks come from
@@ -40,7 +40,7 @@ module User::Streakable
   # instead, so the page that asked shows your hours rather than none until the job's done. If Hackatime can't be
   # reached, the job tries again.
   def sync_streak_if_stale!
-    return unless project&.tracking?
+    return unless tracking?
     return if Rails.cache.read(streak_sync_throttle_key)
 
     streak_synced_at ? sync_streak! : sync_streak_now!
@@ -51,7 +51,7 @@ module User::Streakable
   # Your linked Hackatime projects changed, so time that counted before might not now (or the other way round):
   # every day's rebuilt from the start, straight away. With none linked, there's no streak.
   def refresh_streak!
-    if project&.tracking?
+    if tracking?
       update_column(:streak_synced_at, nil)
       sync_streak!
     else
@@ -68,7 +68,7 @@ module User::Streakable
   # Hitting Refresh wants numbers now, so this syncs inline rather than queueing, and holds off the background sync
   # too.
   def sync_streak_now!
-    return unless project&.tracking?
+    return unless tracking?
     return if Rails.cache.read(manual_streak_sync_key)
 
     Rails.cache.write(manual_streak_sync_key, true, expires_in: MANUAL_STREAK_SYNC_THROTTLE)

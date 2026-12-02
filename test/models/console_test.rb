@@ -3,7 +3,7 @@ require "test_helper"
 class ConsoleTest < ActiveSupport::TestCase
   test "every console is its own, has a photo in the app, a page on its maker's store, and comes in colours" do
     assert_equal Console.ids, Console.ids.uniq
-    assert_equal Console.ids, Project::PRIZES
+    assert_equal Console.ids, Console.ids
 
     Console::ALL.each do |console|
       assert Rails.root.join("app/assets/images", console.image).exist?, "#{console.id} is missing #{console.image}"

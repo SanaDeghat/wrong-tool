@@ -28,7 +28,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the shop is a shelf of every console in hours, never prices, with yours flagged and Clippy at the counter" do
-    projects(:orpheus).update!(prize_color: "purple")
+    users(:orpheus).update!(prize_color: "purple")
     sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
     get shop_path
 
@@ -165,7 +165,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal({ "prize" => "rg35xxsp", "order" => "waiting", "hours_to_spend" => 8.0, "hours_spent" => 12.0 }, response.parsed_body.except("sum", "formula"))
     assert_match(/=BUY\("rg35xxsp", "green"\)\s+→\s+8 hrs left/, response.parsed_body["formula"])
-    assert_equal [ "green", 12 ], projects(:orpheus).orders.sole.values_at(:prize_color, :hours)
+    assert_equal [ "green", 12 ], users(:orpheus).orders.sole.values_at(:prize_color, :hours)
 
     get shop_path
     assert_select "#shop-rg35xxsp[data-state=shipping] .shop__tile-tag", "in the queue"
@@ -189,7 +189,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".shop__say [data-shop-target=typed]", "your RG28XX in black transparent is bought. someone will order it soon."
     assert_select ".sheet-tabs__sum", "RG28XX · in the queue"
 
-    projects(:orpheus).orders.find_by(prize: "rg28xx").ordered!(by: users(:ana), tracking_url: "https://anbernic.com/orders/1")
+    users(:orpheus).orders.find_by(prize: "rg28xx").ordered!(by: users(:ana), tracking_url: "https://anbernic.com/orders/1")
     get shop_path
     assert_select "#shop-rg28xx .shop__tile-tag", "ordered"
   end
@@ -220,7 +220,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
       post shop_order_path, params: { order: { prize: "miyoo" } }, as: :json
       assert_response :unprocessable_entity
       assert_equal "That's 10 hours, and you've 8 approved to spend.", response.parsed_body["error"]
-      assert_empty projects(:orpheus).reload.orders
+      assert_empty users(:orpheus).orders
     end
   end
 

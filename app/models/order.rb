@@ -1,4 +1,4 @@
-# Spending approved hours (Project#hours_to_spend) on a console, like money: one of each, as many as they cover,
+# Spending approved hours (User::Shopper#hours_to_spend, every project's) on a console, like money: one of each, as many as they cover,
 # exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for), from where (the maker's
 # store, or a seller an admin approved for it: SellerRequest), to their address as it is then. It waits until an
 # admin or shop staff orders it (Admin::OrdersController), with a link to follow it by (tracking, or the order on the
@@ -7,7 +7,9 @@
 class Order < ApplicationRecord
   STATUSES = %w[waiting ordered].freeze
 
-  belongs_to :project
+  belongs_to :user
+  # The project they were on when they bought it: only for showing.
+  belongs_to :project, optional: true
   belongs_to :ordered_by, class_name: "User", optional: true
 
   # Where to post it, as their address was when they bought it (User#address).
@@ -20,7 +22,7 @@ class Order < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
   validates :prize, inclusion: { in: Console.ids }
-  validates :prize, uniqueness: { scope: :project_id, message: "is one you've bought already" }
+  validates :prize, uniqueness: { scope: :user_id, message: "is one you've bought already" }
   validate :as_its_maker_sells_it, :covered_by_approved_hours, :addressed, on: :create
 
   scope :waiting, -> { where(status: "waiting") }
@@ -50,7 +52,7 @@ class Order < ApplicationRecord
 
   # The ask for another seller for it that nobody's decided yet, if there is one.
   def pending_seller_request
-    project.seller_requests.pending.find_by(prize:)
+    user.seller_requests.pending.find_by(prize:)
   end
 
   # Ordered, once, with the link to follow it by. Why not, if it can't be: Clippy's line for the queue.
@@ -74,14 +76,14 @@ class Order < ApplicationRecord
     # Its hours, its every option (defaults for any not made), its colour (the first if none), where it comes from
     # and where it goes, all as they are now.
     def price_and_route
-      return unless console && project
+      return unless console && user
 
       @unknown_options = console.unknown_choices(prize_options)
       self.prize_options = console.choices_for(prize_options)
       self.prize_color = prize_color.presence || console.default_color.id
       self.hours = console.hours_for(prize_options)
-      self.seller_url ||= project.seller_requests.find_by(prize:, status: "approved")&.url || console.url
-      self.address ||= project.user.address
+      self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url
+      self.address ||= user.address
     end
 
     def as_its_maker_sells_it
@@ -92,13 +94,13 @@ class Order < ApplicationRecord
     end
 
     def covered_by_approved_hours
-      return unless project && hours && errors.empty?
+      return unless user && hours && errors.empty?
 
-      left = project.hours_to_spend
+      left = user.hours_to_spend
       errors.add(:base, "That's #{hours.to_f.round(1).to_s.delete_suffix(".0")} hours, and you've #{left.round(1).to_s.delete_suffix(".0")} approved to spend.") if hours > left
     end
 
     def addressed
-      errors.add(:base, "We need your address to post it. Share it through Hack Club first.") if project&.user&.needs_address?
+      errors.add(:base, "We need your address to post it. Share it through Hack Club first.") if user&.needs_address?
     end
 end

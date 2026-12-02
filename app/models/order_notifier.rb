@@ -8,7 +8,7 @@ module OrderNotifier
        ":clippy-excited: clippy is doing a little dance. :partyparrot:"
 
   def self.claimed(order)
-    user = order.project.user
+    user = order.user
     text = format(ADMIN_DM, name: user.name.presence || user.public_name, configuration: order.configuration,
                             hours: order.hours.to_f.round(1).to_s.delete_suffix(".0"), seller: order.seller_name, url: order.seller_url)
     User.shop_slack_ids.each do |slack_id|
@@ -19,7 +19,7 @@ module OrderNotifier
   # Noted as Clippy's latest DM as it's queued (User#slack_dmed!). Nothing if they're not on Slack or stopped his
   # messages.
   def self.ordered(order)
-    user = order.project.user
+    user = order.user
     return if user.slack_id.blank? || user.slack_muted_at.present?
 
     user.slack_dmed!

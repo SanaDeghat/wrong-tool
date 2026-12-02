@@ -2,8 +2,8 @@
 # someone's 20 minutes, and ones that broke overnight show it even if nobody's looked.
 class StreakSweepJob < ApplicationJob
   def perform
-    User.joins(:project).where.not(hackatime_uid: nil).find_each do |user|
-      StreakSyncJob.perform_later(user.id) if user.project.tracking?
+    User.where(id: Project.select(:user_id)).where.not(hackatime_uid: nil).find_each do |user|
+      StreakSyncJob.perform_later(user.id) if user.tracking?
     end
   end
 end

@@ -16,7 +16,7 @@ class SellerRequestsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal({ "url" => "https://www.amazon.de/dp/B0MIYOO", "host" => "amazon.de", "status" => "pending", "label" => "in review" }, response.parsed_body)
-    ask = projects(:orpheus).seller_requests.sole
+    ask = users(:orpheus).seller_requests.sole
     assert_equal [ "miyoo", "pending" ], [ ask.prize, ask.status ]
     assert_equal [ "U0KARTIKEY" ], enqueued_jobs.select { |job| job[:job] == SlackMessageJob }.map { |job| job[:args].first }
 
@@ -34,7 +34,7 @@ class SellerRequestsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "after a no, the shop's back to the store, and another link can go in" do
-    ask = projects(:orpheus).seller_requests.create!(prize: "miyoo", url: "https://shop.example/miyoo")
+    ask = users(:orpheus).seller_requests.create!(prize: "miyoo", url: "https://shop.example/miyoo")
     ask.decide!("denied", by: users(:ana))
     sign_in_as(users(:orpheus))
 

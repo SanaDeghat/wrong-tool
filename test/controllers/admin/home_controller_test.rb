@@ -10,8 +10,8 @@ class Admin::HomeControllerTest < ActionDispatch::IntegrationTest
 
   test "admins see what's waiting on them, and every admin page with what it's for" do
     projects(:ana).create_extension!(reason: "exams")
-    projects(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
-    projects(:orpheus).seller_requests.create!(prize: "rg35xx", url: "https://shop.example/rg35xx")
+    users(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
+    users(:orpheus).seller_requests.create!(prize: "rg35xx", url: "https://shop.example/rg35xx")
     sign_in_as(users(:orpheus))
     get admin_root_path
 

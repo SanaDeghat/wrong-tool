@@ -6,7 +6,7 @@ namespace :streaks do
   #   bin/rails streaks:rebuild_comma_projects
   desc "Rebuild streaks for everyone with a comma in a linked Hackatime project's name"
   task rebuild_comma_projects: :environment do
-    users = User.joins(:project).where.not(hackatime_uid: nil).select { |user| user.project.hackatime_projects.any? { |name| name.include?(",") } }
+    users = User.joins(:projects).distinct.where.not(hackatime_uid: nil).select { |user| user.projects.flat_map(&:hackatime_projects).any? { |name| name.include?(",") } }
     users.each(&:refresh_streak!)
     puts "queued a rebuild for #{users.size} #{"user".pluralize(users.size)}"
   end

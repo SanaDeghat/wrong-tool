@@ -109,7 +109,7 @@ class ShopTest < ApplicationSystemTestCase
     fill_in "link to the listing", with: "https://lomiyoo.com/products/miyoo-mini-plus"
     click_on "send"
     assert_selector ".shop__say", text: "that is Miyoo's store, where it comes from already", wait: 5
-    assert_empty projects(:orpheus).seller_requests
+    assert_empty users(:orpheus).seller_requests
 
     fill_in "link to the listing", with: "https://www.aliexpress.com/item/miyoo-mini-plus.html"
     click_on "send"
@@ -119,7 +119,7 @@ class ShopTest < ApplicationSystemTestCase
     assert_selector ".shop__choice", text: "another seller: in review"
     assert_selector ".formula-bar__content", text: '=REQUEST(seller, "Mini Plus") → in review'
     assert_equal [ "miyoo", "https://www.aliexpress.com/item/miyoo-mini-plus.html", "pending" ],
-                 projects(:orpheus).seller_requests.sole.values_at(:prize, :url, :status)
+                 users(:orpheus).seller_requests.sole.values_at(:prize, :url, :status)
     find("#shop-rg35xx .shop__tile-button").click
     assert_selector "[data-shop-target=seller]", exact_text: "Anbernic's store"
 
@@ -139,7 +139,7 @@ class ShopTest < ApplicationSystemTestCase
 
     find(".shop__choice", text: "ship it to me").click
     assert_selector ".shop__say", text: "this isn't checkout. it's 10 of your 20 approved hours on the Mini Plus in gray, from Miyoo's store.", wait: 5
-    assert_empty projects(:orpheus).orders
+    assert_empty users(:orpheus).orders
     find(".shop__choice", text: "yes, ship it to me").click
 
     assert_selector ".shop__say", text: "Mini Plus is bought. someone will order it soon. 10 hours left to spend.", wait: 5
@@ -157,7 +157,7 @@ class ShopTest < ApplicationSystemTestCase
     assert_selector ".shop__say", text: "RG28XX is bought. someone will order it soon. 2 hours left to spend.", wait: 5
     assert_selector "#shop-rg28xx[data-state=shipping]"
     assert_equal [ [ "miyoo", "grey", 10 ], [ "rg28xx", "black", 8 ] ],
-                 projects(:orpheus).orders.order(:created_at).pluck(:prize, :prize_color, :hours).map { |prize, color, hours| [ prize, color, hours.to_i ] }
+                 users(:orpheus).orders.order(:created_at).pluck(:prize, :prize_color, :hours).map { |prize, color, hours| [ prize, color, hours.to_i ] }
   end
 
   test "on a phone the tiles stack two across and Clippy's docked at the bottom" do

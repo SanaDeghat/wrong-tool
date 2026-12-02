@@ -7,7 +7,7 @@ class Review::ClaimsControllerTest < ActionDispatch::IntegrationTest
     users(:ana).update!(review_roles: [ "reviewer" ])
     users(:orpheus).update!(review_roles: [ "reviewer" ])
     @heidi = User.create!(hca_id: "ident!heidi", email: "heidi@hackclub.com", name: "Heidi Hakkuun", first_name: "Heidi", slack_id: "U0HEIDI")
-    @heidi_project = Project.create!(user: @heidi, tool: "email", tool_name: "Email", idea: "a maze", prize: "miyoo", pace_minutes: 45,
+    @heidi_project = Project.create!(user: @heidi, tool: "email", tool_name: "Email", idea: "a maze", pace_minutes: 45,
                                      build_time: "evening", signed_on: Date.new(2026, 10, 1))
     travel_to(Time.utc(2026, 11, 2, 10)) { @first = ship_for(@heidi_project, "Inbox Maze") }
     travel_to(Time.utc(2026, 11, 2, 11)) { @second = ship_for(@heidi_project, "Inbox Maze 2") }

@@ -1,6 +1,6 @@
 # Asking for a console from another seller than the one the shop orders from (Console#vendor): a link to the same
-# console somewhere nearer, so it gets to you without customs. One live ask (waiting or approved) per console for a
-# project; an admin approves or denies it (Admin::SellerRequestsController), and Clippy DMs them either way
+# console somewhere nearer, so it gets to you without customs. One live ask (waiting or approved) per console for
+# someone; an admin approves or denies it (Admin::SellerRequestsController), and Clippy DMs them either way
 # (SellerRequestNotifier). Approved, that's where the console's ordered from if it's their pick, and where it's
 # bought and waiting to be ordered, the order moves to it. Once a console's ordered, it's too late to ask.
 class SellerRequest < ApplicationRecord
@@ -10,7 +10,9 @@ class SellerRequest < ApplicationRecord
   URL_MAX = 2000
   URL_FORMAT = %r{\Ahttps?://[^\s/]+\.[^\s/]+(/\S*)?\z}
 
-  belongs_to :project
+  belongs_to :user
+  # The project they were on when they asked: only for showing.
+  belongs_to :project, optional: true
   belongs_to :decided_by, class_name: "User", optional: true
 
   normalizes :url, with: ->(url) { url.strip }
@@ -32,7 +34,7 @@ class SellerRequest < ApplicationRecord
   def console = Console.find(prize)
 
   # Theirs for this console, if they've bought it.
-  def order = project.orders.find_by(prize:)
+  def order = user.orders.find_by(prize:)
 
   # "aliexpress.com", for a sentence.
   def host = URI(url).host.to_s.delete_prefix("www.")
@@ -63,13 +65,13 @@ class SellerRequest < ApplicationRecord
     end
 
     def one_live_ask_per_console
-      return unless project && SellerRequest.live.exists?(project:, prize:)
+      return unless user && SellerRequest.live.exists?(user:, prize:)
 
       errors.add(:base, "There's a link in for the #{console&.name} already")
     end
 
     def not_ordered_yet
-      return unless project&.orders&.ordered&.exists?(prize:)
+      return unless user&.orders&.ordered&.exists?(prize:)
 
       errors.add(:base, "Your #{console&.name} is ordered already, so it's too late to change where from")
     end

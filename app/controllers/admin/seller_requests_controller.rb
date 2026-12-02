@@ -5,8 +5,8 @@ class Admin::SellerRequestsController < Admin::BaseController
   for_shop_staff
 
   def index
-    @pending = SellerRequest.pending.includes(project: :user).order(:created_at)
-    @decided = SellerRequest.decided.includes(:decided_by, project: :user).order(decided_at: :desc)
+    @pending = SellerRequest.pending.includes(:user, :project).order(:created_at)
+    @decided = SellerRequest.decided.includes(:decided_by, :user, :project).order(decided_at: :desc)
   end
 
   def update

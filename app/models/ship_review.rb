@@ -100,15 +100,17 @@ module ShipReview
       "Only an approved ship's hours can change."
     elsif made.approved_hours && made.approved_hours == granted_hours(ship)
       "That's the hours it has already."
-    elsif ship.approved? && made.approved_hours && (spent = ship.project.hours_spent) > approved_after(ship, made.approved_hours)
+    elsif ship.approved? && made.approved_hours && (spent = ship.project.user.hours_spent) > approved_after(ship, made.approved_hours)
       "They've spent #{spent.round(2).to_s.delete_suffix(".0")} hours in the shop already, so it can't go below that."
     end
   end
 
-  # The project's approved hours with this ship's at these.
+  # What its maker would have approved to spend with this ship's hours at these: the project's (the most of its
+  # approved ships) and every other project of theirs.
   def self.approved_after(ship, hours)
     others = ship.project.ships.approved.where.not(id: ship.id).map { |other| other.approved_hours || other.hours }
-    [ *others, hours ].max.to_f
+    other_projects = ship.project.user.projects.reject { |project| project.id == ship.project_id }.sum(&:hours_approved)
+    [ *others, hours ].max.to_f + other_projects
   end
 
   def self.apply(ship, decision)

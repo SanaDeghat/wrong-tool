@@ -1,8 +1,7 @@
 <%# locals: (ask:) %>
 <%# One ask: who, the console and the seller it comes from now, the link they sent and when, then whatever the table
     puts last (buttons, or the decision). %>
-<% project = ask.project %>
-<% user = project.user %>
+<% user = ask.user %>
 <% console = ask.console %>
 <tr id="<%= dom_id(ask) %>">
   <th scope="row">
@@ -13,7 +12,7 @@
   <td>
     <%= console.full %>
     <small class="admin__muted">
-      <%= link_to "from #{console.vendor.name}", console.url, target: "_blank", rel: "noopener" %><%= " · their pick" if project.prize == ask.prize %><%= " · bought, waiting on this" if ask.pending? && project.orders.waiting.exists?(prize: ask.prize) %>
+      <%= link_to "from #{console.vendor.name}", console.url, target: "_blank", rel: "noopener" %><%= " · their pick" if ask.user.prize == ask.prize %><%= " · bought, waiting on this" if ask.pending? && ask.user.orders.waiting.exists?(prize: ask.prize) %>
     </small>
   </td>
   <td class="admin__reason">

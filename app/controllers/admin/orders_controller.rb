@@ -6,8 +6,8 @@ class Admin::OrdersController < Admin::BaseController
   for_shop_staff
 
   def index
-    @waiting = Order.waiting.includes(project: [ :user, :seller_requests ]).order(:created_at)
-    @ordered = Order.ordered.includes(:ordered_by, project: :user).order(ordered_at: :desc)
+    @waiting = Order.waiting.includes(:project, user: :seller_requests).order(:created_at)
+    @ordered = Order.ordered.includes(:ordered_by, :user, :project).order(ordered_at: :desc)
   end
 
   def update

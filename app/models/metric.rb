@@ -66,7 +66,7 @@ class Metric
   end
 
   def self.linked
-    User.joins(:project).where.not(hackatime_uid: nil).where.not(hackatime_access_token: nil)
+    User.joins(:projects).distinct.where.not(hackatime_uid: nil).where.not(hackatime_access_token: nil)
   end
 
   def self.with_hours(hours, through)

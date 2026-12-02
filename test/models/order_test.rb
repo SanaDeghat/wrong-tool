@@ -66,7 +66,7 @@ class OrderTest < ActiveSupport::TestCase
 
   test "from a seller an admin approved for that console, if there is one" do
     approve(hours: 10)
-    @project.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO").tap { |ship| ship.update!(status: "approved") }
+    @project.user.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO").tap { |ship| ship.update!(status: "approved") }
     order = buy("miyoo")
     assert_equal "https://www.amazon.de/dp/B0MIYOO", order.seller_url
     assert_equal "amazon.de", order.seller_name
@@ -97,7 +97,7 @@ class OrderTest < ActiveSupport::TestCase
     order = buy("miyoo")
     assert_equal Console.find("miyoo").url, order.seller_url
 
-    ask = @project.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
+    ask = @project.user.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
     assert_equal ask, order.pending_seller_request
     assert_match(/asked for it from amazon\.de/, order.ordered!(by: users(:ana), tracking_url: "https://lomiyoo.com/o/1"))
     assert order.reload.waiting?
@@ -107,20 +107,20 @@ class OrderTest < ActiveSupport::TestCase
     assert_nil order.pending_seller_request
     assert_nil order.ordered!(by: users(:ana), tracking_url: "https://www.amazon.de/gp/your-account/order-details?orderID=1")
 
-    late = @project.seller_requests.create(prize: "miyoo", url: "https://www.amazon.fr/dp/B0MIYOO")
+    late = @project.user.seller_requests.create(prize: "miyoo", url: "https://www.amazon.fr/dp/B0MIYOO")
     assert_not late.persisted?, "too late once it's ordered"
   end
 
   test "a no leaves it with the maker's store" do
     approve(hours: 10)
     order = buy("miyoo")
-    @project.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO").decide!("denied", by: users(:ana))
+    @project.user.seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO").decide!("denied", by: users(:ana))
     assert_equal Console.find("miyoo").url, order.reload.seller_url
   end
 
   private
     def buy(prize, **picks)
-      @project.reload.orders.create(prize:, **picks)
+      @project.reload.user.orders.create(prize:, **picks)
     end
 
     def approve(hours:)

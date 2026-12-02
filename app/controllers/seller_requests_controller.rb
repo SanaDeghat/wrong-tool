@@ -4,7 +4,7 @@ class SellerRequestsController < ApplicationController
   before_action :require_project
 
   def create
-    ask = @project.seller_requests.build(seller_request_params)
+    ask = current_user.seller_requests.build(seller_request_params.merge(project: @project))
     if ask.save
       SellerRequestNotifier.requested(ask)
       PostHog.capture(

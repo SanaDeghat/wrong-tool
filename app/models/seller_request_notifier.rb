@@ -13,7 +13,7 @@ module SellerRequestNotifier
   }.freeze
 
   def self.requested(ask)
-    user = ask.project.user
+    user = ask.user
     text = format(ADMIN_DM, name: user.name.presence || user.public_name, console: ask.console.full, url: ask.url)
     User.shop_slack_ids.each do |slack_id|
       SlackMessageJob.perform_later(slack_id, text, link: [ "Decide on wrong tool", "#{Rails.configuration.x.app_url}/admin/seller_requests" ])
@@ -23,7 +23,7 @@ module SellerRequestNotifier
   # Noted as Clippy's latest DM as it's queued (User#slack_dmed!), so a nudge in the same hour holds off. Nothing if
   # they're not on Slack or stopped his messages.
   def self.decided(ask)
-    user = ask.project.user
+    user = ask.user
     return if user.slack_id.blank? || user.slack_muted_at.present?
 
     user.slack_dmed!

@@ -2,8 +2,11 @@
 # from HCA's claims each time they sign in, so it stays current.
 class User < ApplicationRecord
   include Streakable
+  include Shopper
 
-  has_one :project, dependent: :destroy
+  # Everything you've pledged to build. Every one adds to your hours in the shop (Shopper), and the one you're on
+  # (current_project_id, or your newest) is what your project page, Clippy and the leaderboard go by.
+  has_many :projects, -> { order(:created_at, :id) }, dependent: :destroy, inverse_of: :user
   has_many :nudges, dependent: :destroy
 
   # Linking Hackatime gives us their Hackatime ID and a token that reads their projects and hours.
@@ -20,7 +23,22 @@ class User < ApplicationRecord
   validates :hackatime_uid, uniqueness: { message: "is already linked to someone else here" }, allow_nil: true
 
   # Streak days run 2am to 2am local, so they're counted again in the new timezone.
-  after_update_commit :refresh_streak!, if: -> { saved_change_to_timezone? && project&.tracking? }
+  after_update_commit :refresh_streak!, if: -> { saved_change_to_timezone? && tracking? }
+
+  # The project you're on: the one you last opened, or your newest.
+  def project
+    projects.find { |project| project.id == current_project_id } || projects.last
+  end
+
+  # Opening one of your projects makes it the one you're on.
+  def switch_to!(project)
+    update_column(:current_project_id, project.id) unless current_project_id == project.id
+  end
+
+  # Your hours count once Hackatime knows which project one of yours is.
+  def tracking?
+    projects.any?(&:tracking?)
+  end
 
   # Your picture: an animal on a colour, like Google Sheets' anonymous animals, picked from your Hack Club ID so it's
   # always the same one. (Silhouettes from Microsoft's Fluent Emoji, MIT: app/assets/images/animals.)
