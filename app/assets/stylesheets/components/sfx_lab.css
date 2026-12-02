@@ -1,0 +1,178 @@
+/* The sounds & feel lab (app/javascript/sfx/lab.js): only does anything once <html> has a data-feel, which only
+   the lab sets. It uses the individual scale/translate properties, so it stacks on top of any transform the app's
+   own styles already give an element instead of replacing it. */
+
+:where(html[data-feel="subtle"], html[data-feel="bouncy"])
+  :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button) {
+  transition: scale 0.09s ease-out, translate 0.09s ease-out, box-shadow 0.15s ease-out;
+}
+
+html[data-feel="subtle"]
+  :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button):active:not(:disabled) {
+  scale: 0.98;
+  translate: 0 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Bouncy: squish fast on press, spring back past where it started on release. */
+  html[data-feel="bouncy"]
+    :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button) {
+    transition: scale 0.32s cubic-bezier(0.34, 1.8, 0.5, 1), translate 0.32s cubic-bezier(0.34, 1.8, 0.5, 1), box-shadow 0.2s ease-out;
+  }
+
+  html[data-feel="bouncy"]
+    :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button):active:not(:disabled) {
+    scale: 0.93;
+    transition-duration: 0.06s;
+  }
+
+  /* The main buttons lift a little under the pointer. */
+  html[data-feel="bouncy"] :where(.onboarding-button--primary, [type="submit"], .shop__tile-button):hover:not(:disabled) {
+    translate: 0 -1px;
+    box-shadow: 0 3px 8px rgb(0 0 0 / 0.14);
+  }
+
+  /* A disabled button shakes its head. */
+  html[data-feel="bouncy"] :where(button, input[type="submit"]):disabled:active {
+    animation: sfx-shake 0.3s;
+  }
+
+  /* The selection box lands with a bounce. */
+  html[data-feel="bouncy"] .sheet__selection.sfx-pop {
+    animation: sfx-pop 0.22s cubic-bezier(0.34, 1.8, 0.5, 1);
+  }
+
+  /* Menus grow out of what opened them. */
+  html[data-feel="bouncy"] :where(.menu-bar__menu, .menu-bar__dropdown, [role="menu"]) {
+    transform-origin: top left;
+    transition: scale 0.18s cubic-bezier(0.34, 1.5, 0.5, 1), opacity 0.12s ease-out;
+
+    @starting-style {
+      scale: 0.94;
+      opacity: 0;
+    }
+  }
+}
+
+@keyframes sfx-pop {
+  from { scale: 1.12; }
+  to { scale: 1; }
+}
+
+@keyframes sfx-shake {
+  20%, 60% { translate: -3px 0; }
+  40%, 80% { translate: 3px 0; }
+}
+
+.sfx-confetti {
+  position: fixed;
+  z-index: 10000;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* The lab's panel: plain and small, bottom-left so it stays clear of Clippy. */
+.sfx-lab {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 9999;
+  width: 280px;
+  font: 13px/1.35 system-ui, sans-serif;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+
+  &[data-open="false"] .sfx-lab__body { display: none; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.sfx-lab__head {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600 !important;
+  background: #f8f9fa;
+  border: 0;
+
+  small {
+    margin-left: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #0b57d0;
+    background: #d3e3fd;
+    border-radius: 99px;
+  }
+}
+
+.sfx-lab__body {
+  padding: 4px 12px 12px;
+}
+
+.sfx-lab__label {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #747775;
+}
+
+.sfx-lab__row {
+  display: flex;
+  gap: 4px;
+
+  button {
+    flex: 1;
+    padding: 5px 0;
+    background: #fff;
+    border: 1px solid #c7c7c7;
+    border-radius: 8px;
+  }
+
+  [aria-pressed="true"] {
+    color: #fff;
+    background: #1e7b45;
+    border-color: #1e7b45;
+  }
+}
+
+.sfx-lab input[type="range"] {
+  width: 100%;
+  accent-color: #1e7b45;
+}
+
+.sfx-lab__board {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+
+  button {
+    padding: 6px 4px;
+    font-size: 12px;
+    background: #edf2fa;
+    border: 0;
+    border-radius: 6px;
+
+    &:hover { background: #d3e3fd; }
+  }
+}
+
+.sfx-lab__hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #747775;
+
+  a { color: #0b57d0; }
+}
