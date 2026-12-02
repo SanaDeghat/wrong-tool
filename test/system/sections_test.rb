@@ -24,19 +24,19 @@ class SectionsTest < ApplicationSystemTestCase
     assert_link "Lapse ↗", href: "https://lapse.hackclub.com/"
   end
 
-  test "the hero offers both handhelds" do
+  test "the hero's prize shelf and card are cells with formulas, and no hours" do
     visit root_path
     find(".hero__marquee").click
-    assert_selection "B13", formula: "=IF(built(game), MAIL(handheld))"
+    assert_selection "B13", formula: "=IF(built(game), MAIL(prize))"
 
-    find(".hero__photo.hero__handheld--miyoo").click
-    assert_selection "E14", formula: '=IMAGE("miyoo-mini-plus.webp")'
+    find(".hero__pick-head").click
+    assert_selection "B14", formula: "=PICK(prize)"
 
-    find(".hero__or").click
-    assert_selection "D14", formula: '=OR("RG35XX Pro", "Miyoo Mini Plus")'
+    find(".hero__pick-prize", text: "PS5").click
+    find(".hero__pick-card").click
+    assert_selection "B18", formula: '=NEEDS("500 players")'
 
-    find(".hero__caption.hero__handheld--rg35xx").click
-    assert_selection "B18", formula: '=SHIP(handheld, "RG35XX Pro")'
+    assert_no_text(/\bhours?\b/i)
   end
 
   test "the FAQ answers the common questions, with links" do
@@ -52,7 +52,7 @@ class SectionsTest < ApplicationSystemTestCase
   end
 
   test "every sheet ends with the footer, two rows below its content" do
-    { "hero" => "B21", "how-it-works" => "B21", "ideas" => "B22", "examples" => "B25", "faq" => "B23" }.each do |section, address|
+    { "hero" => "B22", "how-it-works" => "B21", "ideas" => "B22", "examples" => "B25", "faq" => "B23" }.each do |section, address|
       visit "/##{section}"
       find("##{section} .sheet-footer__text").click
       assert_selection address, formula: "Made with ♥ by teenagers, for teenagers at Hack Club — a 501(c)(3) nonprofit and a network of 100k+ technical high schoolers."

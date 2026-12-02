@@ -61,7 +61,7 @@ class PhoneLayoutTest < ApplicationSystemTestCase
   end
 
   test "the footer follows each sheet's content" do
-    { "Hero" => "A22", "How it works" => "A33", "Ideas" => "A24", "Examples" => "A57" }.each do |name, address|
+    { "Hero" => "A23", "How it works" => "A33", "Ideas" => "A24", "Examples" => "A57" }.each do |name, address|
       click_on name
       find(".sheet__section:not([hidden]) .sheet-footer__text").click
       assert_selector "[data-cell-selection-target=nameBox]", exact_text: address
