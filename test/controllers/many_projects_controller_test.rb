@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Starting another project from the + on the sheet tabs, and moving between your projects' tabs.
+# Starting another game from + New game (in the app bar, and File > New), and moving between your games' tabs.
 class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:orpheus)
@@ -8,13 +8,18 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(mock_hack_club_auth(uid: @user.hca_id, slack_id: "U0ORPHEUS"))
   end
 
-  test "the + starts another project, with your pace and when you build carried over" do
+  test "+ New game starts another, with your pace and when you build carried over" do
     get project_path
-    assert_select ".sheet-tabs a.sheet-tabs__round-button[href=?]", new_project_path
-    assert_select ".sheet-tab--project", count: 0, text: nil # one project: still "My project"
+    assert_select ".app-bar__new-game[href=?]", new_project_path, text: "New game"
+    assert_select ".app-bar__new-game-tip[role=tooltip]", /This one keeps going, and both add to one shop balance/
+    assert_select "a.menu-bar__entry[href=?]", new_project_path, text: "Game"
+    assert_select ".sheet-tabs__round-button[aria-label='Add sheet']", count: 0, text: nil # the one + is New game
+    assert_select ".sheet-tab--project", count: 1, text: @first.title # your game's tab is named for it
 
     get new_project_path
     assert_response :success
+    assert_select ".app-bar__new-game", count: 0
+    assert_select ".sheet-tab--new[aria-current=page]", "New game"
     assert_select "input[type=radio][name='project[tool]']", count: Project::TOOLS.size
 
     assert_difference -> { @user.projects.count } do
@@ -51,6 +56,7 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".sheet-tab--project[aria-current=page]", text: /#{@first.title}/
     assert_select ".sheet-tab--project[href=?]", open_project_path(second)
+    assert_select "a.menu-bar__entry[href=?]", open_project_path(second), text: /#{second.title}/ # File > Open
 
     get open_project_path(projects(:ana))
     assert_response :not_found

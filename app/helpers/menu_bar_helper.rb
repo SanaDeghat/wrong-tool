@@ -46,8 +46,7 @@ module MenuBarHelper
   private
     def file_menu
       [
-        { label: "New", disabled: true, items: [ { label: "Spreadsheet", disabled: true } ] },
-        { label: "Open", shortcut: "Ctrl+O", disabled: true },
+        *new_and_open,
         { label: "Import", disabled: true },
         { label: "Make a copy", disabled: true },
         SEPARATOR,
@@ -76,6 +75,17 @@ module MenuBarHelper
         SEPARATOR,
         { label: "Print", shortcut: "Ctrl+P", action: "print" }
       ]
+    end
+
+    # Once you have a game: File > New > Game starts another, and File > Open has each of yours, the way Sheets lists
+    # your files.
+    def new_and_open
+      games = signed_in? ? current_user.projects.select(&:persisted?) : []
+      return [ { label: "New", disabled: true, items: [ { label: "Spreadsheet", disabled: true } ] },
+               { label: "Open", shortcut: "Ctrl+O", disabled: true } ] if games.none?
+
+      [ { label: "New", items: [ { label: "Game", href: new_project_path }, { label: "Spreadsheet", disabled: true } ] },
+        { label: "Open", items: games.map { |game| { label: game.title, hint: game.tool_name, href: open_project_path(game) } } } ]
     end
 
     def edit_menu

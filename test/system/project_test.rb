@@ -241,7 +241,7 @@ class ProjectTest < ApplicationSystemTestCase
   test "once you're done with onboarding, its tab goes" do
     sign_in_and_open_project
     assert_no_selector ".sheet-tab", text: "Onboarding"
-    assert_equal [ "My project", "Buddy", "Leaderboard", "Shop", "Gallery" ], all(".sheet-tab").map(&:text)
+    assert_equal [ "A rhythm game in Spreadsheet", "Buddy", "Leaderboard", "Shop", "Gallery" ], all(".sheet-tab").map(&:text)
 
     visit onboarding_path
     assert_selector ".sheet-tab[aria-current=page]", text: "Onboarding"

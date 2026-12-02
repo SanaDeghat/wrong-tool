@@ -1,4 +1,4 @@
-<%# Onboarding and your projects, a sheet each (the + starts another, once you have one), and your buddy, the leaderboard and the shop once you have a project (the
+<%# Onboarding and your games, a sheet each (named for them; + New game in the app bar starts another), and your buddy, the leaderboard and the shop once you have a project (the
     shop, being public, also shows to anyone on it). "My project" stays
     locked until there is one (during onboarding, until you've signed the pledge); once there is, you're done with
     onboarding and its tab goes, except while you're on it. It isn't prefetched: before the
@@ -8,11 +8,9 @@
 <% project_open = local_assigns.fetch(:project_open, false) %>
 <% projects = current_user&.projects.to_a.select(&:persisted?) %>
 <nav class="sheet-tabs" aria-label="Sheets">
-  <% if projects.any? && current != :onboarding %>
-    <%= link_to new_project_path, class: "sheet-tabs__round-button", title: "New project", aria: { label: "New project", current: ("page" if current == :new_project) } do %>
-      <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>
-    <% end %>
-  <% else %>
+  <% games = projects.any? && current != :onboarding %>
+  <%# Sheets' + adds a sheet; once you have a game, starting another is + New game at the top, so there's only the one. %>
+  <% unless games %>
     <button type="button" class="sheet-tabs__round-button" aria-label="Add sheet"><%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %></button>
   <% end %>
   <button type="button" class="sheet-tabs__round-button sheet-tabs__round-button--menu" aria-label="All sheets"><%= inline_svg_tag "icons/sheet_tabs/menu.svg", class: "icon", aria_hidden: true %></button>
@@ -22,8 +20,9 @@
       Onboarding<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
     <% end %>
   <% end %>
-  <% if projects.many? && current != :onboarding %>
-    <%# A tab for each project, named for it; the one you're on is the one /project shows. %>
+  <% if games %>
+    <%# A tab for each of your games, named for it; the one you're on is the one /project shows. While you're starting
+        another, it has a tab too, like a fresh sheet. A line keeps them apart from the rest. %>
     <% on = current_user.project %>
     <% projects.each do |project| %>
       <%= link_to open_project_path(project), class: "sheet-tab sheet-tab--project", title: project.title,
@@ -31,6 +30,12 @@
         <span class="sheet-tab__name"><%= project.title %></span><%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
       <% end %>
     <% end %>
+    <% if current == :new_project %>
+      <%= link_to new_project_path, class: "sheet-tab sheet-tab--new", aria: { current: "page" } do %>
+        <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>New game
+      <% end %>
+    <% end %>
+    <span class="sheet-tabs__divider" aria-hidden="true"></span>
   <% else %>
     <%= link_to project_path, class: "sheet-tab onboarding__project-tab",
           aria: { current: ("page" if current == :project), disabled: !project_open },

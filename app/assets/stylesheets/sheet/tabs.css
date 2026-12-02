@@ -64,9 +64,21 @@
     white-space: nowrap;
   }
 
-  .sheet-tabs__round-button[aria-current="page"] {
-    background: var(--blue-50);
-    color: var(--blue-700);
+  /* Starting another game: its tab while you're on it. */
+  .sheet-tab--new {
+    --icon-size: 18px;
+
+    gap: 6px;
+    padding-inline: 12px 14px;
+  }
+
+  /* Your games on the left, the rest after a line. */
+  .sheet-tabs__divider {
+    flex: none;
+    inline-size: 1px;
+    block-size: 20px;
+    margin-inline: 8px;
+    background: var(--border-header);
   }
 
   /* The sum at the right, like a sheet's "Sum: 12" over a selection. */

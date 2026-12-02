@@ -541,3 +541,34 @@
     }
   }
 }
+
+/* + New game: the Share pill's place and look, and a tooltip saying your game keeps going. */
+@layer sheet {
+  /* Under the pill, from the header (the actions clip what overflows them). */
+  .app-bar__new-game-tip {
+    position: absolute;
+    inset-block-start: calc(100% - 4px);
+    inset-inline-end: 16px;
+    z-index: 20;
+    inline-size: 260px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: #3c4043;
+    color: var(--white);
+    font: 12px/17px var(--font-chrome);
+    white-space: normal;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s 0.3s;
+  }
+
+  .app-bar__new-game:is(:hover, :focus-visible) + .app-bar__new-game-tip {
+    opacity: 1;
+  }
+
+  @media (width <= 600px) {
+    .app-bar__new-game-tip {
+      display: none;
+    }
+  }
+}

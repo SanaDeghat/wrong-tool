@@ -1,0 +1,6 @@
+<%# Starting another game: Sheets' Share pill, with what it does on hover. %>
+<%= link_to new_project_path, class: "app-bar__build-button app-bar__new-game",
+      aria: { describedby: "app-bar-new-game-tip" }, data: { capture: "new_game_clicked", capture_location: "app_bar", turbo_prefetch: false } do %>
+  <span class="app-bar__build-label"><%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %><span>New game</span></span>
+<% end %>
+<span class="app-bar__new-game-tip" id="app-bar-new-game-tip" role="tooltip">Start another game. This one keeps going, and both add to one shop balance.</span>

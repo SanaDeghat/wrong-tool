@@ -97,7 +97,8 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_equal pledged, project.idea.delete_prefix("a ").delete_prefix("an ")
     assert_selector "h1", text: /\AAn? #{Regexp.escape(pledged)} over SSH\z/
     assert_selector ".project__day", text: "Day 1"
-    assert_selector ".sheet-tab[aria-current=page]", text: "My project"
+    assert_selector ".sheet-tab--project[aria-current=page]", text: /over SSH\z/
+    assert_link "New game", href: new_project_path
   end
 
   test "a pledge this tab remembers but that never became a project is there to sign again, not a dead end" do

@@ -4,7 +4,7 @@
 <% project = @new_project %>
 <% tools = onboarding_tools %>
 <div class="spreadsheet onboarding project" data-saved>
-  <%= render "pages/app_bar", onboarding: true, file_name: "new_project", progress: "New sheet", user: current_user %>
+  <%= render "pages/app_bar", onboarding: true, file_name: "untitled_wrong_game", progress: "New game", user: current_user, new_game: false %>
   <%= render "pages/toolbar" %>
   <%= render "onboarding/formula_bar", name_box: "A1", formula: "=NEW(project)" %>
 

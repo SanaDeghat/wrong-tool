@@ -76,7 +76,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1 .project__title", "A rhythm game in Spreadsheet"
     assert_select ".project__meta", /done by Dec 20 · Miyoo Mini Plus in gray, 64GB$/
-    assert_select ".app-bar__progress", "Day 1 of 14"
+    assert_select ".app-bar__new-game[href=?]", new_project_path, text: "New game"
+    assert_select ".app-bar__progress", count: 0
     assert_select ".project__step[data-state=current] .project__step-title", /Link Hackatime/
     assert_select ".project__step[data-state=locked]", /Link your Hackatime project/
     assert_select ".project__setup-count", "1 required step left"
