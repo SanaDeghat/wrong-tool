@@ -2,18 +2,24 @@ module OnboardingHelper
   # The four questions, one per cell down column A.
   def onboarding_steps
     [
-      { label: "Platform", question: "Pick your platform.",
+      { id: "tool", label: "Platform", question: "Pick your platform.",
         help: "Anything not made for making games counts. Game engines don't. You can switch later." },
-      { label: "Project", question: "What are you building?",
+      { id: "idea", label: "Project", question: "What are you building?",
         help: "You can switch it later. Just start something for now :)" },
-      { label: "Prize", question: "Pick your handheld.",
+      { id: "prize", label: "Prize", question: "Pick your handheld.",
         help: "Each takes about the hours it says. Pick the one you'd play; colours, extras and changing your mind come later." },
-      { label: "Commit", question: "Set your pace.",
-        help: "Pick a pace and a time, then sign your pledge." },
-      # Only for someone not signed in yet (onboarding/show leaves it out otherwise).
-      { label: "Email", question: "What's your email?",
-        help: "Your pledge goes on your Hack Club account, the same free one for Wrong Tool and everything else at Hack Club." }
+      # Only for someone not signed in yet (onboarding_steps_for leaves it out otherwise): before the pledge, so
+      # signing it is the last thing, and says who Hack Club is and why they email you.
+      { id: "email", label: "Email", question: "What's your email?",
+        help: "You sign in with Hack Club. This is where they send your code." },
+      { id: "commit", label: "Commit", question: "Set your pace.",
+        help: "Pick a pace and a time, then sign your pledge." }
     ]
+  end
+
+  # The rows someone sees: everything, or without the email if they're signed in already.
+  def onboarding_steps_for(signed_in)
+    signed_in ? onboarding_steps.reject { |step| step[:id] == "email" } : onboarding_steps
   end
 
   # Each wrong tool, the endings the idea slot machine rolls for it, and how its hours are tracked (Lapse recordings,

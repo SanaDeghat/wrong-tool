@@ -1,4 +1,4 @@
-/* A5: your email on the left, what happens at Hack Club on the right. Then the handoff: the sheet dims and a
+/* Your email (before the pledge) on the left, who Hack Club is and why they email you on the right. Then the handoff: the sheet dims and a
    dialog says where you're going while its steps light up and the bar fills (--handoff-ms, from the controller). */
 @layer sections {
   .onboarding-row[data-state="active"]:has(.onboarding-email) {
@@ -9,6 +9,7 @@
     block-size: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: center;
     gap: 24px;
   }
 
@@ -54,15 +55,6 @@
     }
   }
 
-  .onboarding-email__fine {
-    font: 13px/1.4 var(--font-chrome);
-    color: var(--text-secondary);
-
-    a {
-      color: inherit;
-    }
-  }
-
   /* The three steps, as a little table: a header-grey number cell and a text cell per row. */
   .onboarding-next {
     display: flex;
@@ -76,8 +68,12 @@
     background: var(--white);
   }
 
-  .onboarding-email__next {
+  .onboarding-email__about {
     align-self: center;
+
+    a {
+      color: var(--blue-700);
+    }
   }
 
   .onboarding-next__step {

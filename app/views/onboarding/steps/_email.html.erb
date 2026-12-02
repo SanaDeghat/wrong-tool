@@ -1,9 +1,10 @@
-<%# A5, for anyone not signed in yet: where Hack Club Auth sends your code, and what happens over there, so nobody
-    lands on a sign-in page wondering where they are or whether the pledge is gone. Continuing plays the handoff
-    (onboarding/_handoff) and sends this form to Hack Club Auth, with the email as login_hint so it's filled in there. %>
+<%# Your email, for anyone not signed in yet, before the pledge: who Hack Club is, that you sign in with Hack Club Auth,
+    and why they email you, so signing the pledge (the last step) can go straight there with nothing new to explain.
+    Continue only moves on; this form goes to Hack Club Auth when you sign (onboarding/_handoff), with the email as
+    login_hint so it's already filled in there. %>
 <div class="onboarding-email">
   <%= form_tag "/auth/hackclub", class: "onboarding-email__card", novalidate: true,
-        data: { turbo: false, onboarding_target: "signInForm", action: "submit->onboarding#continueToHackClub" } do %>
+        data: { turbo: false, onboarding_target: "signInForm", action: "submit->onboarding#continueFromEmail" } do %>
     <%= hidden_field_tag :origin, onboarding_path, id: nil %>
     <label class="onboarding-email__label" for="onboarding-email">Email</label>
     <span class="onboarding-idea__field onboarding-email__field">
@@ -11,17 +12,39 @@
             maxlength: 254, pattern: '[^\s@]+@[^\s@]+\.[^\s@]+', spellcheck: false, autocomplete: "email", autocapitalize: "off", placeholder: "you@example.com",
             data: { onboarding_target: "email", action: "input->onboarding#typeEmail", ph_mask: true } %>
     </span>
-    <p class="onboarding-email__note" aria-live="polite" data-onboarding-target="emailNote">Hack Club sends a 6-digit code here.</p>
+    <p class="onboarding-email__note" aria-live="polite" data-onboarding-target="emailNote">When you sign your pledge, Hack Club sends a 6-digit code here.</p>
     <button class="onboarding-button onboarding-button--primary onboarding-button--large" disabled data-onboarding-target="emailSubmit">
-      Continue to Hack Club<%= inline_svg_tag "icons/onboarding/arrow-forward.svg", class: "icon", aria_hidden: true %>
+      Continue<%= inline_svg_tag "icons/onboarding/arrow-forward.svg", class: "icon", aria_hidden: true %>
     </button>
-    <p class="onboarding-email__fine">
-      We don't sell your data or spam you. <%= link_to "Privacy policy", "https://hackclub.com/privacy-and-terms", target: "_blank", rel: "noopener" %>
-    </p>
     <% if alert %>
       <p class="onboarding-commit__error" role="alert"><%= alert %></p>
     <% end %>
   <% end %>
 
-  <%= render "onboarding/next_steps", class_name: "onboarding-email__next" %>
+  <%# Who's asking, and why, as three cells. %>
+  <ul class="onboarding-next onboarding-email__about" aria-label="Why we ask">
+    <li class="onboarding-next__step">
+      <span class="onboarding-next__number">1</span>
+      <span class="onboarding-next__text">
+        <b>Hack Club runs Wrong Tool.</b>
+        <span>It's a nonprofit for teenagers who make things, 100k+ high schoolers, and it's who mails your prize.
+          <%= link_to "What's Hack Club?", "https://hackclub.com", target: "_blank", rel: "noopener" %></span>
+      </span>
+    </li>
+    <li class="onboarding-next__step">
+      <span class="onboarding-next__number">2</span>
+      <span class="onboarding-next__text">
+        <b>You sign in with Hack Club Auth.</b>
+        <span>One free account for Wrong Tool and everything else at Hack Club. Already have one? Use that email.</span>
+      </span>
+    </li>
+    <li class="onboarding-next__step">
+      <span class="onboarding-next__number">3</span>
+      <span class="onboarding-next__text">
+        <b>Why your email?</b>
+        <span>There's no password: Hack Club emails you a code to sign in. We don't sell your data or spam you.
+          <%= link_to "Privacy policy", "https://hackclub.com/privacy-and-terms", target: "_blank", rel: "noopener" %></span>
+      </span>
+    </li>
+  </ul>
 </div>

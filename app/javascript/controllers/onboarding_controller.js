@@ -2,18 +2,18 @@ import { Controller } from "@hotwired/stimulus"
 import { Clippy } from "mascot/clippy"
 import { capture, previewing } from "analytics"
 
-// The onboarding sheet: pick a wrong tool (A1), roll or write an idea (A2), pick a handheld (A3), then commit
-// to a pace and sign the pledge it adds up to (A4). Not signed in, holding inks the pledge and A5 asks for your
-// email, says what Hack Club Auth will ask, and hands you over (the handoff). Tapping an answer moves on after a
+// The onboarding sheet: pick a wrong tool (A1), roll or write an idea (A2), pick a handheld (A3), then, if you're
+// not signed in, your email (A4: who Hack Club is and why they email you), and last, commit to a pace and sign the
+// pledge it adds up to. Not signed in, holding inks the pledge and hands you over to Hack Club Auth (the handoff).
+// Rows go by name (data-step-name), since the email row is only there for some. Tapping an answer moves on after a
 // short flash; answered rows fold into cells that reopen them. Answers live in this tab (sessionStorage keeps them
 // across the trip to Hack Club Auth), and the pledge signs itself once you're back.
 const PICK_DELAY = 360
 const ANSWERS_KEY = "wrong-tool:onboarding"
 const ANSWERS = [ "step", "tool", "custom", "genre", "phrase", "twist", "idea", "ideaTool", "ideaOwn", "ideaSkipped", "prize",
-                  "pace", "buildTime", "pledged", "signedOn", "held", "email" ]
+                  "pace", "buildTime", "pledged", "signedOn", "held", "email", "emailDone" ]
 // Set while the pledge is out being signed at Hack Club Auth, so coming back plays the ceremony.
 const SIGNING_KEY = "wrong-tool:signing-pledge"
-const STEP_NAMES = [ "tool", "idea", "prize", "commit", "email" ]
 // The handoff to Hack Club Auth stays up long enough to read (its three steps light up over it), then the browser goes.
 const HANDOFF = { email: 2600, known: 1800, reduced: 1400 }
 // Holding the sign button: it fills over 1.3s (and signs when full); let go early and it runs back in 0.35s.
@@ -26,7 +26,7 @@ const CEREMONY = { tick: 70, signed: 6, ticks: 28, hops: [ 2, 5, 8 ] }
 
 export default class extends Controller {
   static targets = [
-    "row", "summary", "value",
+    "row", "summary", "value", "number", "cell",
     "tool", "otherName", "otherInput", "otherSubmit", "otherVerdict", "otherMood",
     "idea", "reel", "article", "dice", "rollLabel", "useIdea", "ownInput", "useOwn",
     "prize", "mascot", "mascotSprite", "mascotSay",
@@ -35,7 +35,7 @@ export default class extends Controller {
     "signature", "saveError",
     "signIn", "holdFill", "signInLabel", "signHint",
     "signInForm", "email", "emailNote", "emailSubmit", "nextEmail",
-    "handoff", "handoffLead", "handoffStatus", "handoffFormula",
+    "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell",
     "fileName", "progress", "nameBox", "formula", "projectTab"
   ]
   static values = {
@@ -50,15 +50,15 @@ export default class extends Controller {
       genre: "", phrase: "", twist: "", idea: "", ideaTool: null, ideaOwn: false, ideaSkipped: false,
       rolling: false, stop1: true, stop2: true, stop3: true, spin: 0, ownOpen: false, own: "",
       prize: null, pace: null, buildTime: null, pledged: false, signedOn: null, signing: false, signTick: -1,
-      held: false, email: "", emailTried: false,
+      held: false, email: "", emailTried: false, emailDone: false,
       holdP: 0, holding: false, letGo: false, taps: 0, autofill: false,
       ...this.#restoreAnswers()
     }
     // A pledge is only signed for whoever's signed in, and only once it's saved as your project: without one (the
     // save failed, or the project's gone since), a pledge this tab remembers is there to sign again.
     if (!this.signedInValue || !this.hasProjectValue) this.state.pledged = false
-    if (this.state.pledged) this.state.step = 4
-    // Signed in, there's no A5 (and holding signs right away).
+    if (this.state.pledged) this.state.step = this.#at("commit")
+    // Signed in, there's no email row (and holding signs right away).
     if (this.signedInValue) this.state.held = false
     this.state.step = Math.min(this.state.step, this.rowTargets.length)
     // Ideas rolled this visit (as the pledge would store them), so "Roll again" never shows one twice.
@@ -70,7 +70,7 @@ export default class extends Controller {
     addEventListener("pagehide", this.onPageHide)
     this.#askWhoami()
     if (this.signedInValue && takeSigningFlag() && this.#commitReady()) {
-      this.state.step = 4
+      this.state.step = this.#at("commit")
       this.#render()
       this.ceremonyTimer = setTimeout(() => this.#signPledge(), 400)
     }
@@ -108,8 +108,8 @@ export default class extends Controller {
       return
     }
     this.#set({ tool, otherOpen: false, ideaSkipped: s.tool === tool && s.ideaSkipped })
-    this.#completed(1, { tool })
-    this.#after(PICK_DELAY, () => this.#goTo(2))
+    this.#completed(this.#at("tool"), { tool })
+    this.#after(PICK_DELAY, () => this.#goTo(this.#at("idea")))
   }
 
   typeOther({ target }) {
@@ -126,8 +126,8 @@ export default class extends Controller {
     if (!custom) return
     if (this.#verdict().kind === "engine") return this.#did("other_engine_blocked", { custom_tool: custom })
     this.#set({ tool: "other", otherOpen: false, ideaSkipped: false, ideaTool: null })
-    this.#completed(1, { tool: "other", custom_tool: custom })
-    this.#after(PICK_DELAY - 60, () => this.#goTo(2))
+    this.#completed(this.#at("tool"), { tool: "other", custom_tool: custom })
+    this.#after(PICK_DELAY - 60, () => this.#goTo(this.#at("idea")))
   }
 
   // A quick answer under Other: it's your tool.
@@ -199,7 +199,7 @@ export default class extends Controller {
 
   useIdea() {
     if (this.state.rolling || !this.state.idea) return
-    this.#completed(2, { idea_source: this.state.ideaOwn ? "own" : "rolled" })
+    this.#completed(this.#at("idea"), { idea_source: this.state.ideaOwn ? "own" : "rolled" })
     this.#afterIdea()
   }
 
@@ -226,7 +226,7 @@ export default class extends Controller {
     const own = this.state.own.trim()
     if (!own) return
     this.#set({ idea: own, ideaOwn: true, ideaSkipped: false, ownOpen: false, ideaTool: this.state.tool })
-    this.#completed(2, { idea_source: "own" })
+    this.#completed(this.#at("idea"), { idea_source: "own" })
     this.#afterIdea()
   }
 
@@ -234,7 +234,7 @@ export default class extends Controller {
     clearTimeout(this.rollTimer)
     this.#set({ ideaSkipped: true, idea: "", genre: "", phrase: "", twist: "", rolling: false, stop1: true, stop2: true, stop3: true,
                 ideaOwn: false })
-    this.#completed(2, { idea_source: "skipped" })
+    this.#completed(this.#at("idea"), { idea_source: "skipped" })
     this.#afterIdea()
   }
 
@@ -242,13 +242,14 @@ export default class extends Controller {
 
   claim({ params: { prize } }) {
     this.#set({ prize })
-    this.#completed(3, { prize })
-    const { name, hours } = this.prizesValue.find(({ id }) => id === prize)
-    this.#congratulate(`Nice pick! The ${name} is about ${hours} hours of building.`)
-    this.#goTo(4)
+    this.#completed(this.#at("prize"), { prize })
+    const next = this.#afterPrize()
+    // Clippy's on the pledge card, so he says it when you get there (after your email, if that's next).
+    if (next === this.#at("commit")) this.#cheerPrize()
+    this.#goTo(next)
   }
 
-  // A4. Nothing's picked until you pick it.
+  // The commit. Nothing's picked until you pick it.
 
   pickPace({ target }) {
     this.#set({ pace: Number(target.value) })
@@ -276,8 +277,8 @@ export default class extends Controller {
   holdStart(event) {
     const s = this.state
     if (!this.#commitReady() || s.signing || s.pledged || s.signTick >= 0 || s.holding) return
-    // Inked already, waiting on your email: the button's a way back to A5.
-    if (s.held && !this.signedInValue) return this.#goTo(5)
+    // Inked already (back from Hack Club Auth without signing in): holding again goes straight back there.
+    if (s.held && !this.signedInValue) return this.#signIn()
     if (event.pointerId != null) {
       if (event.button !== 0) return
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
@@ -325,13 +326,13 @@ export default class extends Controller {
     event.preventDefault()
   }
 
-  // A5. Your email, then the handoff to Hack Club Auth.
+  // Your email (where Hack Club sends your code when you sign), then on to the pledge.
 
   typeEmail({ target }) {
-    this.#set({ email: target.value })
+    this.#set({ email: target.value, emailDone: false })
   }
 
-  continueToHackClub(event) {
+  continueFromEmail(event) {
     event.preventDefault()
     const s = this.state
     if (s.signing) return
@@ -341,9 +342,16 @@ export default class extends Controller {
       this.#set({ emailTried: true })
       return this.emailTarget.focus()
     }
-    this.#set({ email })
-    this.#completed(5, {}, { transport: "sendBeacon" })
-    this.#handOff("email")
+    this.#set({ email, emailDone: true })
+    this.#saveAnswers()
+    this.#completed(this.#at("email"))
+    this.#cheerPrize()
+    this.#goTo(this.#at("commit"))
+  }
+
+  #cheerPrize() {
+    const prize = this.prizesValue.find(({ id }) => id === this.state.prize)
+    if (prize) this.#congratulate(`Nice pick! The ${prize.name} is about ${prize.hours} hours of building.`)
   }
 
   // Flow
@@ -354,30 +362,51 @@ export default class extends Controller {
     this.#set({ step, otherOpen: false })
     if (moved) this.#viewed()
     const s = this.state
-    if (step === 2 && !s.ideaSkipped && (!s.idea || (s.ideaTool !== s.tool && !s.ideaOwn))) this.roll()
+    if (step === this.#at("idea") && !s.ideaSkipped && (!s.idea || (s.ideaTool !== s.tool && !s.ideaOwn))) this.roll()
     this.rowTargets[step - 1].querySelector("h2").focus({ preventScroll: true })
-    if (step === 5 && !this.state.email) this.emailTarget.focus({ preventScroll: true })
+    if (step === this.#at("email") && !this.state.email) this.emailTarget.focus({ preventScroll: true })
+  }
+
+  // Rows by name, as numbered on the page (1 is the first), and the cell a row shows as (A4, say: the email row,
+  // when it's hidden, doesn't count).
+  #at(name) {
+    return this.rowTargets.findIndex(row => row.dataset.stepName === name) + 1
+  }
+
+  #nameOf(step) {
+    return this.rowTargets[step - 1]?.dataset.stepName ?? null
+  }
+
+  #cell(step) {
+    return `A${this.rowTargets.slice(0, step).filter(row => !row.hidden).length}`
+  }
+
+  // After the prize: your email, if it's asked and not given yet, else the pledge.
+  #afterPrize() {
+    const email = this.#at("email")
+    return email && !this.rowTargets[email - 1].hidden && !this.state.emailDone ? email : this.#at("commit")
   }
 
   // For PostHog. Each step is onboarding_step_viewed when you get to it, onboarding_action for what you try
-  // there, and onboarding_step_completed (1, tool, to 4, commit: the hold that signs in) once it's answered.
+  // there, and onboarding_step_completed (tool, idea, prize, email, then commit: the hold that signs in) once it's
+  // answered. Steps are numbered as the page has them: commit is 4 signed in, 5 not.
   // Leaving before the pledge is signed is onboarding_abandoned, with where you were and what you did last.
   #completed(step, properties, options) {
     this.lastAction = "completed"
-    capture("onboarding_step_completed", { step, step_name: STEP_NAMES[step - 1], ...properties }, options)
+    capture("onboarding_step_completed", { step, step_name: this.#nameOf(step), ...properties }, options)
   }
 
   #viewed() {
     const { step, pledged } = this.state
     if (pledged || previewing()) return
     Object.assign(this, { stepSince: performance.now(), furthestStep: Math.max(this.furthestStep ?? 0, step) })
-    capture("onboarding_step_viewed", { step, step_name: STEP_NAMES[step - 1] })
+    capture("onboarding_step_viewed", { step, step_name: this.#nameOf(step) })
   }
 
   #did(action, properties = {}) {
     this.lastAction = action
     const { step } = this.state
-    capture("onboarding_action", { action, step, step_name: STEP_NAMES[step - 1], ...properties })
+    capture("onboarding_action", { action, step, step_name: this.#nameOf(step), ...properties })
   }
 
   // Off to Hack Club Auth, or done, isn't leaving.
@@ -386,13 +415,13 @@ export default class extends Controller {
     if (this.left || this.stepSince == null || s.signing || s.pledged || s.signTick >= 0) return
     this.left = true
     capture("onboarding_abandoned", {
-      step: s.step, step_name: STEP_NAMES[s.step - 1], furthest_step: this.furthestStep,
+      step: s.step, step_name: this.#nameOf(s.step), furthest_step: this.furthestStep,
       seconds_on_step: Math.round((performance.now() - this.stepSince) / 1000), last_action: this.lastAction ?? null
     }, { transport: "sendBeacon" })
   }
 
   #afterIdea() {
-    this.#goTo(this.state.prize ? 4 : 3)
+    this.#goTo(this.state.prize ? this.#afterPrize() : this.#at("prize"))
   }
 
   // Moves the hold along by `delta` a step until it's full (then `full`) or empty, or, given `stop`, until it
@@ -411,21 +440,26 @@ export default class extends Controller {
     }, HOLD.step)
   }
 
-  // Signing the pledge is signing in. Already signed in, it signs right here. Otherwise the pledge is inked and
-  // A5 asks where Hack Club should send your code, unless you're signed in to Hack Club already (whoami knows your
-  // email): then it's straight to the handoff.
+  // Signing the pledge is signing in. Already signed in, it signs right here. Otherwise the pledge is inked and it's
+  // off to Hack Club Auth with the email you gave (or the one whoami knows, if you're signed in to Hack Club already).
   #finishHold() {
     this.#set({ holding: false, autofill: false })
     const s = this.state
-    this.#completed(4, { pace_minutes: s.pace, build_time: s.buildTime, signed_in: this.signedInValue },
+    this.#completed(this.#at("commit"), { pace_minutes: s.pace, build_time: s.buildTime, signed_in: this.signedInValue },
                     { transport: "sendBeacon" })
     if (this.signedInValue) return this.#signPledge()
 
     this.#set({ held: true })
     this.#saveAnswers()
+    this.#signIn()
+  }
+
+  // To Hack Club Auth. Without an email (none given, and whoami doesn't know one), back to the email row first.
+  #signIn() {
     if (this.hackClubEmail) return this.#handOff("known")
-    this.#congratulate("Inked. One more step: where Hack Club sends your code.")
-    this.#after(PICK_DELAY, () => this.#goTo(5))
+    if (this.state.emailDone && this.state.email) return this.#handOff("email")
+    this.#congratulate("Inked. One more thing: where Hack Club sends your code.")
+    this.#after(PICK_DELAY, () => this.#goTo(this.#at("email")))
   }
 
   // The handoff: the answers stay in this tab, a dialog says what's about to happen (the steps light up one by
@@ -443,6 +477,7 @@ export default class extends Controller {
       ? `You're already signed in to Hack Club${name ? ` as ${name}` : ""}, so this takes a second. Your pledge comes right back here.`
       : "Your email's filled in over there. Press Continue, then:"
     this.handoffFormulaTarget.textContent = `=SIGN_IN("${s.email}")`
+    this.handoffCellTarget.textContent = this.#cell(this.#at("commit"))
     this.handoffStatusTarget.textContent = "Opening Hack Club's sign-in page…"
     const wait = reducedMotion() ? HANDOFF.reduced : HANDOFF[mode]
     const dialog = this.handoffTarget
@@ -473,10 +508,11 @@ export default class extends Controller {
       const { signed_in: signedIn, first_name: firstName, email } = await response.json()
       if (!signedIn) return
       if (firstName) this.hackClubName = firstName
-      // Signed in to Hack Club already: no email to ask for, and A5 isn't a step for you.
+      // Signed in to Hack Club already: no email to ask for, so its row goes (unless you're on it).
       if (email) {
         this.hackClubEmail = email
-        if (this.state.step < 5) this.rowTargets[4]?.toggleAttribute("hidden", true)
+        const row = this.#at("email")
+        if (row && this.state.step !== row) this.rowTargets[row - 1].toggleAttribute("hidden", true)
       }
       this.#render()
     } catch {}
@@ -654,23 +690,29 @@ export default class extends Controller {
     const prize = this.prizesValue.find(prize => prize.id === s.prize)
     const finish = this.#finishDate()
     const held = s.held && !this.signedInValue
-    const done = { 1: !!s.tool, 2: !!s.idea || s.ideaSkipped, 3: !!prize, 4: s.pledged || held, 5: s.pledged }
+    const done = { tool: !!s.tool, idea: !!s.idea || s.ideaSkipped, prize: !!prize, email: s.emailDone && !!s.email,
+                   commit: s.pledged || held }
     const values = {
-      1: toolName,
-      2: s.idea ? capitalize(s.idea) : s.ideaSkipped ? "Not decided yet" : "",
-      3: prize?.full ?? "",
-      4: s.pledged && finish ? `Signed · done by ${shortDate(finish)}` : held ? "Inked · waiting on Hack Club" : "",
-      5: s.email
+      tool: toolName,
+      idea: s.idea ? capitalize(s.idea) : s.ideaSkipped ? "Not decided yet" : "",
+      prize: prize?.full ?? "",
+      email: s.emailDone ? s.email : "",
+      commit: s.pledged && finish ? `Signed · done by ${shortDate(finish)}` : held ? "Inked · waiting on Hack Club" : ""
     }
 
     this.rowTargets.forEach((row, index) => {
       const step = index + 1
+      const name = row.dataset.stepName
       const active = step === s.step
-      const later = step === 2 && s.ideaSkipped && !s.idea
-      row.dataset.state = active ? "active" : done[step] ? "done" : "locked"
-      this.summaryTargets[index].disabled = active || !done[step]
-      this.valueTargets[index].textContent = values[step]
+      const later = name === "idea" && s.ideaSkipped && !s.idea
+      row.dataset.state = active ? "active" : done[name] ? "done" : "locked"
+      this.summaryTargets[index].disabled = active || !done[name]
+      this.valueTargets[index].textContent = values[name]
       this.valueTargets[index].classList.toggle("onboarding-row__value--later", later)
+      // Numbered as shown: with the email row hidden, the pledge is A4.
+      const cell = this.#cell(step)
+      this.numberTargets[index].textContent = cell.slice(1)
+      this.cellTargets[index].textContent = cell
     })
 
     this.#renderTools()
@@ -682,8 +724,9 @@ export default class extends Controller {
     const slug = s.idea ? s.idea.replace(/^(a|an) /i, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36) : "untitled_game"
     this.fileNameTarget.textContent = tool ? slug + tool.extension : "untitled_wrong_game"
     const steps = this.rowTargets.filter(row => !row.hidden).length
-    this.progressTarget.textContent = s.pledged ? "Day 1" : `Step ${Math.min(s.step, steps)} of ${steps}`
-    this.nameBoxTarget.textContent = `A${s.step}`
+    const at = this.#cell(s.step)
+    this.progressTarget.textContent = s.pledged ? "Day 1" : `Step ${at.slice(1)} of ${steps}`
+    this.nameBoxTarget.textContent = at
     this.formulaTarget.textContent = this.#formula(toolName, finish)
     this.element.toggleAttribute("data-saved", s.pledged)
     this.projectTabTarget.setAttribute("aria-disabled", !(s.pledged || this.hasProjectValue))
@@ -691,14 +734,14 @@ export default class extends Controller {
 
   #formula(toolName, finish) {
     const s = this.state
-    switch (s.step) {
-      case 1: return s.otherOpen ? `=PICK("${s.custom || "…"}")` : s.tool ? `=PICK("${toolName}")` : "=PICK(platform)"
-      case 2:
+    switch (this.#nameOf(s.step)) {
+      case "tool": return s.otherOpen ? `=PICK("${s.custom || "…"}")` : s.tool ? `=PICK("${toolName}")` : "=PICK(platform)"
+      case "idea":
         if (s.rolling) return `=IDEA(RAND(), "${toolName}")`
         if (s.ownOpen) return `="${s.own}"`
         return s.idea ? `="${s.idea}"` : `=IDEA(RAND(), "${toolName}")`
-      case 3: return `=PRIZE(${this.#hoursNeeded(s)} hrs)`
-      case 5: return s.signing ? `=SIGN_IN("${s.email}") → #LOADING` : `=SIGN_IN("${s.email.trim() || "…"}")`
+      case "prize": return `=PRIZE(${this.#hoursNeeded(s)} hrs)`
+      case "email": return `=EMAIL("${s.email.trim() || "…"}")`
       default: {
         const idea = this.#pledgeIdea().replace(/^(a|an) /i, "")
         const date = finish ? `DATE(${finish.getMonth() + 1},${finish.getDate()})` : "DATE(?,?)"
@@ -756,7 +799,7 @@ export default class extends Controller {
     })
   }
 
-  // A5: the field, the button and the steps follow what you type. A bad address only says so once you've tried it.
+  // The email row: the field, the button and the steps follow what you type. A bad address only says so once you've tried it.
   #renderEmail() {
     if (!this.hasEmailTarget) return
     const s = this.state
@@ -766,7 +809,7 @@ export default class extends Controller {
     const bad = s.emailTried && !this.emailTarget.checkValidity()
     this.emailTarget.setAttribute("aria-invalid", bad)
     this.emailNoteTarget.toggleAttribute("data-bad", bad)
-    this.emailNoteTarget.textContent = bad ? "That doesn't look like an email yet." : "Hack Club sends a 6-digit code here."
+    this.emailNoteTarget.textContent = bad ? "That doesn't look like an email yet." : "When you sign your pledge, Hack Club sends a 6-digit code here."
     this.nextEmailTargets.forEach(target => { target.textContent = s.email.trim() || "your email" })
   }
 

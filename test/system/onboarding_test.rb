@@ -17,7 +17,7 @@ class OnboardingTest < ApplicationSystemTestCase
     mock_hack_club_auth
     visit onboarding_path
     assert_selector ".formula-bar__name", exact_text: "A1"
-    # Not signed in, there's a fifth step: your email.
+    # Not signed in, there's a fifth step: your email, before the pledge.
     assert_selector ".app-bar__progress", exact_text: "Step 1 of 5"
 
     # Each tile says where its hours come from.
@@ -40,9 +40,30 @@ class OnboardingTest < ApplicationSystemTestCase
 
     assert_selector "h2", text: "Pick your handheld."
     click_on "Mini Plus"
-    assert_selector "h2", text: "Set your pace.", wait: 0.5
-    assert_selector ".onboarding-mascot__bubble", text: "Nice pick! The Mini Plus is about 10 hours of building."
     assert_selector ".onboarding-prize[data-claimed]", text: "Mini Plus", visible: :all
+
+    # Your email comes before the pledge, with who Hack Club is, what Hack Club Auth is, and why they email you.
+    assert_selector "h2", text: "What's your email?", wait: 0.5
+    assert_selector ".app-bar__progress", exact_text: "Step 4 of 5"
+    assert_selector ".onboarding-email__about", text: "Hack Club runs Wrong Tool."
+    assert_selector ".onboarding-email__about", text: "You sign in with Hack Club Auth."
+    assert_selector ".onboarding-email__about", text: "There's no password: Hack Club emails you a code to sign in."
+    assert_selector ".onboarding-email__note", text: "When you sign your pledge, Hack Club sends a 6-digit code here."
+    assert_button "Continue", disabled: true
+
+    fill_in "Email", with: "heidi@example"
+    click_on "Continue"
+    assert_selector ".onboarding-email__note", text: "That doesn't look like an email yet."
+    assert_current_path onboarding_path
+
+    fill_in "Email", with: "heidi@example.com"
+    assert_selector ".formula-bar__content", exact_text: '=EMAIL("heidi@example.com")'
+    assert_equal onboarding_path, find("#onboarding-email", visible: :all).ancestor("form").find("input[name=origin]", visible: :all).value
+    click_on "Continue"
+    assert_selector "h2", text: "Set your pace.", wait: 0.5
+    assert_selector ".app-bar__progress", exact_text: "Step 5 of 5"
+    assert_selector ".onboarding-row[data-state=done]", text: "heidi@example.com"
+    assert_selector ".onboarding-mascot__bubble", text: "Nice pick! The Mini Plus is about 10 hours of building."
 
     # Nothing's picked for you, so there's nothing to sign yet.
     assert_equal [ "20 min", "45 min", "1 hr", "2 hrs", "3 hrs" ], all(".onboarding-chip").first(5).map(&:text)
@@ -82,28 +103,11 @@ class OnboardingTest < ApplicationSystemTestCase
 
     hold_sign_button(seconds: 1.6)
 
-    # Holding inks the pledge, and A5 asks where Hack Club should send your code, saying what happens over there.
-    assert_selector "h2", text: "What's your email?"
-    assert_selector ".app-bar__progress", exact_text: "Step 5 of 5"
-    assert_selector ".onboarding-row[data-state=done]", text: "Inked · waiting on Hack Club"
-    assert_selector ".onboarding-email__next", text: "Hack Club emails you a code."
-    assert_selector ".onboarding-email__next", text: "New to Hack Club? They'll ask your name and birthday too."
-    assert_selector ".onboarding-email__next", text: "You're back here, pledge signed."
-    assert_button "Continue to Hack Club", disabled: true
-
-    fill_in "Email", with: "heidi@example"
-    click_on "Continue to Hack Club"
-    assert_selector ".onboarding-email__note", text: "That doesn't look like an email yet."
-    assert_current_path onboarding_path
-
-    fill_in "Email", with: "heidi@example.com"
-    assert_selector ".onboarding-email__next", text: "Six digits, sent to heidi@example.com."
-    assert_selector ".formula-bar__content", exact_text: '=SIGN_IN("heidi@example.com")'
-    assert_equal onboarding_path, find("#onboarding-email", visible: :all).ancestor("form").find("input[name=origin]", visible: :all).value
-    click_on "Continue to Hack Club"
-
-    # The handoff says where you're going and what to do there, then the browser goes.
+    # Holding inks the pledge and goes straight to Hack Club with your email: the handoff says what to do there.
     assert_selector ".onboarding-handoff[data-open]", text: "Taking you to Hack Club"
+    assert_selector ".onboarding-handoff__cell", exact_text: "A5"
+    assert_selector ".onboarding-handoff__next", text: "Six digits, sent to heidi@example.com."
+    assert_selector ".onboarding-handoff__next", text: "New to Hack Club? They'll ask your name and birthday too."
     assert_selector ".onboarding-handoff", text: "Your email's filled in over there. Press Continue, then:"
     assert_selector ".onboarding-handoff__formula", exact_text: '=SIGN_IN("heidi@example.com")'
 
@@ -202,6 +206,7 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_button "Roll again", wait: 5
     click_on "Use this idea"
     click_on "Mini Plus"
+    give_email
     assert_selector ".onboarding-pledge__tracker",
                     exact_text: "Hours come from Lapse recordings, or the Hackatime plugin for any code you write in an editor."
 
@@ -233,6 +238,7 @@ class OnboardingTest < ApplicationSystemTestCase
     click_on "Figma"
     click_on "Skip for now"
     click_on "RG35XX Pro"
+    give_email
 
     assert_selector ".onboarding-pledge__text", text: "and ship something cursed in Figma"
     find(".onboarding-chip", text: "3 hrs").click
@@ -292,6 +298,14 @@ class OnboardingTest < ApplicationSystemTestCase
   end
 
   private
+    # Not signed in, the email row comes after the prize.
+    def give_email(email = "heidi@example.com")
+      assert_selector "h2", text: "What's your email?"
+      fill_in "Email", with: email
+      click_on "Continue"
+      assert_selector "h2", text: "Set your pace."
+    end
+
     # Presses the sign button and keeps it down, the way you'd hold it.
     def hold_sign_button(seconds:)
       button = find(".onboarding-hold")
