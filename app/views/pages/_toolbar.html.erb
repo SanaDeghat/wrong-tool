@@ -88,6 +88,15 @@
       <%= render "pages/toolbar_button", name: "functions", label: "Functions", menu: "functions", class: "toolbar__button--plain" %>
     </div>
 
+    <% if holiday? %>
+      <%# The holidays: snow falls until you turn it off here (outside the tools, so it's never cut off). %>
+      <button type="button" class="holiday-snow-toggle" aria-pressed="<%= holiday_snow? %>" data-action="holiday#toggleSnow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7"/><path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2"/></svg>
+        <span>Snow</span>
+      </button>
+    <% end %>
+
     <%= render "pages/toolbar_button", name: "keyboard-arrow-up", label: "Hide the menus", command: "hideMenus", pressed: false,
           hint: "Hide the menus (Ctrl+Shift+F)", class: "toolbar__collapse" %>
   </div>
