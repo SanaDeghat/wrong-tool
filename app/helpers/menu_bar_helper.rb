@@ -121,7 +121,9 @@ module MenuBarHelper
         { label: "Group", disabled: true },
         SEPARATOR,
         { label: "Zoom", items: [ 50, 75, 90, 100, 125, 150, 200 ].map { |zoom| { label: "#{zoom}%", command: "zoom", value: zoom } } },
-        { label: "Full screen", action: "fullScreen" }
+        { label: "Full screen", action: "fullScreen" },
+        SEPARATOR,
+        { label: "Sounds", action: "sounds", checked: true }
       ]
     end
 

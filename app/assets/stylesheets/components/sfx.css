@@ -1,0 +1,29 @@
+/* How presses feel (sounds are app/javascript/sfx). Buttons dip a pixel and shrink a hair while held. The individual
+   scale/translate properties stack on any transform an element already has instead of replacing it. */
+@layer components {
+  :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button) {
+    transition: scale 0.09s ease-out, translate 0.09s ease-out;
+  }
+
+  :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button):active:not(:disabled) {
+    scale: 0.98;
+    translate: 0 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(button, [role="button"], input[type="submit"], a[class*="button"], .sheet-tab, .onboarding-chip, .menu-bar__item, .shop__tile-button):active {
+      scale: none;
+      translate: none;
+    }
+  }
+
+  /* Confetti from a ship or a purchase. */
+  .sfx-confetti {
+    position: fixed;
+    z-index: 10000;
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+}
