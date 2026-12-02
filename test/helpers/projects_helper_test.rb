@@ -82,7 +82,7 @@ class ProjectsHelperTest < ActionView::TestCase
     project = projects(:orpheus)
     assert_equal "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Jan 31.", project_schedule_note(project)
     assert_equal({ label: "Done by", value: "Dec 20", note: "at this pace" }, project_goal(project).last)
-    assert_equal({ label: "Logged", value: "0 of 10 hrs", note: "for the Miyoo Mini Plus in gray" }, project_goal(project).first)
+    assert_equal({ label: "This game", value: "0 of 10 hrs", note: "for the Miyoo Mini Plus in gray" }, project_goal(project).first)
     assert_equal "10 hrs · 45 min a day · done by Dec 20 · Miyoo Mini Plus in gray, 64GB", project_meta(project)
   end
 

@@ -1,6 +1,6 @@
 # Your project: the pledge you signed at the end of onboarding, and setting up to build it.
 class ProjectsController < ApplicationController
-  before_action :require_project, only: %i[show update hours new add open]
+  before_action :require_project, only: %i[show update hours new add open dismiss_moment]
 
   # ?step= opens one of the setup steps you can still do (otherwise it's the first one left); ?edit=pace, your pace;
   # ?edit=tool, your tool; ?edit=extension, asking for more time (ExtensionsController).
@@ -58,7 +58,14 @@ class ProjectsController < ApplicationController
   # Another project: what you're making and in what. Your pace and when you build carry over from the one you're on
   # (change them on its page), and so does the console you're working towards, which is yours.
   def new
+    answer_new_game_moment(params[:from])
     @new_project = Project.new(user: current_user, pace_minutes: @project.pace_minutes, build_time: @project.build_time)
+  end
+
+  # "Not now", to Clippy asking if you'd start a new game: he doesn't ask about that again.
+  def dismiss_moment
+    answer_new_game_moment(params[:key])
+    redirect_to project_path
   end
 
   def add
@@ -111,6 +118,12 @@ class ProjectsController < ApplicationController
   end
 
   private
+    def answer_new_game_moment(key)
+      return unless key.to_s.match?(ProjectsHelper::NEW_GAME_MOMENT)
+
+      current_user.update!(new_game_prompts_seen: (current_user.new_game_prompts_seen | [ key ]))
+    end
+
     # Someone followed a buddy invite before they had a project (BuddyInvitesController): now they do, pair them.
     def accept_pending_buddy_invite(project)
       code = session.delete(:buddy_code)

@@ -15,6 +15,8 @@ Rails.application.routes.draw do
   get "projects/new" => "projects#new", as: :new_project
   post "projects" => "projects#add", as: :projects
   get "projects/:id" => "projects#open", as: :open_project
+  # "Not now" to one of Clippy's asks to start a new game.
+  delete "project/moment" => "projects#dismiss_moment", as: :project_moment
   resource :leaderboard, only: :show
   # The consoles you can build for: changing which one's yours, and its colour, and asking for one from another
   # seller (to save on customs).

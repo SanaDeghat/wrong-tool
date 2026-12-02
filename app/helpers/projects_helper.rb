@@ -119,6 +119,34 @@ module ProjectsHelper
     end
   end
 
+  # When Clippy asks whether you'd start a new game, with the button in what he says: your newest ship approved, or in
+  # review, this round; or the first visit back for the holidays, with a game from the first round. Each one shows until
+  # you answer it (start a game, or not now): [key, what he says], or nil.
+  def project_new_game_moment(project, user = current_user)
+    ship = project.latest_ship
+    ship = nil unless ship && ship.created_at.to_date >= Program::DATES.begin
+    key, line =
+      if ship&.approved? then [ "approved:#{ship.id}", "Approved: #{project_hours(ship.approved_hours || ship.hours)} hrs in the shop. Another game gets you closer to the big stuff." ]
+      elsif ship&.in_review? then [ "shipped:#{ship.id}", "Shipped. While it's reviewed, you could start a new game." ]
+      elsif project_from_first_round?(project) && user.projects.one? && Date.current >= Program::DATES.begin
+        [ "relaunch", "Back for the holidays. Keep going on this one, or start a new game." ]
+      end
+    [ key, line ] if key && user.new_game_prompts_seen.exclude?(key)
+  end
+
+  NEW_GAME_MOMENT = /\A(relaunch|shipped:\d+|approved:\d+)\z/
+
+  # "10 hrs", for a game from the first round with hours approved: they're safe in the shop, whatever this round's
+  # "0 of 10" says.
+  def project_first_round_hours(project)
+    hours = project.hours_approved
+    "#{project_hours(hours)} hrs" if project_from_first_round?(project) && hours.positive?
+  end
+
+  def project_from_first_round?(project)
+    project.created_at.to_date <= Program::FIRST_ROUND.end
+  end
+
   # How Clippy feels about where you're at (a mood in mascot/clippy.js).
   def project_clippy_mood(project)
     if !project.hackatime_linked? then "attention"
@@ -139,7 +167,7 @@ module ProjectsHelper
   # deadline, on the Events card: this is the day your hours would be in.)
   def project_goal(project)
     [
-      { label: "Logged", value: project_hours_label(project), note: "for the #{project.prize_name}" },
+      { label: "This game", value: project_hours_label(project), note: "for the #{project.prize_name}" },
       { label: "Daily pace", value: project_pace_label(project.pace_minutes), note: BUILD_TIME_LABELS.fetch(project.build_time),
         pace: true },
       { label: "Done by", value: project_date(project.finish_on), note: "at this pace" }

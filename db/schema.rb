@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -547,6 +547,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
     t.string "prize"
     t.string "prize_color"
     t.json "prize_options", default: {}, null: false
+    t.json "new_game_prompts_seen", default: [], null: false
     t.index ["hackatime_uid"], name: "index_users_on_hackatime_uid", unique: true
     t.index ["hca_id"], name: "index_users_on_hca_id", unique: true
   end
