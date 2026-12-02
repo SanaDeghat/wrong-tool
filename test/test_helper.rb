@@ -11,6 +11,28 @@ module ActiveSupport
     fixtures :all
 
     # Add more helper methods to be used by all tests here...
+
+    # A day of the round that's on (Program::DATES), numbered as the first round's October days were: 6 is its first
+    # day, 7 its second, and so on. Tests written for October keep what they meant ("day two") on any round's dates.
+    def round_date(day)
+      Program::DATES.begin + (day - 6)
+    end
+
+    # As if a play party were set for this day (Program::PLAY_PARTY_ON), for the block.
+    def with_play_party(date)
+      Program.singleton_class.alias_method(:play_party_without_test, :play_party)
+      Program.define_singleton_method(:play_party) { |today = Date.current| date if date >= today }
+      yield
+    ensure
+      Program.singleton_class.alias_method(:play_party, :play_party_without_test)
+      Program.singleton_class.remove_method(:play_party_without_test)
+    end
+
+    # That day at a time of day, in a timezone (UTC unless said).
+    def round_time(day, hour = 12, min = 0, zone: "UTC")
+      date = round_date(day)
+      Time.find_zone(zone).local(date.year, date.month, date.day, hour, min)
+    end
   end
 end
 
@@ -81,12 +103,13 @@ module HackatimeHelpers
     { "start_time" => at.to_f, "end_time" => (at + minutes.minutes).to_f, "duration" => minutes * 60 }
   end
 
-  # What Hackatime says Orpheus built, for the block: `hours` of it, on wrong tool's first day (so every number of
-  # hours has it). The block runs on the day after, so that day's over whatever the time is now.
+  # What Hackatime says Orpheus built, for the block: `hours` of it, on the round's first day (so every number of
+  # hours has it, this week's too). The block runs on the day after, so that day's over whatever the time is now.
   def with_hackatime_hours(hours, uid: "1001")
     before = Hackatime.stubbed_spans
-    Hackatime.stubbed_spans = before.merge(uid => [ hackatime_span(Time.utc(2026, 10, 6, 15), (hours * 60).round) ])
-    travel_to(Time.utc(2026, 10, 7, 12)) { yield }
+    start = Program::DATES.begin
+    Hackatime.stubbed_spans = before.merge(uid => [ hackatime_span(Time.utc(start.year, start.month, start.day, 15), (hours * 60).round) ])
+    travel_to(Time.utc(start.year, start.month, start.day, 12) + 1.day) { yield }
   ensure
     Hackatime.stubbed_spans = before
   end

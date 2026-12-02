@@ -23,17 +23,17 @@ class ProjectTest < ActiveSupport::TestCase
 
     with_hours_needed(10.0) do # a pick that takes 10 hours
       assert_equal 14, project.build_days.size
-      assert_equal Date.new(2026, 10, 6), project.build_days.first
-      assert_equal Date.new(2026, 10, 19), project.finish_on
+      assert_equal Program::DATES.begin, project.build_days.first
+      assert_equal Program::DATES.begin + 13, project.finish_on
     end
     assert_equal 14, project.build_days.size, "the Miyoo, one of the two we promised, is 10 hours as it comes"
   end
 
   test "signing after wrong tool starts counts from that day" do
     project = projects(:orpheus)
-    project.signed_on = Date.new(2026, 10, 8)
+    project.signed_on = round_date(8)
 
-    assert_equal Date.new(2026, 10, 8), project.build_days.first
+    assert_equal round_date(8), project.build_days.first
   end
 
   test "building on weekends only counts Saturdays and Sundays" do
@@ -41,7 +41,9 @@ class ProjectTest < ActiveSupport::TestCase
     project.assign_attributes(build_time: "weekends", pace_minutes: 180)
 
     with_hours_needed(10.0) do
-      assert_equal [ Date.new(2026, 10, 10), Date.new(2026, 10, 11), Date.new(2026, 10, 17), Date.new(2026, 10, 18) ], project.build_days
+      weekends = (Program::DATES.begin..).lazy.select(&:on_weekend?).first(4)
+      assert_equal weekends, project.build_days
+      assert(weekends.all? { |day| day.saturday? || day.sunday? })
     end
   end
 
@@ -178,37 +180,37 @@ end
 class ProjectDeadlineTest < ActiveSupport::TestCase
   test "the deadline is wrong tool's last day, extension or not" do
     project = projects(:orpheus)
-    assert_equal Date.new(2026, 10, 27), project.deadline
+    assert_equal Date.new(2027, 1, 31), project.deadline
 
     extension = project.create_extension!(reason: "exams")
-    assert_equal Date.new(2026, 10, 27), project.reload.deadline
+    assert_equal Date.new(2027, 1, 31), project.reload.deadline
     extension.update!(status: "approved")
-    assert_equal Date.new(2026, 10, 27), project.reload.deadline
-    assert_equal Date.new(2026, 10, 6)..Date.new(2026, 10, 27), project.program_dates
+    assert_equal Date.new(2027, 1, 31), project.reload.deadline
+    assert_equal Program::DATES, project.program_dates
   end
 
   test "ship closes at the end of the deadline where you are, plus two quiet days, once you've shipped" do
     project = projects(:orpheus)
     def project.shipped? = true
-    assert_equal Time.utc(2026, 10, 29, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
+    assert_equal Time.utc(2027, 2, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
 
     users(:orpheus).update!(timezone: "America/New_York")
     project.user.reload
-    assert project.may_ship?(now: Time.utc(2026, 10, 30, 2))
-    assert_not project.may_ship?(now: Time.utc(2026, 10, 30, 4))
+    assert project.may_ship?(now: Time.utc(2027, 2, 3, 2))
+    assert_not project.may_ship?(now: Time.utc(2027, 2, 3, 6))
   end
 
-  test "never shipped, ship stays open through last call" do
+  test "the first round's last call is long past, so never shipped closes with everyone else" do
     project = projects(:orpheus)
-    assert_equal Time.utc(2026, 11, 5, 23, 59, 59), project.ship_cutoff.change(usec: 0)
-    assert project.may_ship?(now: Time.utc(2026, 11, 2, 12))
-    assert_not project.may_ship?(now: Time.utc(2026, 11, 6, 1))
+    assert_equal Time.utc(2027, 2, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0)
+    assert project.may_ship?(now: round_time(10)), "open again for the holiday round"
+    assert_not project.may_ship?(now: Time.utc(2027, 2, 3, 1))
   end
 
   test "nobody can ask for more time any more" do
     project = projects(:orpheus)
     link_hackatime(users(:orpheus))
     project.update!(hackatime_projects: [ "rhythm-game" ], repo_later: true, buddy_skipped: true)
-    assert_not project.reload.extension_requestable?(now: Time.utc(2026, 10, 12, 12)), "set up, unshipped, and early"
+    assert_not project.reload.extension_requestable?(now: round_time(12)), "set up, unshipped, and early"
   end
 end

@@ -3,12 +3,13 @@
 # highest draw, so arms we're unsure about still get tried. Cheers (Nudge::Cheer) are their own bucket, learned on
 # whether they build again the next day.
 class Nudge::Bandit
-  # Which arms make sense in each state. A streak message to someone with no streak is a wasted send.
+  # Which arms make sense in each state. A streak message to someone with no streak is a wasted send. Dramatic Clippy
+  # is out: in the first round it got nobody building in 103 sends and had the most people stopping his messages.
   ARMS = {
-    "zero_hours" => %w[pledge tiny_step social dramatic],
+    "zero_hours" => %w[pledge tiny_step social],
     "on_pace" => %w[streak progress pledge overtake],
     "behind" => %w[progress tiny_step pledge social overtake],
-    "lapsed" => %w[tiny_step dramatic social pledge overtake],
+    "lapsed" => %w[tiny_step social pledge overtake],
     "cheer" => %w[cheer_done cheer_progress cheer_streak cheer_tomorrow cheer_social]
   }.freeze
 

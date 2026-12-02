@@ -124,16 +124,16 @@ class ShipReviewTest < ActiveSupport::TestCase
     ship = ship_now(hours: 3)
     assert_includes decide(ship, "changes_requested").errors.full_messages, "Note to maker needs at least 10 characters: they'll read it"
 
-    travel_to(Time.utc(2026, 11, 10, 12)) do
+    travel_to(Time.utc(2027, 2, 10, 12)) do
       assert_not @project.may_ship?, "closed, for someone who's shipped"
       decide(ship, "changes_requested", note_to_maker: "The demo link 404s.", justification: "checked twice")
       assert ship.reload.changes_requested?
       assert_nil ship.approved_hours
-      assert_equal Time.utc(2026, 11, 17).end_of_day, ship.changes_due_at, "a week from the day, where they are (UTC here)"
+      assert_equal Time.utc(2027, 2, 17).end_of_day, ship.changes_due_at, "a week from the day, where they are (UTC here)"
       assert @project.reload.may_ship?
       assert_not @project.shipped?
     end
-    travel_to(Time.utc(2026, 11, 18, 1)) { assert_not @project.reload.may_ship?, "a week's gone" }
+    travel_to(Time.utc(2027, 2, 18, 1)) { assert_not @project.reload.may_ship?, "a week's gone" }
   end
 
   test "rejecting is final: no shipping again" do

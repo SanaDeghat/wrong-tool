@@ -53,13 +53,13 @@ class Metric
   end
 
   # Every day from `from` to today: the past as it was, today as it is now.
-  def self.backfill!(from = Program::DATES.begin)
+  def self.backfill!(from = Program::FIRST_ROUND.begin)
     (from..Date.current).sum { |day| snapshot!(day) }
   end
 
   # For the admin page: the days there are snapshots for, and each metric's value on each.
   def self.history
-    rows = MetricSnapshot.where(day: Program::DATES.begin..).pluck(:key, :day, :value)
+    rows = MetricSnapshot.where(day: Program::FIRST_ROUND.begin..).pluck(:key, :day, :value)
     days = rows.map(&:second).uniq.sort
     values = rows.each_with_object(Hash.new { |hash, key| hash[key] = {} }) { |(key, day, value), hash| hash[key][day] = value }
     [ days, values ]

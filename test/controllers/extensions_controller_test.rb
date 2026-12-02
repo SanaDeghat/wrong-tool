@@ -33,13 +33,13 @@ class ExtensionsControllerTest < ActionDispatch::IntegrationTest
     extension.update!(status: "approved")
     get project_path
     assert_select ".project__extension[data-state=approved]", "Extended by 7 days."
-    assert_select ".project__event[data-kind=ship] .project__event-day", "27", "everyone's due then now"
-    assert_select ".project__schedule-note", /Ship any time up to Oct 27\./
+    assert_select ".project__event[data-kind=ship] .project__event-day", "31", "everyone's due then now"
+    assert_select ".project__schedule-note", /Ship any time up to Jan 31\./
 
     extension.update!(status: "denied")
     get project_path
     assert_select ".project__extension[data-state=denied]", /No extra days this time/
-    assert_select ".project__event[data-kind=ship] .project__event-day", "27"
+    assert_select ".project__event[data-kind=ship] .project__event-day", "31"
   end
 
   private

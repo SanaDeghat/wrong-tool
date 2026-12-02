@@ -259,11 +259,12 @@
             <%= render layout: "projects/side_section", locals: sections[:events] do %>
             <section class="project__card project__events" aria-labelledby="project-events-title">
               <h2 class="project__card-title" id="project-events-title">Events</h2>
+              <% if (party = Program.play_party) %>
               <div class="project__event" data-kind="party">
-                <span class="project__event-date"><%= project_event_date(Program::PLAY_PARTY_ON) %></span>
+                <span class="project__event-date"><%= project_event_date(party) %></span>
                 <div class="project__event-text">
                   <h3 class="project__event-title">Play party</h3>
-                  <p class="project__event-note"><%= Program::PLAY_PARTY_ON.strftime("%A") %> at 7pm · on stream</p>
+                  <p class="project__event-note"><%= party.strftime("%A") %> at 7pm · on stream</p>
                   <p class="project__event-note">
                     <%= @project.party_queued? ? "We'll play your game live." : "We play everyone's game live. Have something running by then." %>
                   </p>
@@ -277,6 +278,7 @@
                   <% end %>
                 </div>
               </div>
+              <% end %>
               <div class="project__event" data-kind="ship">
                 <span class="project__event-date"><%= project_event_date(@project.deadline) %></span>
                 <div class="project__event-text">

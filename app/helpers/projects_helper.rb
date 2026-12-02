@@ -191,7 +191,7 @@ module ProjectsHelper
         elsif day < today then [ how, built.zero? ? "0" : project_day_time(built) ]
         elsif day == deadline then [ "due", "Due" ]
         elsif index == days.size - 1 then [ "goal", "Goal" ]
-        elsif day == Program::PLAY_PARTY_ON then [ "party", "Party" ]
+        elsif day == Program.play_party then [ "party", "Party" ]
         end
       { date: label, state:, value:, built: (how if day == today && !built.zero?) }
     end
@@ -285,7 +285,11 @@ module ProjectsHelper
       buddy: { icon: "group", label: buddy ? "You + #{buddy_name(buddy)}" : "Buddy",
                value: buddy ? pluralize(project.pair.pair_weeks, "pair week") : project.buddy_invited? ? "Pending" : "Invite",
                tone: buddy ? nil : project.buddy_invited? ? "pending" : "link", dot: buddy_waiting },
-      events: { icon: "event", label: "Play party", value: project_date(Program::PLAY_PARTY_ON), tone: "party" },
+      events: (if (party = Program.play_party)
+                 { icon: "event", label: "Play party", value: project_date(party), tone: "party" }
+               else
+                 { icon: "event", label: "Deadline", value: project_date(project.deadline) }
+               end),
       leaderboard: { icon: "leaderboard", label: "Leaderboard", value: "##{rank}" }
     }
     sections[buddy_waiting ? :buddy : :streak][:open] = true

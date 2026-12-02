@@ -50,8 +50,8 @@ class NudgeBanditTest < ActiveSupport::TestCase
     @context.today = Nudge::Bandit::EXPLORE_UNTIL - 1
     arm, propensity, = not_holdout { Nudge::Bandit.new("lapsed").pick(@context) }
 
-    assert_includes %w[tiny_step dramatic pledge], arm
-    assert_in_delta 1 / 3.0, propensity, 0.001, "social needs peers, so it's out"
+    assert_includes %w[tiny_step pledge], arm
+    assert_in_delta 1 / 2.0, propensity, 0.001, "social needs peers and overtake someone in reach, so they're out"
   end
 
   test "the holdout always gets the same best guess, so we can tell if the bandit helps" do

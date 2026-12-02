@@ -43,8 +43,8 @@ class Admin::ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin__tile", text: /Ship\s*Not yet\s*can ship/m
     assert_select ".admin__ship-details", /Figma.*pong.*Hackatime.*pong/m
     assert_select ".admin__ship-details a[href='https://github.com/ana/pong']"
-    assert_select ".admin__table--days tr", text: /Oct 6\s*2\s*counts for the streak/m
-    assert_select ".admin__table--days tr", text: /Oct 7\s*0\.2\s*under 20 minutes/m
+    assert_select ".admin__table--days tr", text: /Dec 7\s*2\s*counts for the streak/m
+    assert_select ".admin__table--days tr", text: /Dec 8\s*0\.2\s*under 20 minutes/m
     assert_select "#admin-project-ships + p", "Not shipped yet."
     assert_select "form[action=?]", admin_user_impersonation_path(@ana.user)
   end

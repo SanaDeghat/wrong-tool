@@ -41,55 +41,56 @@ class ProjectsHelperTest < ActionView::TestCase
   def schedule_fills_in
     project = projects(:orpheus)
     user = project.user
-    user.streak_activities.create!(activity_date: Date.new(2026, 10, 6), coded_seconds: 45 * 60)
-    user.streak_activities.create!(activity_date: Date.new(2026, 10, 7), coded_seconds: 20 * 60)
-    user.streak_activities.create!(activity_date: Date.new(2026, 10, 9), coded_seconds: 90 * 60)
-    user.update_columns(streak_skip_used_on: Date.new(2026, 10, 8))
+    user.streak_activities.create!(activity_date: round_date(6), coded_seconds: 45 * 60)
+    user.streak_activities.create!(activity_date: round_date(7), coded_seconds: 20 * 60)
+    user.streak_activities.create!(activity_date: round_date(9), coded_seconds: 90 * 60)
+    user.update_columns(streak_skip_used_on: round_date(8))
 
-    days = project_schedule(project, today: Date.new(2026, 10, 10))
+    days = project_schedule(project, today: round_date(10))
     assert_equal [ "hit", "some", "skip", "hit", "today", nil ], days.first(6).map { _1[:state] }
     assert_equal [ "45m", "20m", "Skip", "1.5h", "Today", nil ], days.first(6).map { _1[:value] }
-    assert_equal [ "Oct 6", "7", "8", "9", "10", "11" ], days.first(6).map { _1[:date] }
+    assert_equal [ "Dec 7", "8", "9", "10", "11", "12" ], days.first(6).map { _1[:date] }
     assert_equal({ state: "goal", value: "Goal" }, days[13].slice(:state, :value))
     assert_equal({ gap: true }, days[14], "days skipped between the goal and the deadline")
-    assert_equal({ date: "27", state: "due", value: "Due" }, days.last)
+    assert_equal({ date: "31", state: "due", value: "Due" }, days.last)
     assert_equal 16, days.size
 
-    user.streak_activities.create!(activity_date: Date.new(2026, 10, 10), coded_seconds: 50 * 60)
-    today = project_schedule(project, today: Date.new(2026, 10, 10))[4]
-    assert_equal({ date: "10", state: "today", value: "50m", built: "hit" }, today, "today shows its time, and fills in")
+    user.streak_activities.create!(activity_date: round_date(10), coded_seconds: 50 * 60)
+    today = project_schedule(project, today: round_date(10))[4]
+    assert_equal({ date: "11", state: "today", value: "50m", built: "hit" }, today, "today shows its time, and fills in")
 
     project.update!(pace_minutes: 60)
-    days = project_schedule(project, today: Date.new(2026, 10, 10))
+    days = project_schedule(project, today: round_date(10))
     assert_equal [ "goal", nil, "due" ], days.last(3).map { _1[:state] }
     assert days[-2][:gap], "days skipped between the goal and the deadline"
     assert_equal 12, days.size, "10 sessions, the gap and the deadline"
 
-    project.update!(pace_minutes: 20)
-    days = project_schedule(project, today: Date.new(2026, 10, 10))
-    assert_equal "due", days.find { _1[:date] == "27" }[:state], "the deadline sits among your days when they run past it"
+    project.update!(pace_minutes: 20, build_time: "weekends") # 30 weekend sessions: past the round's last day
+    days = project_schedule(project, today: round_date(10))
+    assert_equal "due", days.find { _1[:date] == "31" }[:state], "the deadline sits among your days when they run past it"
     assert_equal "goal", days.last[:state]
 
-    project.update!(pace_minutes: 45)
-    days = project_schedule(project, today: Date.new(2026, 10, 12))
+    project.update!(pace_minutes: 45, build_time: "evening")
+    days = project_schedule(project, today: round_date(12))
     assert_equal [ "hit", "some", "skip", "hit", "hit", "missed", "today" ], days.first(7).map { _1[:state] }
     assert_equal "0", days[5][:value]
-    assert_equal "party", project_schedule(project, today: Date.new(2026, 10, 6))[2][:state]
+    assert_nil project_schedule(project, today: round_date(6))[2][:state], "no party set for the round"
+    with_play_party(round_date(8)) { assert_equal "party", project_schedule(project, today: round_date(6))[2][:state] }
   end
 
   test "the schedule says when your hours would be in, and that you ship any time up to the deadline" do
     project = projects(:orpheus)
-    assert_equal "14 sessions of 45 min gets you there by Oct 19. Ship any time up to Oct 27.", project_schedule_note(project)
-    assert_equal({ label: "Done by", value: "Oct 19", note: "at this pace" }, project_goal(project).last)
+    assert_equal "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Jan 31.", project_schedule_note(project)
+    assert_equal({ label: "Done by", value: "Dec 20", note: "at this pace" }, project_goal(project).last)
     assert_equal({ label: "Logged", value: "0 of 10 hrs", note: "for the Miyoo Mini Plus in gray" }, project_goal(project).first)
-    assert_equal "10 hrs · 45 min a day · done by Oct 19 · Miyoo Mini Plus in gray, 64GB", project_meta(project)
+    assert_equal "10 hrs · 45 min a day · done by Dec 20 · Miyoo Mini Plus in gray, 64GB", project_meta(project)
   end
 
   test "an approved extension doesn't move the deadline on the schedule" do
     project = projects(:orpheus)
     project.create_extension!(reason: "exams", status: "approved")
-    assert_equal "14 sessions of 45 min gets you there by Oct 19. Ship any time up to Oct 27.", project_schedule_note(project)
-    assert_equal({ date: "27", state: "due", value: "Due" }, project_schedule(project, today: Date.new(2026, 10, 12)).last)
+    assert_equal "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Jan 31.", project_schedule_note(project)
+    assert_equal({ date: "31", state: "due", value: "Due" }, project_schedule(project, today: round_date(12)).last)
   end
 
   test "the hours track runs to your pick, at the hours its price takes, with the shoutout on the way" do
