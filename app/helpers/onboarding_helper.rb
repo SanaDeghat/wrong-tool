@@ -13,7 +13,7 @@ module OnboardingHelper
       { id: "email", label: "Email", question: "What's your email?",
         help: "You sign in with Hack Club. This is where they send your code." },
       { id: "commit", label: "Commit", question: "Set your pace.",
-        help: "Pick a pace and a time, then sign your pledge." }
+        help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
   end
 

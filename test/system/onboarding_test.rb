@@ -65,11 +65,11 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-row[data-state=done]", text: "heidi@example.com"
     assert_selector ".onboarding-mascot__bubble", text: "Nice pick! The Mini Plus is about 10 hours of building."
 
-    # Nothing's picked for you, so there's nothing to sign yet.
+    # The pace starts at 45 min; when you build is yours to pick, so there's nothing to sign yet.
     assert_equal [ "20 min", "45 min", "1 hr", "2 hrs", "3 hrs" ], all(".onboarding-chip").first(5).map(&:text)
-    assert_no_checked_field "45 min", visible: :all
+    assert_checked_field "45 min", visible: :all
     assert_button "Hold to sign with Hack Club", disabled: true
-    assert_selector ".onboarding-commit__sign-hint", text: "Answer both to sign."
+    assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".onboarding-pledge__signature", visible: :hidden
     assert_selector ".onboarding-pledge__text", text: /and ship an? #{Regexp.escape(pledged)}/
     assert_selector ".onboarding-pledge__text", text: "every day and ship"

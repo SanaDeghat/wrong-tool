@@ -9,6 +9,8 @@ import { capture, previewing } from "analytics"
 // short flash; answered rows fold into cells that reopen them. Answers live in this tab (sessionStorage keeps them
 // across the trip to Hack Club Auth), and the pledge signs itself once you're back.
 const PICK_DELAY = 360
+// The pace that's picked until you pick another: most people start at 45 minutes a day.
+const DEFAULT_PACE = 45
 const ANSWERS_KEY = "wrong-tool:onboarding"
 const ANSWERS = [ "step", "tool", "custom", "genre", "phrase", "twist", "idea", "ideaTool", "ideaOwn", "ideaSkipped", "prize",
                   "pace", "buildTime", "pledged", "signedOn", "held", "email", "emailDone" ]
@@ -49,7 +51,7 @@ export default class extends Controller {
       step: 1, tool: null, custom: "", otherOpen: false,
       genre: "", phrase: "", twist: "", idea: "", ideaTool: null, ideaOwn: false, ideaSkipped: false,
       rolling: false, stop1: true, stop2: true, stop3: true, spin: 0, ownOpen: false, own: "",
-      prize: null, pace: null, buildTime: null, pledged: false, signedOn: null, signing: false, signTick: -1,
+      prize: null, pace: DEFAULT_PACE, buildTime: null, pledged: false, signedOn: null, signing: false, signTick: -1,
       held: false, email: "", emailTried: false, emailDone: false,
       holdP: 0, holding: false, letGo: false, taps: 0, autofill: false,
       ...this.#restoreAnswers()
@@ -249,7 +251,7 @@ export default class extends Controller {
     this.#goTo(next)
   }
 
-  // The commit. Nothing's picked until you pick it.
+  // The commit. The pace starts at 45 min; when you build is yours to pick.
 
   pickPace({ target }) {
     this.#set({ pace: Number(target.value) })
