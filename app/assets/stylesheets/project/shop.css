@@ -161,6 +161,43 @@
     border-inline-start: 0;
   }
 
+  /* Under TO SPEND: what each game got approved, summed. */
+  .shop__stat-sum {
+    grid-column: 11 / 13;
+    grid-row: 3;
+    align-self: center;
+    padding: 0 12px;
+    font: 12px var(--font-mono);
+    color: var(--grey-600);
+    white-space: nowrap;
+  }
+
+  /* Under what Clippy says: another game, for more hours. */
+  .shop__new-game {
+    --icon-size: 18px;
+
+    align-self: flex-start;
+    block-size: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-block-start: 8px;
+    padding: 0 16px 0 12px;
+    border-radius: 17px;
+    background: var(--sky-200);
+    font: 500 14px var(--font-chrome);
+    text-decoration: none;
+
+    &,
+    &:hover {
+      color: var(--navy-900);
+    }
+
+    &:hover {
+      background: var(--sky-250);
+    }
+  }
+
   .shop__stat-label {
     font: 600 10px var(--font-mono);
     letter-spacing: 0.5px;
@@ -900,6 +937,10 @@
   /* Phones: four columns, the shelf as two columns of tiles under their headers, and Clippy docked at the
      bottom, where customizing happens in the conversation. */
   @media (width <= 600px) {
+    .shop__stat-sum {
+      display: none;
+    }
+
     .shop__column-headers {
       min-inline-size: 0;
     }

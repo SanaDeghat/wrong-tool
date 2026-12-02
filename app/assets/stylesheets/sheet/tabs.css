@@ -64,6 +64,66 @@
     white-space: nowrap;
   }
 
+  /* The game you're on: its name goes to it, its ▾ opens its menu. */
+  div.sheet-tab--project {
+    .sheet-tab__name {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  .sheet-tab__menu-button {
+    display: grid;
+    place-items: center;
+    anchor-name: --sheet-tab-menu;
+    border-radius: 50%;
+    color: inherit;
+
+    &:hover {
+      background: var(--hover-chrome);
+    }
+  }
+
+  .sheet-tab__menu {
+    position-anchor: --sheet-tab-menu;
+    position-area: top span-right;
+    margin: 0 0 4px;
+    min-inline-size: 220px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--surface-grid);
+    box-shadow: 0 2px 6px 2px rgb(60 64 67 / 15%), 0 1px 2px rgb(60 64 67 / 30%);
+    font: 14px var(--font-chrome);
+  }
+
+  .sheet-tab__menu-item {
+    --icon-size: 18px;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 32px;
+    padding: 0 16px;
+    color: var(--text-primary);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--hover-chrome);
+    }
+
+    &[aria-disabled="true"] {
+      color: var(--text-placeholder);
+      background: none;
+    }
+  }
+
+  .sheet-tab__menu-separator {
+    display: block;
+    margin: 6px 0;
+    border-block-start: 1px solid var(--border-header);
+  }
+
   /* Starting another game: its tab while you're on it. */
   .sheet-tab--new {
     --icon-size: 18px;

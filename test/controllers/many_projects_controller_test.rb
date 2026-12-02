@@ -14,7 +14,7 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".app-bar__new-game-tip[role=tooltip]", /This one keeps going, and both add to one shop balance/
     assert_select "a.menu-bar__entry[href=?]", new_project_path, text: "Game"
     assert_select ".sheet-tabs__round-button[aria-label='Add sheet']", count: 0, text: nil # the one + is New game
-    assert_select ".sheet-tab--project", count: 1, text: @first.title # your game's tab is named for it
+    assert_select ".sheet-tab--project .sheet-tab__name", count: 1, text: @first.title # your game's tab is named for it
 
     get new_project_path
     assert_response :success
@@ -98,7 +98,53 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".leaderboard__footnote", /counting every game you've linked\. Week 1 is Dec 7 to 13, week 2 is Dec 14 to 20\./
   end
 
+  test "the shop is one balance: every game's hours, the sum written out, and Clippy's way to another" do
+    second = @user.projects.create!(tool: "email", tool_name: "Email", idea: "a mystery", pace_minutes: 20,
+                                    build_time: "evening", signed_on: Date.current)
+    approve!(@first, 10)
+    approve!(second, 4)
+    get shop_path
+    assert_select ".shop__stat-sum", "=10+4 · 2 games"
+    assert_select ".shop__new-game[href=?]", new_project_path, text: /Start another game/
+    assert_select "[data-shop-hours-value=?]", @user.reload.hours_logged.to_s
+
+    second.ships.destroy_all
+    get shop_path
+    assert_select ".shop__stat-sum", count: 0 # one game approved: nothing to sum
+  end
+
+  test "the leaderboard has you once, with +1 for your other game" do
+    link_hackatime(@user)
+    @first.update!(hackatime_projects: [ "rhythm-game" ], repo_later: true, buddy_skipped: true)
+    @user.projects.create!(tool: "email", tool_name: "Email", idea: "a mystery", pace_minutes: 20,
+                           build_time: "evening", signed_on: Date.current)
+    get leaderboard_path
+    assert_select ".leaderboard__more[title=?]", "1 more game", text: "+1"
+  end
+
+  test "the game tab you're on has a ▾ menu: rename, its tool, ship, and New game" do
+    get project_path
+    assert_select ".sheet-tab--project[aria-current=page] button[popovertarget=sheet-tab-menu]"
+    assert_select "#sheet-tab-menu[popover]" do
+      assert_select "a[href=?]", project_path(rename: 1), text: "Rename"
+      assert_select "a[href=?]", project_path(edit: "tool"), text: "Change this game's tool"
+      assert_select "a[href=?]", project_ship_path, text: "Ship"
+      assert_select "a[href=?]", new_project_path, text: /New game/
+      assert_select "[aria-disabled=true]", count: 2
+    end
+
+    get project_path(rename: 1)
+    assert_select ".project__title-wrap[data-project-title-rename-value=true]"
+  end
+
   private
+    def approve!(project, hours)
+      project.ships.create!(title: "Beat Sheet", description: "A rhythm game where every beat is a cell lighting up in time.",
+                            repo_url: "https://example.com/repo", demo_url: "https://example.com/demo", hours:,
+                            screenshot: Rack::Test::UploadedFile.new(file_fixture("screenshot.png"), "image/png"),
+                            screenshot_shows_game: true).tap { |ship| ship.update_columns(status: "approved") }
+    end
+
     def sign_in_as(_auth)
       post "/auth/hackclub"
       follow_redirect!

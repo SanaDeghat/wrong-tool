@@ -25,9 +25,30 @@
         another, it has a tab too, like a fresh sheet. A line keeps them apart from the rest. %>
     <% on = current_user.project %>
     <% projects.each do |project| %>
-      <%= link_to open_project_path(project), class: "sheet-tab sheet-tab--project", title: project.title,
-            aria: { current: ("page" if current == :project && project == on) }, data: { turbo_prefetch: false } do %>
-        <span class="sheet-tab__name"><%= project.title %></span><%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+      <% if current == :project && project == on %>
+        <%# The game you're on: its ▾ opens what you can do with it, as a sheet tab's does (a popover, so the tab
+            strip's scrolling doesn't cut it off). %>
+        <div class="sheet-tab sheet-tab--project" aria-current="page">
+          <%= link_to project_path, class: "sheet-tab__name", title: project.title, data: { turbo_prefetch: false } do %><%= project.title %><% end %>
+          <button type="button" class="sheet-tab__menu-button" popovertarget="sheet-tab-menu" aria-label="<%= project.title %> menu">
+            <%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+          </button>
+          <div class="sheet-tab__menu" id="sheet-tab-menu" popover role="menu" aria-label="<%= project.title %>">
+            <%= link_to "Rename", project_path(rename: 1), class: "sheet-tab__menu-item", role: "menuitem" %>
+            <%= link_to "Change this game's tool", project_path(edit: "tool"), class: "sheet-tab__menu-item", role: "menuitem" %>
+            <%= link_to "Ship", project_ship_path, class: "sheet-tab__menu-item", role: "menuitem" %>
+            <span class="sheet-tab__menu-separator" role="separator"></span>
+            <%= link_to new_project_path, class: "sheet-tab__menu-item", role: "menuitem", data: { capture: "new_game_clicked", capture_location: "tab_menu", turbo_prefetch: false } do %>
+              <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>New game
+            <% end %>
+            <span class="sheet-tab__menu-item" role="menuitem" aria-disabled="true">Move</span>
+            <span class="sheet-tab__menu-item" role="menuitem" aria-disabled="true">Delete</span>
+          </div>
+        </div>
+      <% else %>
+        <%= link_to open_project_path(project), class: "sheet-tab sheet-tab--project", title: project.title, data: { turbo_prefetch: false } do %>
+          <span class="sheet-tab__name"><%= project.title %></span><%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+        <% end %>
       <% end %>
     <% end %>
     <% if current == :new_project %>

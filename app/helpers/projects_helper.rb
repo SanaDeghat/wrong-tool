@@ -281,12 +281,13 @@ module ProjectsHelper
   # buddy, and the week board shows how far you've moved since yesterday's snapshot.
   def leaderboard(you, sort: "week")
     places = Leaderboard.places(sort:)
+    games = Project.group(:user_id).count
     places << Leaderboard::Place.new(project: you, rank: places.size + 1, above: nil) unless you.set_up?
     places.map do |place|
       project = place.project
       mine = project == you
       { rank: place.rank, you: mine, name: mine ? "You" : project.user.public_name,
-        user: project.user, building: project.title, off: !project.set_up?,
+        user: project.user, building: project.title, more: games.fetch(project.user_id, 1) - 1, off: !project.set_up?,
         screenshot: (project.screenshot if project.screenshot.attached? && project.screenshot.blob.persisted?),
         hours: project.hours_this_week, streak: project.streak, change: (place.change if sort == "week" && project.set_up?),
         flame: project.streak >= Reward.definition("flame")[:days], buddy: leaderboard_buddy(project) }

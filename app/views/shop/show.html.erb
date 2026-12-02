@@ -23,7 +23,7 @@
      data-shop-public-value="<%= public %>"
      data-shop-start-url-value="<%= onboarding_path %>"
      data-shop-pick-value="<%= @project&.prize %>"
-     data-shop-hours-value="<%= @project&.hours_logged || 0 %>"
+     data-shop-hours-value="<%= @project&.user&.hours_logged || 0 %>"
      data-shop-tracking-value="<%= !!@project&.tracking? %>"
      data-shop-shipped-value="<%= !!@project&.shipped? %>"
      data-shop-to-spend-value="<%= @project&.hours_to_spend || 0 %>"
@@ -87,12 +87,16 @@
         <% else %>
           <div class="shop__stat shop__stat--logged">
             <span class="shop__stat-label">LOGGED</span>
-            <span class="shop__stat-value" data-tone="done"><%= shop_hours(@project.hours_logged) %></span>
+            <span class="shop__stat-value" data-tone="done"><%= shop_hours(@project.user.hours_logged) %></span>
           </div>
           <div class="shop__stat shop__stat--ship">
             <span class="shop__stat-label">TO SPEND</span>
             <span class="shop__stat-value" data-tone="<%= ship_tone %>" data-shop-target="toSpend"><%= ship_status %></span>
           </div>
+          <%# With more than one game approved, the cell under TO SPEND sums them, the way a sheet would. %>
+          <% if (sum = shop_games_sum(@project.user)) %>
+            <span class="shop__stat-sum"><%= sum %></span>
+          <% end %>
         <% end %>
 
         <%# The shelf: the two prizes, then the rest, four on screen at a time, snapping as it scrolls. %>
@@ -163,6 +167,12 @@
               <button class="shop__ask-send">send</button>
             </form>
             <div class="shop__choices" role="listbox" aria-label="Your answers" data-shop-target="choices"></div>
+            <%# More hours for the bigger things: another game, whose approved hours add to the same balance. %>
+            <% unless public %>
+              <%= link_to new_project_path, class: "shop__new-game", data: { capture: "new_game_clicked", capture_location: "shop", turbo_prefetch: false } do %>
+                <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>Start another game
+              <% end %>
+            <% end %>
             <%# Sharing your address (to claim), through Hack Club Auth; the counter submits it. %>
             <% if !public && current_user.needs_address? %>
               <%= button_to "Share my address", "/auth/hackclub", params: { origin: shop_path }, hidden: true,

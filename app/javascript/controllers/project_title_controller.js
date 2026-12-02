@@ -5,6 +5,11 @@ import { Controller } from "@hotwired/stimulus"
 // outside it, or Escape.
 export default class extends Controller {
   static targets = [ "view", "form", "input", "menu" ]
+  static values = { rename: Boolean } // from the tab's ▾ > Rename
+
+  connect() {
+    if (this.renameValue) this.edit()
+  }
 
   edit() {
     if (this.hasMenuTarget) this.menuTarget.open = false

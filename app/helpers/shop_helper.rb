@@ -126,7 +126,7 @@ module ShopHelper
   def shop_says(project, picked: false)
     console = project.console
     name = "#{console.name} in #{project.console_color.label}"
-    hours = project_hours(project.hours_logged)
+    hours = project_hours(project.user.hours_logged)
     to_go = project_hours(project.hours_to_go)
     to_spend = project_hours(project.hours_to_spend)
     if (order = project.order_for(project.prize))
@@ -140,11 +140,17 @@ module ShopHelper
     elsif picked
       project.afford? ? "#{name}. your hours cover it, so ship your game and it's yours. :yay:" : "#{name}. #{to_go} hours to go."
     elsif !project.tracking? then "link hackatime on your sheet and your hours will show up here."
-    elsif project.hours_logged.zero? then "nothing logged yet. the #{console.name} is #{project_hours(project.hours_needed)} hours."
+    elsif project.user.hours_logged.zero? then "nothing logged yet. the #{console.name} is #{project_hours(project.hours_needed)} hours."
     elsif project.afford? && project.shipped? then "#{to_spend} hours to spend. ship again so the rest count for the #{name}."
     elsif project.afford? then "your hours cover the #{name}. ship your game and it's yours. :yay:"
     else "#{hours} hours so far, #{to_go} to go for the #{name}."
     end
+  end
+
+  # "=10+4 · 2 games": the approved hours of each of your games that has some, when that's more than one.
+  def shop_games_sum(user)
+    approved = user.projects.map(&:hours_approved).select(&:positive?)
+    "=#{approved.map { |hours| project_hours(hours) }.join("+")} · #{approved.size} games" if approved.many?
   end
 
   # What Clippy says to someone just looking (the public shop).
@@ -213,7 +219,7 @@ module ShopHelper
 
   def shop_state_data(project, picked: true)
     { prize: project.prize, prize_color: project.console_color.id, prize_options: project.prize_choices,
-      hours_logged: project.hours_logged, hours_to_spend: project.hours_to_spend, hours_spent: project.hours_spent,
+      hours_logged: project.user.hours_logged, hours_to_spend: project.hours_to_spend, hours_spent: project.hours_spent,
       hours_needed: project.hours_needed, to_go: project.hours_to_go, afford: project.afford?,
       says: shop_says(project, picked:), sum: shop_sum(project), formula: shop_formula(project) }
   end

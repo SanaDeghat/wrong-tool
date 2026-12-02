@@ -128,6 +128,17 @@
     color: var(--text-secondary);
   }
 
+  /* "+1": the person's other games (the row is their game with the most hours). */
+  .leaderboard__more {
+    flex: none;
+    margin-inline-start: 6px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--surface-toolbar);
+    font: 500 11px var(--font-mono);
+    color: var(--text-secondary);
+  }
+
   .leaderboard__table .leaderboard__number {
     font: 13px var(--font-mono);
     text-align: end;

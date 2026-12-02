@@ -59,6 +59,9 @@
                 <span class="leaderboard__builder">
                   <% if row[:screenshot] %><%= image_tag url_for(row[:screenshot]), alt: "", class: "leaderboard__shot" %><% end %>
                   <span class="leaderboard__name"><%= row[:building] %></span>
+                  <% if row[:more].positive? %>
+                    <span class="leaderboard__more" title="<%= pluralize(row[:more], "more game") %>">+<%= row[:more] %></span>
+                  <% end %>
                 </span>
               </td>
               <td class="leaderboard__number" <%= "data-sorted" if @sort == "week" %>><%= row[:off] ? "—" : "#{row[:hours]} hrs" %></td>
