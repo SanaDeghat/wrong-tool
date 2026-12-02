@@ -74,12 +74,17 @@ module ProjectsHelper
   def project_hackatime_choices(project, refresh: false)
     projects = Hackatime.projects(project.user, refresh:)
     missing = project.hackatime_projects - projects.map(&:name)
-    # Ones on another of your projects count there, so they're left out here (Project#hackatime_projects_not_on_another_of_yours).
-    taken = project.user.projects.reject { |other| other.id == project.id }.flat_map(&:hackatime_projects)
+    # Ones on another of your games count there (Project#hackatime_projects_not_on_another_of_yours): they're shown
+    # greyed out, saying which game, so nobody wonders where theirs went.
+    taken = project.user.projects.reject { |other| other.id == project.id }
+                   .flat_map { |other| other.hackatime_projects.map { |name| [ name, other.title ] } }.to_h
     choices = missing.map { |name| { name:, note: "not on Hackatime now", linked: true } } +
-      projects.reject { |hackatime| taken.include?(hackatime.name) }
-              .map { |hackatime| { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) } }
-    { projects: choices }
+      projects.map do |hackatime|
+        if (game = taken[hackatime.name]) then { name: hackatime.name, note: "on #{game}", linked: false, taken: true }
+        else { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) }
+        end
+      end
+    { projects: choices.sort_by { |choice| choice[:taken] ? 1 : 0 } }
   rescue Hackatime::NotLinked, Hackatime::Expired
     { projects: [], problem: "Your Hackatime link expired.", relink: true }
   rescue Hackatime::Unavailable

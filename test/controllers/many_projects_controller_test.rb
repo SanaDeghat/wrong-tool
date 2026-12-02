@@ -63,6 +63,41 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @first, @user.reload.project
   end
 
+  test "starting one is onboarding's sheet: the platform's tiles, then the game, with what carries over in A3" do
+    get new_project_path
+    assert_select ".onboarding-row[data-state=active] h2", "Pick your platform."
+    assert_select ".onboarding-row__help strong", @first.title
+    assert_select "label.onboarding-tool.new-game__tool input[type=radio][name='project[tool]']", count: Project::TOOLS.size
+    assert_select "label.new-game__tool[data-tool=ssh] .onboarding-tool__tracker"
+    assert_select ".onboarding-row[data-state=locked] .onboarding-row__name", "Game"
+    assert_select ".new-game__carried .onboarding-row__value", /45 min a day, evenings · Miyoo Mini Plus in gray/
+    assert_select ".app-bar__progress", "Step 1 of 2"
+
+    # Sent back with something missing, the platform's folded into A1 and the game's open.
+    post projects_path, params: { project: { tool: "figma", idea: "" } }
+    assert_select ".onboarding-row[data-state=done] .onboarding-row__value", "Figma"
+    assert_select ".onboarding-row[data-state=active] h2", "What's the game?"
+  end
+
+  test "a Hackatime project on another of your games is greyed out, saying which" do
+    link_hackatime(@user)
+    @first.update!(hackatime_projects: [ "rhythm-game" ])
+    second = @user.projects.create!(tool: "email", tool_name: "Email", idea: "a mystery", pace_minutes: 20,
+                                    build_time: "evening", signed_on: Date.current)
+    get open_project_path(second)
+    follow_redirect!
+    assert_select ".project__picker-option[data-taken] input[value=rhythm-game][disabled]"
+    assert_select ".project__picker-option[data-taken] .project__picker-note", "on #{@first.title}"
+    assert_select ".project__picker-option:not([data-taken]) input[value=dotfiles]:not([disabled])"
+  end
+
+  test "the leaderboard says which weeks are which, this round" do
+    link_hackatime(@user)
+    @first.update!(hackatime_projects: [ "rhythm-game" ], repo_later: true, buddy_skipped: true)
+    get leaderboard_path
+    assert_select ".leaderboard__footnote", /counting every game you've linked\. Week 1 is Dec 7 to 13, week 2 is Dec 14 to 20\./
+  end
+
   private
     def sign_in_as(_auth)
       post "/auth/hackclub"
