@@ -11,6 +11,10 @@ Rails.application.routes.draw do
     get :hours
     resource :streak, only: :update
   end
+  # Another project (the + on the sheet tabs), and opening one of yours: it becomes the one /project shows.
+  get "projects/new" => "projects#new", as: :new_project
+  post "projects" => "projects#add", as: :projects
+  get "projects/:id" => "projects#open", as: :open_project
   resource :leaderboard, only: :show
   # The consoles you can build for: changing which one's yours, and its colour, and asking for one from another
   # seller (to save on customs).

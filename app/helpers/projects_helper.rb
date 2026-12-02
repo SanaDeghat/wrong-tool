@@ -74,8 +74,11 @@ module ProjectsHelper
   def project_hackatime_choices(project, refresh: false)
     projects = Hackatime.projects(project.user, refresh:)
     missing = project.hackatime_projects - projects.map(&:name)
+    # Ones on another of your projects count there, so they're left out here (Project#hackatime_projects_not_on_another_of_yours).
+    taken = project.user.projects.reject { |other| other.id == project.id }.flat_map(&:hackatime_projects)
     choices = missing.map { |name| { name:, note: "not on Hackatime now", linked: true } } +
-      projects.map { |hackatime| { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) } }
+      projects.reject { |hackatime| taken.include?(hackatime.name) }
+              .map { |hackatime| { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) } }
     { projects: choices }
   rescue Hackatime::NotLinked, Hackatime::Expired
     { projects: [], problem: "Your Hackatime link expired.", relink: true }

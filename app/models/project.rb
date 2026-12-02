@@ -247,7 +247,9 @@ class Project < ApplicationRecord
       return
     end
 
-    newest = available.reject { |project| hackatime_baseline.include?(project.name) }.select { |project| project.seconds.positive? }
+    taken = user.projects.reject { |other| other.id == id }.flat_map(&:hackatime_projects)
+    newest = available.reject { |project| hackatime_baseline.include?(project.name) || taken.include?(project.name) }
+                      .select { |project| project.seconds.positive? }
                       .max_by(&:seconds)
     return unless newest
 

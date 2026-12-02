@@ -56,6 +56,19 @@
     }
   }
 
+  /* A project's tab is named for it, cut short when it's long. */
+  .sheet-tab__name {
+    max-inline-size: 18ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sheet-tabs__round-button[aria-current="page"] {
+    background: var(--blue-50);
+    color: var(--blue-700);
+  }
+
   /* The sum at the right, like a sheet's "Sum: 12" over a selection. */
   .sheet-tabs__sum {
     flex: none;

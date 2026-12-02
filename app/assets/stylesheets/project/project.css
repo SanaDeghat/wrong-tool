@@ -781,6 +781,77 @@
     color: var(--text-secondary);
   }
 
+  /* Another project (projects/new): a short form under the title. */
+  .project__new-lede {
+    max-inline-size: 52ch;
+    margin: 8px 0 0;
+    color: var(--text-secondary);
+  }
+
+  .project__new {
+    display: grid;
+    gap: 24px;
+    max-inline-size: 560px;
+    margin-block-start: 24px;
+  }
+
+  .project__new-field {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .project__new-label {
+    padding: 0;
+    font: 500 14px var(--font-chrome);
+    color: var(--text-primary);
+  }
+
+  .project__new-label--quiet {
+    margin-block-start: 4px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .project__new-tool {
+    display: inline-flex;
+    align-items: center;
+
+    &:has(:checked) {
+      border-color: var(--blue-700);
+      background: var(--blue-50);
+      color: var(--blue-700);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--blue-700);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Naming your tool only comes up under Other. */
+  .project__new-other {
+    display: grid;
+    gap: 10px;
+  }
+
+  .project__new-field:not(:has(input[value="other"]:checked)) .project__new-other {
+    display: none;
+  }
+
+  .project__new-idea {
+    inline-size: 100%;
+  }
+
+  .project__new-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
   .project__pace {
     block-size: 32px;
     padding: 0 14px;

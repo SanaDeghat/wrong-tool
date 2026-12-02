@@ -1,6 +1,6 @@
 # Your project: the pledge you signed at the end of onboarding, and setting up to build it.
 class ProjectsController < ApplicationController
-  before_action :require_project, only: %i[show update hours]
+  before_action :require_project, only: %i[show update hours new add open]
 
   # ?step= opens one of the setup steps you can still do (otherwise it's the first one left); ?edit=pace, your pace;
   # ?edit=tool, your tool; ?edit=extension, asking for more time (ExtensionsController).
@@ -53,6 +53,37 @@ class ProjectsController < ApplicationController
     else
       render json: { errors: project.errors.full_messages }, status: :unprocessable_entity
     end
+  end
+
+  # Another project: what you're making and in what. Your pace and when you build carry over from the one you're on
+  # (change them on its page), and so does the console you're working towards, which is yours.
+  def new
+    @new_project = Project.new(user: current_user, pace_minutes: @project.pace_minutes, build_time: @project.build_time)
+  end
+
+  def add
+    @new_project = Project.new(new_project_params.merge(user: current_user, pace_minutes: @project.pace_minutes,
+                                                        build_time: @project.build_time, signed_on: Date.current))
+    if @new_project.save
+      current_user.switch_to!(@new_project)
+      PostHog.capture(
+        distinct_id: current_user.posthog_distinct_id,
+        event: "project_added",
+        properties: { projects: current_user.projects.size }
+      ) if Rails.configuration.x.posthog_configured
+
+      flash[:clippy] = "congratulate"
+      redirect_to project_path
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  # One of your projects, from its sheet tab: it's the one you're on now.
+  def open
+    project = current_user.projects.find(params[:id])
+    current_user.switch_to!(project)
+    redirect_to project_path
   end
 
   # Ticking off a setup step, or changing your project. Clippy hops for each one, and congratulates you when you're
@@ -118,6 +149,14 @@ class ProjectsController < ApplicationController
 
     def pledge_params
       params.expect(project: %i[tool tool_name idea prize pace_minutes build_time])
+    end
+
+    # A tool from the list is named as the list names it; under Other, it's what you typed.
+    def new_project_params
+      attributes = params.expect(project: %i[tool tool_name idea])
+      listed = helpers.onboarding_tools.find { |tool| tool[:id] == attributes[:tool] && tool[:id] != "other" }
+      attributes[:tool_name] = listed[:name] if listed
+      attributes
     end
 
     def setup_params

@@ -1,4 +1,4 @@
-<%# Onboarding and your project, as two sheets, and your buddy, the leaderboard and the shop once you have a project (the
+<%# Onboarding and your projects, a sheet each (the + starts another, once you have one), and your buddy, the leaderboard and the shop once you have a project (the
     shop, being public, also shows to anyone on it). "My project" stays
     locked until there is one (during onboarding, until you've signed the pledge); once there is, you're done with
     onboarding and its tab goes, except while you're on it. It isn't prefetched: before the
@@ -6,8 +6,15 @@
     the project. %>
 <% current = local_assigns.fetch(:current, :onboarding) %>
 <% project_open = local_assigns.fetch(:project_open, false) %>
+<% projects = current_user&.projects.to_a.select(&:persisted?) %>
 <nav class="sheet-tabs" aria-label="Sheets">
-  <button type="button" class="sheet-tabs__round-button" aria-label="Add sheet"><%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %></button>
+  <% if projects.any? && current != :onboarding %>
+    <%= link_to new_project_path, class: "sheet-tabs__round-button", title: "New project", aria: { label: "New project", current: ("page" if current == :new_project) } do %>
+      <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>
+    <% end %>
+  <% else %>
+    <button type="button" class="sheet-tabs__round-button" aria-label="Add sheet"><%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %></button>
+  <% end %>
   <button type="button" class="sheet-tabs__round-button sheet-tabs__round-button--menu" aria-label="All sheets"><%= inline_svg_tag "icons/sheet_tabs/menu.svg", class: "icon", aria_hidden: true %></button>
 
   <% if current == :onboarding || !project_open %>
@@ -15,11 +22,22 @@
       Onboarding<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
     <% end %>
   <% end %>
-  <%= link_to project_path, class: "sheet-tab onboarding__project-tab",
-        aria: { current: ("page" if current == :project), disabled: !project_open },
-        data: { onboarding_target: ("projectTab" if current == :onboarding), turbo_prefetch: false } do %>
-    <%= inline_svg_tag "icons/onboarding/lock.svg", class: "icon onboarding__unsaved-only", aria_hidden: true %>
-    My project<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+  <% if projects.many? && current != :onboarding %>
+    <%# A tab for each project, named for it; the one you're on is the one /project shows. %>
+    <% on = current_user.project %>
+    <% projects.each do |project| %>
+      <%= link_to open_project_path(project), class: "sheet-tab sheet-tab--project", title: project.title,
+            aria: { current: ("page" if current == :project && project == on) }, data: { turbo_prefetch: false } do %>
+        <span class="sheet-tab__name"><%= project.title %></span><%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= link_to project_path, class: "sheet-tab onboarding__project-tab",
+          aria: { current: ("page" if current == :project), disabled: !project_open },
+          data: { onboarding_target: ("projectTab" if current == :onboarding), turbo_prefetch: false } do %>
+      <%= inline_svg_tag "icons/onboarding/lock.svg", class: "icon onboarding__unsaved-only", aria_hidden: true %>
+      My project<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+    <% end %>
   <% end %>
   <% if current != :onboarding && project_open %>
     <%= link_to buddy_path, class: "sheet-tab", aria: { current: ("page" if current == :buddy) } do %>

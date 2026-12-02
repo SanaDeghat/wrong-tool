@@ -1,0 +1,63 @@
+<% content_for :title, "New project · Wrong Tool" %>
+<%# Another project, from the + on the sheet tabs: what it is and what it's in. Its hours are its own, and every
+    project's approved hours go into the one balance you spend in the shop. %>
+<% project = @new_project %>
+<% tools = onboarding_tools %>
+<div class="spreadsheet onboarding project" data-saved>
+  <%= render "pages/app_bar", onboarding: true, file_name: "new_project", progress: "New sheet", user: current_user %>
+  <%= render "pages/toolbar" %>
+  <%= render "onboarding/formula_bar", name_box: "A1", formula: "=NEW(project)" %>
+
+  <main class="project__sheet">
+    <div class="project__layout">
+      <div class="project__main">
+        <header class="project__header">
+          <div class="project__header-text">
+            <h1 class="project__title-heading"><span class="project__title">Another project</span></h1>
+            <p class="project__new-lede">
+              It keeps its own hours. What every project gets approved adds up to one balance in the shop, so two games
+              get you further than one.
+            </p>
+          </div>
+        </header>
+
+        <%= form_with model: project, url: projects_path, method: :post, class: "project__new" do |form| %>
+          <fieldset class="project__new-field">
+            <legend class="project__new-label">The wrong tool</legend>
+            <div class="project__tools">
+              <% tools.each do |tool| %>
+                <label class="project__pace project__new-tool">
+                  <%= form.radio_button :tool, tool[:id], checked: project.tool == tool[:id], required: true, class: "visually-hidden" %>
+                  <%= tool[:name] %>
+                </label>
+              <% end %>
+            </div>
+            <div class="project__new-other">
+              <%= form.label :tool_name, "Which tool?", class: "project__new-label project__new-label--quiet" %>
+              <%= form.text_field :tool_name, value: (project.tool_name if project.tool == "other"), placeholder: "e.g. Google Slides",
+                    maxlength: 28, autocomplete: "off", spellcheck: false, class: "project__tool-other-input",
+                    aria: { invalid: project.errors[:tool_name].any? } %>
+            </div>
+          </fieldset>
+
+          <div class="project__new-field">
+            <%= form.label :idea, "The game", class: "project__new-label" %>
+            <%= form.text_field :idea, placeholder: "e.g. a racing game", maxlength: 60, autocomplete: "off", required: true,
+                  class: "project__tool-other-input project__new-idea", aria: { invalid: project.errors[:idea].any? } %>
+          </div>
+
+          <% if project.errors.any? %>
+            <p class="project__title-error" role="alert"><%= project.errors.full_messages.first %></p>
+          <% end %>
+
+          <div class="project__new-actions">
+            <%= form.submit "Start it", class: "onboarding-button onboarding-button--primary" %>
+            <%= link_to "Never mind", project_path, class: "onboarding-text-button onboarding-text-button--quiet" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </main>
+
+  <%= render "onboarding/tabs", current: :new_project, project_open: true %>
+</div>

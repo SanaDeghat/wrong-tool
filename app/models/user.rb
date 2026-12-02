@@ -27,7 +27,8 @@ class User < ApplicationRecord
 
   # The project you're on: the one you last opened, or your newest.
   def project
-    projects.find { |project| project.id == current_project_id } || projects.last
+    saved = projects.select(&:persisted?)
+    saved.find { |project| project.id == current_project_id } || saved.last
   end
 
   # Opening one of your projects makes it the one you're on.
