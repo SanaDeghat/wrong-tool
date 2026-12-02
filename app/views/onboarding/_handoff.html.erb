@@ -1,0 +1,20 @@
+<%# The handoff to Hack Club Auth (onboarding#continueToHackClub): the sheet dims, and a dialog says where you're
+    going, what you'll do there and that you'll be back, while the steps light up and the bar fills. Then the
+    browser goes. data-open shows it; data-mode is "email" (you typed it) or "known" (already signed in to Hack Club). %>
+<div class="onboarding-handoff" data-onboarding-target="handoff" hidden>
+  <section class="onboarding-handoff__dialog" role="alertdialog" aria-modal="true" aria-labelledby="onboarding-handoff-title"
+           aria-describedby="onboarding-handoff-lead">
+    <header class="onboarding-handoff__bar">
+      <span class="onboarding-handoff__cell">A5</span>
+      <span class="onboarding-handoff__formula" data-onboarding-target="handoffFormula">=SIGN_IN("Hack Club")</span>
+    </header>
+    <div class="onboarding-handoff__body">
+      <div class="onboarding-handoff__mascot"><%= clippy_sprite_tag %></div>
+      <h2 class="onboarding-handoff__title" id="onboarding-handoff-title" tabindex="-1">Taking you to Hack Club</h2>
+      <p class="onboarding-handoff__lead" id="onboarding-handoff-lead" data-onboarding-target="handoffLead"></p>
+      <%= render "onboarding/next_steps", class_name: "onboarding-handoff__next" %>
+      <div class="onboarding-handoff__progress" aria-hidden="true"><span class="onboarding-handoff__fill"></span></div>
+      <p class="onboarding-handoff__status" data-onboarding-target="handoffStatus">Opening Hack Club's sign-in page…</p>
+    </div>
+  </section>
+</div>

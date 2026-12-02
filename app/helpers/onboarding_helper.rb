@@ -9,7 +9,10 @@ module OnboardingHelper
       { label: "Prize", question: "Pick your handheld.",
         help: "Each takes about the hours it says. Pick the one you'd play; colours, extras and changing your mind come later." },
       { label: "Commit", question: "Set your pace.",
-        help: "Pick a pace and a time, then sign your pledge." }
+        help: "Pick a pace and a time, then sign your pledge." },
+      # Only for someone not signed in yet (onboarding/show leaves it out otherwise).
+      { label: "Email", question: "What's your email?",
+        help: "Your pledge goes on your Hack Club account, the same free one for Wrong Tool and everything else at Hack Club." }
     ]
   end
 

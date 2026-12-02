@@ -1,0 +1,318 @@
+/* A5: your email on the left, what happens at Hack Club on the right. Then the handoff: the sheet dims and a
+   dialog says where you're going while its steps light up and the bar fills (--handoff-ms, from the controller). */
+@layer sections {
+  .onboarding-row[data-state="active"]:has(.onboarding-email) {
+    min-block-size: max-content;
+  }
+
+  .onboarding-email {
+    block-size: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+  }
+
+  .onboarding-email__card {
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 26px 32px;
+    border: 1px solid var(--border-header);
+    border-radius: 8px;
+    background: var(--white);
+  }
+
+  .onboarding-email__label {
+    font: 700 14px var(--font-chrome);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .onboarding-email__input {
+    font-size: 30px;
+    letter-spacing: -0.6px;
+
+    &::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    &:read-only {
+      color: var(--text-secondary);
+    }
+  }
+
+  .onboarding-email__note {
+    min-block-size: 19px;
+    font: 14px/1.35 var(--font-cell);
+    color: var(--text-secondary);
+
+    &[data-bad] {
+      color: var(--red-800);
+    }
+  }
+
+  .onboarding-email__fine {
+    font: 13px/1.4 var(--font-chrome);
+    color: var(--text-secondary);
+
+    a {
+      color: inherit;
+    }
+  }
+
+  /* The three steps, as a little table: a header-grey number cell and a text cell per row. */
+  .onboarding-next {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border-header);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--white);
+  }
+
+  .onboarding-email__next {
+    align-self: center;
+  }
+
+  .onboarding-next__step {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+
+    & + & {
+      border-block-start: 1px solid var(--border-grid);
+    }
+  }
+
+  .onboarding-next__number {
+    display: grid;
+    place-items: center;
+    border-inline-end: 1px solid var(--border-grid);
+    background: var(--surface-header);
+    font: 500 14px var(--font-chrome);
+    color: var(--text-secondary);
+  }
+
+  .onboarding-next__text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 16px;
+    font: 14px/1.4 var(--font-cell);
+    color: var(--text-secondary);
+
+    b {
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+  }
+
+  .onboarding-next__email {
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  /* The handoff */
+  .onboarding-handoff {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(32 33 36 / 0%);
+
+    &[hidden] {
+      display: none;
+    }
+
+    &[data-open] {
+      background: rgb(32 33 36 / 45%);
+      backdrop-filter: blur(2px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background 260ms, backdrop-filter 260ms;
+    }
+  }
+
+  .onboarding-handoff__dialog {
+    inline-size: min(520px, 100%);
+    border: 1px solid var(--border-header);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--white);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 28%);
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.98;
+
+    [data-open] > & {
+      opacity: 1;
+      translate: 0;
+      scale: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 260ms, translate 320ms cubic-bezier(0.2, 0, 0, 1), scale 320ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+
+  /* Its top is the sheet's formula bar: the cell, and what it's working out. */
+  .onboarding-handoff__bar {
+    display: flex;
+    align-items: center;
+    block-size: 36px;
+    border-block-end: 1px solid var(--border-grid);
+    background: var(--surface-chrome);
+  }
+
+  .onboarding-handoff__cell {
+    inline-size: 56px;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    border-inline-end: 1px solid var(--border-grid);
+    font: 500 13px var(--font-chrome);
+  }
+
+  .onboarding-handoff__formula {
+    min-inline-size: 0;
+    padding-inline: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 13px var(--font-mono);
+    color: var(--text-formula);
+  }
+
+  .onboarding-handoff__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 28px 24px;
+  }
+
+  .onboarding-handoff__mascot {
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-end: 18px;
+  }
+
+  .onboarding-handoff__title {
+    padding-inline-end: 110px;
+    font: 700 28px/1.1 var(--font-cell);
+    letter-spacing: -0.6px;
+    outline: none;
+  }
+
+  .onboarding-handoff__lead {
+    padding-inline-end: 110px;
+    font: 16px/1.45 var(--font-cell);
+    color: var(--text-secondary);
+  }
+
+  /* Already signed in to Hack Club: no code to wait for, only the way back. */
+  [data-mode="known"] .onboarding-next__step:nth-child(-n + 2) {
+    display: none;
+  }
+
+  /* The steps light up in turn, across the first two thirds of the wait. */
+  .onboarding-handoff__next .onboarding-next__step {
+    --at: 0;
+
+    &:nth-child(2) { --at: 1; }
+    &:nth-child(3) { --at: 2; }
+
+    [data-mode="known"] & { --at: 0; }
+
+    [data-open] & {
+      animation: onboarding-next-light 360ms calc(var(--handoff-ms) * (0.1 + var(--at) * 0.22)) both;
+    }
+
+    [data-open] & .onboarding-next__number {
+      animation: onboarding-next-number 360ms calc(var(--handoff-ms) * (0.1 + var(--at) * 0.22)) both;
+    }
+  }
+
+  .onboarding-handoff__progress {
+    block-size: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--grey-200);
+  }
+
+  .onboarding-handoff__fill {
+    display: block;
+    block-size: 100%;
+    inline-size: 0;
+    background: var(--red);
+
+    [data-open] & {
+      inline-size: 100%;
+      transition: inline-size var(--handoff-ms) cubic-bezier(0.4, 0, 0.6, 1);
+    }
+  }
+
+  .onboarding-handoff__status {
+    font: 14px var(--font-cell);
+    color: var(--text-secondary);
+  }
+
+  @keyframes onboarding-next-light {
+    from {
+      background: var(--white);
+      opacity: 0.45;
+    }
+
+    to {
+      background: var(--green-50);
+      opacity: 1;
+    }
+  }
+
+  @keyframes onboarding-next-number {
+    to {
+      background: var(--green);
+      color: var(--white);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .onboarding-handoff__next .onboarding-next__step {
+      animation: none !important;
+    }
+  }
+
+  @media (width <= 600px) {
+    .onboarding-email {
+      block-size: auto;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .onboarding-email__card {
+      padding: 18px 16px;
+    }
+
+    .onboarding-email__input {
+      font-size: 22px;
+    }
+
+    .onboarding-handoff__title,
+    .onboarding-handoff__lead {
+      padding-inline-end: 0;
+    }
+
+    .onboarding-handoff__mascot {
+      display: none;
+    }
+  }
+}

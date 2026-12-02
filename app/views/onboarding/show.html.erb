@@ -1,6 +1,6 @@
 <% content_for :title, "Start building · Wrong Tool" %>
 
-<%# Onboarding is a sheet too: four questions down column A (A1 → A4). The active row opens up, answered rows
+<%# Onboarding is a sheet too: four questions down column A (A1 → A4), and A5 for your email if you're not signed in. The active row opens up, answered rows
     fold back into cells you can reopen, and the file name and formula bar keep a running receipt. %>
 <div class="spreadsheet onboarding"
      data-controller="onboarding"
@@ -21,7 +21,8 @@
      data-onboarding-check-ins-value="<%= onboarding_build_times.to_h.to_json %>"
      data-onboarding-program-value="<%= { start: program_dates.begin.iso8601, end: program_dates.end.iso8601 }.to_json %>"
      data-onboarding-sounds-value="<%= { first: asset_path("clippy-congratulate-1.mp3"), second: asset_path("clippy-congratulate-2.mp3") }.to_json %>">
-  <%= render "pages/app_bar", onboarding: true %>
+  <% steps = signed_in? ? onboarding_steps.first(4) : onboarding_steps %>
+  <%= render "pages/app_bar", onboarding: true, progress: "Step 1 of #{steps.size}" %>
   <%= render "pages/toolbar" %>
   <%= render "onboarding/formula_bar" %>
 
@@ -34,11 +35,12 @@
     </div>
 
     <div class="onboarding__rows">
-      <% onboarding_steps.each.with_index(1) do |step, number| %>
+      <% steps.each.with_index(1) do |step, number| %>
         <%= render "onboarding/row", step:, number: %>
       <% end %>
     </div>
   </div>
 
   <%= render "onboarding/tabs", project_open: current_user&.project.present? %>
+  <%= render "onboarding/handoff" unless signed_in? %>
 </div>

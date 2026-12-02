@@ -17,7 +17,8 @@ class OnboardingTest < ApplicationSystemTestCase
     mock_hack_club_auth
     visit onboarding_path
     assert_selector ".formula-bar__name", exact_text: "A1"
-    assert_selector ".app-bar__progress", exact_text: "Step 1 of 4"
+    # Not signed in, there's a fifth step: your email.
+    assert_selector ".app-bar__progress", exact_text: "Step 1 of 5"
 
     # Each tile says where its hours come from.
     assert_selector ".onboarding-tool[data-tool=spreadsheet] .onboarding-tool__tracker", exact_text: "Lapse, or Hackatime for code"
@@ -81,9 +82,34 @@ class OnboardingTest < ApplicationSystemTestCase
 
     hold_sign_button(seconds: 1.6)
 
-    # Back from Hack Club Auth, signed in, with the answers from before the trip: the pledge signs itself.
+    # Holding inks the pledge, and A5 asks where Hack Club should send your code, saying what happens over there.
+    assert_selector "h2", text: "What's your email?"
+    assert_selector ".app-bar__progress", exact_text: "Step 5 of 5"
+    assert_selector ".onboarding-row[data-state=done]", text: "Inked · waiting on Hack Club"
+    assert_selector ".onboarding-email__next", text: "Hack Club emails you a code."
+    assert_selector ".onboarding-email__next", text: "New to Hack Club? They'll ask your name and birthday too."
+    assert_selector ".onboarding-email__next", text: "You're back here, pledge signed."
+    assert_button "Continue to Hack Club", disabled: true
+
+    fill_in "Email", with: "heidi@example"
+    click_on "Continue to Hack Club"
+    assert_selector ".onboarding-email__note", text: "That doesn't look like an email yet."
     assert_current_path onboarding_path
-    assert_selector ".onboarding-commit[data-pledged]"
+
+    fill_in "Email", with: "heidi@example.com"
+    assert_selector ".onboarding-email__next", text: "Six digits, sent to heidi@example.com."
+    assert_selector ".formula-bar__content", exact_text: '=SIGN_IN("heidi@example.com")'
+    assert_equal onboarding_path, find("#onboarding-email", visible: :all).ancestor("form").find("input[name=origin]", visible: :all).value
+    click_on "Continue to Hack Club"
+
+    # The handoff says where you're going and what to do there, then the browser goes.
+    assert_selector ".onboarding-handoff[data-open]", text: "Taking you to Hack Club"
+    assert_selector ".onboarding-handoff", text: "Your email's filled in over there. Press Continue, then:"
+    assert_selector ".onboarding-handoff__formula", exact_text: '=SIGN_IN("heidi@example.com")'
+
+    # Back from Hack Club Auth, signed in, with the answers from before the trip: the pledge signs itself.
+    assert_selector ".onboarding-commit[data-pledged]", wait: 6
+    assert_current_path onboarding_path
     assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
     assert_selector ".onboarding-mascot__bubble", text: "Signed. I'll check in every evening to keep you on track."
     assert_selector ".formula-bar__content", text: /→ TRUE\z/
@@ -235,8 +261,9 @@ class OnboardingTest < ApplicationSystemTestCase
       sleep 1.4
       page.driver.browser.action.release.perform
 
-      # Still signs in with Hack Club Auth; the name comes back the same.
-      assert_selector ".onboarding-commit[data-pledged]"
+      # Signed in to Hack Club already, so no email to ask for: the handoff says it's quick, and off it goes.
+      assert_selector ".onboarding-handoff[data-open]", text: "You're already signed in to Hack Club as Heidi, so this takes a second."
+      assert_selector ".onboarding-commit[data-pledged]", wait: 5
       assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
       assert_selector ".onboarding-mascot__bubble", text: "Signed. I'll check in late at night to keep you on track."
       assert_current_path project_path, wait: 5
@@ -259,7 +286,7 @@ class OnboardingTest < ApplicationSystemTestCase
 
       click_on "Press and hold to sign"
       assert_selector ".onboarding-commit__sign-hint", text: "No need to hold. Signing it for you."
-      assert_selector ".onboarding-commit[data-pledged]", wait: 3
+      assert_selector ".onboarding-commit[data-pledged]", wait: 6
       assert_current_path project_path, wait: 5
     end
   end
