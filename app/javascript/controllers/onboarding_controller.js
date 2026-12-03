@@ -450,7 +450,7 @@ export default class extends Controller {
     this.element.toggleAttribute("data-intro", true)
     this.storyClippy.play("Wave")
     const answer = await this.#say("Hi! I'm Clippy. It looks like you're trying to make a game.",
-                                   { choices: [ { id: "yes", label: "Yes!", primary: true }, { id: "what", label: "In what?" } ] })
+                                   { choices: [ { id: "yes", label: "Yes!", primary: true, advance: true }, { id: "what", label: "In what?" } ] })
     if (!answer || !this.element.hasAttribute("data-intro")) return
     this.#did("intro_answered", { answer })
     if (answer === "what") {
@@ -531,6 +531,16 @@ export default class extends Controller {
     const pick = await this.#say(`I'll check in ${checkIn}.${by} One thing before you sign: who's behind all this.`,
                                  { choices: [ { id: "show", label: "Show me", primary: true } ] })
     if (pick === "show") this.openPortal()
+  }
+
+  // A click anywhere that isn't a control moves Clippy's story on (Story#advance), the way a click does in a visual
+  // novel. Clicks on buttons, fields, links, tiles and cards do their own thing, and so does selecting text.
+  advanceStory(event) {
+    if (event.button !== 0 || event.defaultPrevented) return
+    const control = event.target.closest("button, a, input, select, textarea, label, summary, [role=button], [contenteditable], [data-action*='click']")
+    if (control && control !== this.element) return
+    if (getSelection()?.toString()) return
+    this.story.advance()
   }
 
   #say(text, options) {

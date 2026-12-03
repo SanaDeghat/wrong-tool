@@ -97,8 +97,11 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_no_selector ".portal"
     click_on "Sign with Hack Club"
     assert_selector ".portal[data-scene=people]"
-    click_on "Whoa. And the prizes?"
-    click_on "Okay, I'm in"
+    # A click anywhere finishes his line, and the next one moves him on, the same as his one button.
+    2.times { find("#portal-people-title").click }
+    assert_selector ".portal[data-scene=treasure]"
+    2.times { find("#portal-treasure-title").click }
+    assert_selector ".portal[data-scene=signup]"
 
     # Holding without an email asks for one.
     hold_sign_button(seconds: 0.3)
@@ -148,6 +151,23 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".project__day", text: "Day 1"
     assert_selector ".sheet-tab--project[aria-current=page]", text: /over SSH\z/
     assert_link "New game", href: new_project_path
+  end
+
+  test "a click anywhere finishes Clippy's line, then takes his way forward, but never picks for you" do
+    visit onboarding_path
+    execute_script("matchMedia = () => ({ matches: false })")
+    find(".formula-bar").click
+    assert_selector ".clippy-box__line", exact_text: "Hi! I'm Clippy. It looks like you're trying to make a game."
+    assert_selector ".onboarding[data-intro]"
+    find(".formula-bar").click
+    assert_no_selector ".onboarding[data-intro]"
+    assert_selector ".clippy-box__line", text: "Pick your platform"
+
+    # The idea's yours to decide: a click only finishes his line.
+    click_on "SSH"
+    assert_button "Roll again", wait: 5
+    find(".formula-bar").click
+    assert_selector "h2", text: "What are you building?"
   end
 
   test "a pledge this tab remembers but that never became a project is there to sign again, not a dead end" do

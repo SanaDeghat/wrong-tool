@@ -4,7 +4,7 @@
     fold back into cells you can reopen, and the file name and formula bar keep a running receipt. %>
 <div class="spreadsheet onboarding"
      data-controller="onboarding"
-     data-action="pageshow@window->onboarding#resume keydown@window->onboarding#portalKey"
+     data-action="pageshow@window->onboarding#resume keydown@window->onboarding#portalKey click->onboarding#advanceStory"
      data-onboarding-tools-value="<%= onboarding_tools.to_json %>"
      data-onboarding-code-names-value="<%= Project::CODE_NAMES.source %>"
      data-onboarding-engines-value="<%= onboarding_engines.to_json %>"

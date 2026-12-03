@@ -1,7 +1,8 @@
 import { play } from "sfx"
 
 // Clippy's box (the black-tagged CLIPPY box, as in the shop): `say(text, { choices })` types his line out a
-// letter at a time with a blip every other letter, and a click on the box finishes it. With choices (buttons under
+// letter at a time with a blip every other letter, and advance() (a click anywhere that isn't a control, see
+// onboarding#advanceStory) finishes it, or once it's out, presses his "next" button if that's his only one. With choices (buttons under
 // the line, there from the start), it resolves with the id of the one you press; without, once the line's out.
 // Saying something new cuts off what he was saying (its promise resolves with null).
 const LETTER_MS = 22
@@ -9,8 +10,6 @@ const LETTER_MS = 22
 export class Story {
   constructor({ box, line, choices }) {
     Object.assign(this, { box, line, choices })
-    this.finishLine = () => this.#finish()
-    this.box.addEventListener("click", this.finishLine)
   }
 
   say(text, { choices = [], excited = false } = {}) {
@@ -41,7 +40,21 @@ export class Story {
 
   disconnect() {
     this.#cancel()
-    this.box.removeEventListener("click", this.finishLine)
+  }
+
+  // Moving the story on: the rest of the line if he's still typing, else his one way forward. A single choice is
+  // one; with more, only one marked `advance` is (never a real decision like which idea).
+  advance() {
+    if (!this.resolve || this.box.hidden) return false
+    if (this.timer != null) {
+      this.#finish()
+      return true
+    }
+    if (this.choices.hidden) return false
+    const buttons = [ ...this.choices.querySelectorAll("button") ]
+    const next = buttons.length === 1 ? buttons[0] : buttons.find(button => button.dataset.advance === "true")
+    next?.click()
+    return !!next
   }
 
   get talking() {
@@ -59,12 +72,13 @@ export class Story {
 
   // His choices go up with the line, so you can answer before he's finished saying it.
   #showChoices(choices) {
-    this.choices.replaceChildren(...choices.map(({ id, label, primary }) => {
+    this.choices.replaceChildren(...choices.map(({ id, label, primary, advance }) => {
       const button = document.createElement("button")
       button.type = "button"
       button.className = `clippy-box__choice${primary ? " clippy-box__choice--primary" : ""}`
       button.textContent = label
       button.dataset.choice = id
+      if (advance) button.dataset.advance = "true"
       button.addEventListener("click", event => {
         event.stopPropagation()
         clearInterval(this.timer)
