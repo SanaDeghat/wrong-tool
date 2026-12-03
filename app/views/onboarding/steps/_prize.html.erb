@@ -1,48 +1,55 @@
-<%# A3: the hero's prize shelf in its tiers (OnboardingHelper#onboarding_prizes), each saying what a game needs for it,
-    plus our estimate of the hours. Pointing at one shows its card under the shelf (its target and a real game that got there); picking
-    one moves on to A4. The colour and extras wait for the shop. %>
+<%# A3: your first goal, then the tiers past it. The card on the left is the prize you point at (your pick, else the
+    gift card): its tier, a real game a teen made that got there, what yours needs, and our estimate of the hours.
+    The rows on the right are tiers 2 to X, in order; picking one, or Aim for this on the card, moves on to A4. %>
+<% first, *rest = onboarding_prizes %>
 <div class="onboarding-prizes">
-  <div class="onboarding-prizes__shelf">
-    <% onboarding_prize_tiers.each do |tier, prizes| %>
-      <div class="onboarding-prizes__tier" data-tier="<%= tier.parameterize %>" style="--tier-size: <%= prizes.size %>">
-        <span class="onboarding-prizes__tier-name"><%= tier %></span>
-        <div class="onboarding-prizes__tier-row">
-          <% prizes.each do |prize| %>
-            <button type="button" class="onboarding-prize" aria-pressed="false"
-                    data-onboarding-target="prize" data-prize="<%= prize[:id] %>"
-                    data-action="onboarding#claim mouseenter->onboarding#previewPrize mouseleave->onboarding#previewPrize focus->onboarding#previewPrize blur->onboarding#previewPrize"
-                    data-onboarding-prize-param="<%= prize[:id] %>">
-              <span class="onboarding-prize__photo">
-                <% if prize[:image] %>
-                  <%= image_tag prize[:image], alt: "", class: "onboarding-prize__image" %>
-                <% else %>
-                  <span class="onboarding-prize__logos">
-                    <%= image_tag "prizes/steam-logo.webp", alt: "Steam" %>
-                    <%= image_tag "prizes/gog-logo.webp", alt: "GOG" %>
-                    <%= image_tag "prizes/epic-logo.webp", alt: "Epic Games" %>
-                  </span>
-                <% end %>
-              </span>
-              <span class="onboarding-prize__name"><%= prize[:name] %></span>
-              <span class="onboarding-prize__goal"><%= prize[:goal] %></span>
-              <%= inline_svg_tag "icons/onboarding/radio-button-checked.svg", class: "icon onboarding-prize__check", aria_hidden: true %>
-            </button>
+  <% onboarding_prizes.each do |prize| %>
+    <section class="onboarding-prize-target" data-onboarding-target="prizeTarget" data-prize="<%= prize[:id] %>"
+             aria-live="polite" <%= "hidden" unless prize == first %>>
+      <span class="onboarding-prize-target__label">
+        <%= "Your first goal · " if prize == first %><%= prize[:tier] %>
+      </span>
+      <%= image_tag prize[:shot], alt: "", class: "onboarding-prize-target__shot", loading: "lazy" %>
+      <span class="onboarding-prize-target__title"><%= prize[:example_title] %>.</span>
+      <span class="onboarding-prize-target__need"><%= prize[:need] %></span>
+      <span class="onboarding-prize-target__example">Made <%= prize[:example_where] %> by a teen Hack Clubber. When you ship, a real person plays yours.</span>
+      <span class="onboarding-prize-target__estimate">We estimate about <b><%= prize[:hours] %> hrs</b> of building. It's a guess: some games take less, some more.</span>
+      <span class="onboarding-prize-target__footer">
+        <span class="onboarding-prize-target__prize">
+          <% if prize[:image] %>
+            <%= image_tag prize[:image], alt: "", class: "onboarding-prize-target__image" %>
+          <% else %>
+            <span class="onboarding-prize__logos">
+              <%= image_tag "prizes/steam-logo.webp", alt: "Steam" %>
+              <%= image_tag "prizes/gog-logo.webp", alt: "GOG" %>
+              <%= image_tag "prizes/epic-logo.webp", alt: "Epic Games" %>
+            </span>
           <% end %>
-        </div>
+          <%= prize[:name] %>
+        </span>
+        <button type="button" class="onboarding-prize-target__aim" data-action="onboarding#claim"
+                data-onboarding-prize-param="<%= prize[:id] %>">Aim for this</button>
+      </span>
+    </section>
+  <% end %>
+
+  <div class="onboarding-prizes__more">
+    <span class="onboarding-prizes__more-title">Or keep going and aim higher</span>
+    <% rest.group_by { |prize| prize[:tier] }.each do |tier, prizes| %>
+      <div class="onboarding-prizes__tier">
+        <span class="onboarding-prizes__tier-name"><%= tier %></span>
+        <% prizes.each do |prize| %>
+          <button type="button" class="onboarding-prize" aria-pressed="false"
+                  data-onboarding-target="prize" data-prize="<%= prize[:id] %>"
+                  data-action="onboarding#claim mouseenter->onboarding#previewPrize mouseleave->onboarding#previewPrize focus->onboarding#previewPrize blur->onboarding#previewPrize"
+                  data-onboarding-prize-param="<%= prize[:id] %>">
+            <%= image_tag prize[:image], alt: "", class: "onboarding-prize__image" %>
+            <span class="onboarding-prize__name"><%= prize[:name] %></span>
+            <span class="onboarding-prize__goal"><%= prize[:goal] %></span>
+            <%= inline_svg_tag "icons/onboarding/radio-button-checked.svg", class: "icon onboarding-prize__check", aria_hidden: true %>
+          </button>
+        <% end %>
       </div>
     <% end %>
   </div>
-
-  <% onboarding_prizes.each_with_index do |prize, index| %>
-    <section class="onboarding-prize-target" data-onboarding-target="prizeTarget" data-prize="<%= prize[:id] %>"
-             aria-live="polite" <%= "hidden" unless index.zero? %>>
-      <%= image_tag prize[:shot], alt: "", class: "onboarding-prize-target__shot", loading: "lazy" %>
-      <div class="onboarding-prize-target__text">
-        <span class="onboarding-prize-target__label"><%= prize[:name] %>, <%= prize[:kind] %> · your game needs</span>
-        <span class="onboarding-prize-target__need"><%= prize[:need] %></span>
-        <span class="onboarding-prize-target__example">Like <%= prize[:example] %>. When you ship, a real person plays yours.</span>
-        <span class="onboarding-prize-target__estimate">We estimate about <b><%= prize[:hours] %> hrs</b> of building. It's a guess: some games take less, some more.</span>
-      </div>
-    </section>
-  <% end %>
 </div>

@@ -47,16 +47,25 @@ class OnboardingTest < ApplicationSystemTestCase
     pledged = "#{genre} #{twist}"
     click_on "Use this idea"
 
-    # The prize shelf: the hero's, gift cards up to a Steam Deck in tiers, each with what a game needs, never hours.
+    # Your first goal (the gift card, a teen's real game), then the tiers past it in order, each with a target.
     assert_selector "h2", text: "Pick your prize."
+    assert_selector ".onboarding-row[data-state=active]", text: "Start with a game someone can finish."
     assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
-    assert_equal [ "tier 1 · playable", "tier 2 · a real game", "tier 3 · fun", "tier 4 · deep", "tier x · it took off" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
-    assert_equal [ "Gift cards", "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
-    assert_no_selector ".onboarding-prizes__shelf", text: /\bhrs?\b|hours/, wait: 0 # the tiles show targets; the estimate is on the card
-    assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 2 minutes"
+    assert_selector ".clippy-box__line", text: "Start here. A game someone can finish is a real game, and it gets you a prize.", wait: 10
+    assert_equal [ "tier 2 · a real game", "tier 3 · fun", "tier 4 · deep", "tier x · it took off" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
+    assert_equal [ "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
+    assert_no_selector ".onboarding-prizes__more", text: /\bhrs?\b|hours/, wait: 0 # the rows show targets; the estimate is on the card
+    within ".onboarding-prize-target:not([hidden])" do
+      assert_text "Your first goal · Tier 1 · Playable"
+      assert_text "A snail with places to be."
+      assert_text "Someone plays it for 2 minutes"
+      assert_text "Made in desmos by a teen Hack Clubber."
+      assert_button "Aim for this"
+    end
     find(".onboarding-prize", text: "Analogue Pocket").hover
+    assert_selector ".onboarding-prize-target", count: 1, text: "Tier 4 · Deep"
     assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 20 minutes: levels, a story, a reason to keep going."
-    assert_selector ".onboarding-prize-target", text: "Like The Living Realm, made in a spreadsheet. When you ship, a real person plays yours."
+    assert_selector ".onboarding-prize-target", text: "Made in a spreadsheet by a teen Hack Clubber. When you ship, a real person plays yours."
     assert_selector ".onboarding-prize-target", text: "We estimate about 55 hrs of building. It's a guess: some games take less, some more."
     assert_selector ".formula-bar__content", exact_text: '=PRIZE("Analogue Pocket")'
     find(".onboarding-prize", text: "PS5").hover

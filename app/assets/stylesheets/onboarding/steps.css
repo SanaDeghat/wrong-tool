@@ -128,110 +128,127 @@
 
   /* A3 */
 
-  /* The shelf, in tiers left to right (gift cards up to a Steam Deck), and under it the card for the one you point at. */
+  /* Your first goal on the left (the card for the prize you point at), the tiers past it on the right. Calm on
+     purpose: hairline borders, one soft green, regular-weight type. */
   .onboarding-prizes {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
   }
 
-  .onboarding-prizes__shelf {
-    display: flex;
-    gap: 10px;
-  }
-
-  .onboarding-prizes__tier {
-    flex: var(--tier-size) 1 0;
-    min-inline-size: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    --tier-color: var(--grey-600);
-    --tier-line: var(--border-header);
-
-    &[data-tier="it-s-fun"] { --tier-color: var(--blue-700); --tier-line: #a8c7fa; }
-    &[data-tier="people-share-it"] { --tier-color: #8a5a00; --tier-line: #f9ab00; }
-    &[data-tier="it-goes-viral"] { --tier-color: #b3261e; --tier-line: #ee675c; }
-  }
-
-  .onboarding-prizes__tier-name {
-    padding-block-start: 4px;
-    border-block-start: 3px solid var(--tier-line);
-    font: 700 11px var(--font-mono);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--tier-color);
-  }
-
-  .onboarding-prizes__tier-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  .onboarding-prize {
-    position: relative;
-    flex: 1 1 0;
-    min-inline-size: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px;
+  /* The picture beside its title and what it needs; the rest across the card. */
+  .onboarding-prize-target {
+    grid-column: 1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    align-content: start;
+    gap: 6px 14px;
+    padding: 14px 16px;
     border: 1px solid var(--border-header);
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--white);
-    text-align: start;
-    font-family: var(--font-cell);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .onboarding-prize-target__label {
+    grid-column: 1 / -1;
+    font: 500 12px var(--font-chrome);
+    color: var(--green-dark);
+  }
+
+  .onboarding-prize-target__shot {
+    grid-row: span 2;
+    inline-size: 100%;
+    block-size: 107px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  .onboarding-prize-target__title {
+    align-self: end;
+    font: 500 17px/1.25 var(--font-cell);
     color: var(--text-primary);
+  }
+
+  .onboarding-prize-target__need {
+    align-self: start;
+    font: 14px/1.4 var(--font-cell);
+    color: var(--text-primary);
+  }
+
+  .onboarding-prize-target__example,
+  .onboarding-prize-target__estimate {
+    grid-column: 1 / -1;
+    font: 13px/1.4 var(--font-cell);
+    color: var(--text-secondary);
+
+    b {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+  }
+
+  .onboarding-prize-target__footer {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block-start: 4px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--grey-100);
+  }
+
+  .onboarding-prize-target__prize {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 14px var(--font-cell);
+    color: var(--text-secondary);
+  }
+
+  .onboarding-prize-target__image {
+    block-size: 36px;
+    max-inline-size: 60px;
+    object-fit: contain;
+  }
+
+  .onboarding-prize-target__aim {
+    flex: none;
+    block-size: 44px;
+    padding-inline: 20px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--green-50);
+    color: var(--green-dark);
+    font: 500 14px var(--font-chrome);
     cursor: pointer;
-    transition: box-shadow 120ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms;
 
     &:hover {
-      border-color: var(--selection);
-      box-shadow: var(--card-shadow-raised);
+      background: #ceead6;
     }
 
     &:focus-visible {
       outline: 2px solid var(--blue-700);
       outline-offset: 2px;
     }
-
-    &[data-claimed] {
-      border-color: var(--selection);
-      background: #e8f0fe;
-      outline: 1px solid var(--selection);
-      outline-offset: -2px;
-    }
   }
 
-  .onboarding-prize__photo {
-    block-size: 84px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-    background: var(--grey-75);
-  }
-
-  .onboarding-prize[data-claimed] .onboarding-prize__photo {
-    background: var(--white);
-  }
-
-  .onboarding-prize__image {
-    max-inline-size: 100%;
-    block-size: 76px;
-    object-fit: contain;
-  }
-
-  /* Each store's logo on its own colour, as the hero's gift cards have them. */
+  /* Each store's logo on its own colour, as the hero has them. */
   .onboarding-prize__logos {
     display: flex;
-    gap: 5px;
+    gap: 4px;
 
     img {
-      inline-size: 32px;
-      block-size: 32px;
-      padding: 5px;
-      border-radius: 6px;
+      inline-size: 24px;
+      block-size: 24px;
+      padding: 4px;
+      border-radius: 5px;
       object-fit: contain;
       background: #171a21;
     }
@@ -240,79 +257,92 @@
     img:nth-child(3) { background: #2a2a2a; }
   }
 
+  .onboarding-prizes__more {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .onboarding-prizes__more-title {
+    font: 500 12px var(--font-chrome);
+    color: var(--text-secondary);
+  }
+
+  /* Each tier's name on the left of its prizes. */
+  .onboarding-prizes__tier {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    border-block-start: 1px solid var(--grey-100);
+  }
+
+  .onboarding-prizes__tier-name {
+    grid-row: span 3;
+    padding-block-start: 12px;
+    font: 500 12px var(--font-chrome);
+    color: var(--green-dark);
+  }
+
+  .onboarding-prize {
+    position: relative;
+    grid-column: 2;
+    min-block-size: 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 36px 2px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    text-align: start;
+    font-family: var(--font-cell);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 120ms;
+
+    &:hover {
+      background: var(--grey-75);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blue-700);
+      outline-offset: 2px;
+    }
+
+    &[data-claimed] {
+      background: var(--green-50);
+    }
+  }
+
+  .onboarding-prize__image {
+    flex: none;
+    inline-size: 40px;
+    block-size: 32px;
+    object-fit: contain;
+  }
+
   .onboarding-prize__name {
-    font: 700 14px/1.2 var(--font-cell);
+    flex: none;
+    inline-size: 130px;
+    font: 500 14px/1.2 var(--font-cell);
   }
 
   .onboarding-prize__goal {
-    font: 12px/1.3 var(--font-cell);
-    color: var(--grey-700);
-  }
-
-  .onboarding-prize[data-claimed] :is(.onboarding-prize__name, .onboarding-prize__goal) {
-    color: var(--blue-700);
+    font: 13px/1.3 var(--font-cell);
+    color: var(--text-secondary);
   }
 
   .onboarding-prize__check {
     --icon-size: 20px;
 
     position: absolute;
-    inset-block-start: 8px;
-    inset-inline-end: 8px;
-    color: var(--selection);
+    inset-inline-end: 10px;
+    color: var(--green-dark);
   }
 
   .onboarding-prize:not([data-claimed]) .onboarding-prize__check {
     display: none;
-  }
-
-  .onboarding-prize-target {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 10px;
-    border: 1px solid var(--border-header);
-    border-radius: 8px;
-    background: #f8fafd;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  .onboarding-prize-target__shot {
-    flex: none;
-    inline-size: 140px;
-    block-size: 84px;
-    border-radius: 4px;
-    object-fit: cover;
-  }
-
-  .onboarding-prize-target__text {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .onboarding-prize-target__label {
-    font: 700 11px var(--font-mono);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--blue-700);
-  }
-
-  .onboarding-prize-target__need {
-    font: 700 20px/1.25 var(--font-cell);
-  }
-
-  .onboarding-prize-target__estimate {
-    font: 13px/1.35 var(--font-cell);
-    color: var(--text-primary);
-  }
-
-  .onboarding-prize-target__example {
-    font: 13px/1.35 var(--font-cell);
-    color: var(--grey-700);
   }
 }
 
@@ -350,43 +380,40 @@
       font-size: 24px;
     }
 
-    /* The shelf scrolls sideways under your thumb; the card for the one you picked sits under it. */
-    .onboarding-prizes__shelf {
-      padding-block-end: 4px;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
+    /* The card, then the tiers under it. */
+    .onboarding-prizes {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
     }
 
-    .onboarding-prizes__tier {
-      flex: none;
-    }
-
-    .onboarding-prize {
-      flex: none;
-      inline-size: 112px;
-      scroll-snap-align: start;
-    }
-
-    .onboarding-prize__photo {
-      block-size: 66px;
-    }
-
-    .onboarding-prize__image {
-      block-size: 60px;
+    .onboarding-prizes__more {
+      grid-column: 1;
+      grid-row: 2;
     }
 
     .onboarding-prize-target {
-      align-items: flex-start;
-      gap: 10px;
+      grid-template-columns: 120px minmax(0, 1fr);
     }
 
     .onboarding-prize-target__shot {
-      inline-size: 96px;
-      block-size: 72px;
+      block-size: 68px;
     }
 
-    .onboarding-prize-target__need {
-      font-size: 15px;
+    .onboarding-prizes__tier {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .onboarding-prizes__tier-name {
+      grid-row: auto;
+      padding-block: 8px 2px;
+    }
+
+    .onboarding-prize {
+      grid-column: 1;
+    }
+
+    .onboarding-prize__name {
+      inline-size: 104px;
     }
   }
 }
