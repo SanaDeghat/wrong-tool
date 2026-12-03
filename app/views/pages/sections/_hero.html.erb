@@ -48,12 +48,29 @@
   </span>
 </div>
 
-<%# Pick a prize: the shelf goes gift cards to a Steam Deck, and the card under it says what a game needs for the one
-    picked, with a real game that got that far. It walks along the shelf by itself until someone picks one. %>
+<%# Your first game, beside the pitch: the smallest prize's real game, which counts on its own (tier 1). Under the
+    ticker, the tiers past it, in order, each with its target, and the card beside them says what that tier wants,
+    with a real game that got there. It walks along by itself (the first game included) until someone picks one. %>
+<% first, *rest = hero_prizes %>
 <div class="hero__picker" data-controller="prize-picker" style="--picked: 0"
      data-action="mouseenter->prize-picker#hold mouseleave->prize-picker#release focusin->prize-picker#hold focusout->prize-picker#release">
-  <div class="cell hero__pick-head" data-formula="=PICK(prize)">
-    <span class="hero__pick-heading"><strong>pick a prize</strong> <span>see what your game needs for it</span></span>
+  <span class="cell hero__first-head" data-formula='=FIRST(game)'>your first game can be this small.</span>
+
+  <button type="button" class="cell hero__first hero__pick-prize" aria-pressed="true"
+          data-prize-picker-target="prize" data-action="prize-picker#choose" data-name="<%= first.name %>"
+          data-formula='=PRIZE("<%= first.name %>")'>
+    <span class="hero__first-tier"><%= first.tier %></span>
+    <%= image_tag first.shot, alt: "", class: "hero__first-shot" %>
+    <span class="hero__first-name"><%= first.example_title %>.</span>
+    <span class="hero__first-text">Made <%= first.example_where %> by a teen Hack Clubber. Someone plays it for 2 minutes, start to finish.</span>
+    <span class="hero__first-prize">
+      <% %w[steam gog epic].each do |logo| %><%= image_tag "prizes/#{logo}-logo.webp", alt: "" %><% end %>
+      <span>A game this size gets you a <b>gift card</b>.</span>
+    </span>
+  </button>
+
+  <div class="cell hero__pick-head" data-formula="=KEEP(going)">
+    <span class="hero__pick-heading">keep going, if you want <span aria-hidden="true">→</span></span>
     <span class="hero__pick-nav">
       <button type="button" class="hero__pick-step" data-action="prize-picker#previous" aria-label="Smaller prize">‹</button>
       <button type="button" class="hero__pick-step" data-action="prize-picker#next" aria-label="Bigger prize">›</button>
@@ -61,43 +78,36 @@
   </div>
 
   <div class="cell hero__pick-shelf" role="group" aria-label="Prizes" data-prize-picker-target="shelf"
-       data-formula='=PRIZE("<%= prizes.first.name %>")'>
-    <% prizes.each_with_index do |prize, index| %>
-      <button type="button" class="hero__pick-prize" aria-pressed="<%= index.zero? %>"
-              data-prize-picker-target="prize" data-action="prize-picker#choose" data-name="<%= prize.name %>">
-        <span class="hero__pick-image">
-          <% if prize.image %>
-            <%= image_tag prize.image, alt: "", loading: "lazy" %>
-          <% else %>
-            <span class="hero__gift-cards">
-              <% [ [ "gog", "GOG", "$10" ], [ "epic", "Epic Games", "$10" ], [ "steam", "Steam", "$100" ] ].each do |logo, store, amount| %>
-                <span class="hero__gift-card hero__gift-card--<%= logo %>">
-                  <b><%= amount %></b><%= image_tag "prizes/#{logo}-logo.webp", alt: store %>
-                </span>
-              <% end %>
-            </span>
-          <% end %>
-        </span>
-        <span class="hero__pick-name"><%= prize.name %></span>
-      </button>
-    <% end %>
+       data-formula='=PRIZE("<%= first.name %>")'>
+    <span class="hero__tiers" aria-hidden="true">
+      <% rest.chunk_while { |a, b| a.tier == b.tier }.each do |tier| %>
+        <span class="hero__tier" style="--span: <%= tier.size %>"><b><%= tier.first.tier_number %></b><%= tier.first.tier_name %></span>
+      <% end %>
+    </span>
+    <span class="hero__prizes">
+      <% rest.each do |prize| %>
+        <button type="button" class="hero__pick-prize" aria-pressed="false"
+                data-prize-picker-target="prize" data-action="prize-picker#choose" data-name="<%= prize.name %>">
+          <span class="hero__pick-image"><%= image_tag prize.image, alt: "", loading: "lazy" %></span>
+          <span class="hero__pick-name"><%= prize.name %></span>
+          <span class="hero__pick-goal"><%= prize.goal %></span>
+        </button>
+      <% end %>
+    </span>
     <span class="hero__pick-track" aria-hidden="true"><span class="hero__pick-fill"></span></span>
   </div>
 
-  <div class="cell hero__pick-card" data-prize-picker-target="card" data-formula='=NEEDS("<%= prizes.first.goal %>")'>
-    <% prizes.each_with_index do |prize, index| %>
+  <div class="cell hero__pick-card" data-prize-picker-target="card" data-formula='=NEEDS("<%= first.goal %>")'>
+    <% hero_prizes.each_with_index do |prize, index| %>
       <%= tag.div class: [ "hero__pick-detail", { "is-picked": index.zero? } ], aria: { hidden: (true unless index.zero?) },
             data: { prize_picker_target: "detail", goal: prize.goal } do %>
-        <%= image_tag prize.shot, alt: prize.example.split(" · ").first, class: "hero__pick-shot", loading: "lazy" %>
+        <%= image_tag prize.shot, alt: prize.example_title, class: "hero__pick-shot", loading: "lazy" %>
         <span class="hero__pick-text">
-          <span class="hero__pick-tier"><%= prize.tier %></span>
-          <strong class="hero__pick-goal"><%= prize.goal %></strong>
-          <span class="hero__pick-means"><%= prize.means %></span>
-          <span class="hero__pick-example">like <%= prize.example %></span>
+          <span class="hero__pick-tier"><%= prize.tier %> · <%= prize.label %></span>
+          <span class="hero__pick-means"><%= prize.need %></span>
+          <span class="hero__pick-example">like <%= prize.example_sentence %></span>
         </span>
       <% end %>
     <% end %>
   </div>
 </div>
-
-<%= render "pages/sections/hero/flap" %>

@@ -1,12 +1,10 @@
 <div class="spreadsheet"
-     data-controller="landing-analytics sheet-tabs sheet-editor cell-selection flap-game"
+     data-controller="landing-analytics sheet-tabs sheet-editor cell-selection"
      data-action="popstate@window->sheet-tabs#restore
                   resize@window->sheet-editor#relayout
                   resize@window->cell-selection#relayout
                   sheet-tabs:change->sheet-editor#load
                   sheet-tabs:change->cell-selection#reset
-                  sheet-tabs:change->flap-game#pause
-                  flap-game:change->cell-selection#refresh
                   idea-roulette:change->cell-selection#refresh
                   prize-picker:change->cell-selection#refresh
                   mini-sheet:select->cell-selection#show
@@ -21,7 +19,6 @@
                   sheet-tabs:change->landing-analytics#changeSection
                   toolbar:command->landing-analytics#command
                   menu-bar:command->landing-analytics#command
-                  flap-game:change->landing-analytics#play
                   idea-roulette:change->landing-analytics#rollIdea
                   mini-sheet:select->landing-analytics#selectFaq">
   <%= render "pages/app_bar" %>

@@ -50,7 +50,7 @@ class OnboardingTest < ApplicationSystemTestCase
     # The prize shelf: the hero's, gift cards up to a Steam Deck in tiers, each with what a game needs, never hours.
     assert_selector "h2", text: "Pick your prize."
     assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
-    assert_equal [ "it works", "it's fun", "people share it", "it goes viral" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
+    assert_equal [ "tier 1 · playable", "tier 2 · a real game", "tier 3 · fun", "tier 4 · deep", "tier x · it took off" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
     assert_equal [ "Gift cards", "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
     assert_no_selector ".onboarding-prizes__shelf", text: /\bhrs?\b|hours/, wait: 0 # the tiles show targets; the estimate is on the card
     assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 2 minutes"

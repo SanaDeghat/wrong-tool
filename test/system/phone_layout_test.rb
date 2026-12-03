@@ -56,12 +56,8 @@ class PhoneLayoutTest < ApplicationSystemTestCase
     assert_selection "A4", formula: "How much does it cost?"
   end
 
-  test "leaves flap to the desktop" do
-    assert_no_selector ".flap__board"
-  end
-
   test "the footer follows each sheet's content" do
-    { "Hero" => "A23", "How it works" => "A33", "Ideas" => "A24", "Examples" => "A57" }.each do |name, address|
+    { "Hero" => "A36", "How it works" => "A33", "Ideas" => "A24", "Examples" => "A57" }.each do |name, address|
       click_on name
       find(".sheet__section:not([hidden]) .sheet-footer__text").click
       assert_selector "[data-cell-selection-target=nameBox]", exact_text: address

@@ -26,7 +26,7 @@ class OnboardingHelperTest < ActionView::TestCase
     prizes = onboarding_prizes
     assert_equal %w[giftcard rg35xx chromatic pocket switch2 ps5 steamdeck], prizes.map { |prize| prize[:id] }
     assert prizes.all? { |prize| Console.find(prize[:id]) }
-    assert_equal [ "it works", "it's fun", "people share it", "it goes viral" ], onboarding_prize_tiers.keys
+    assert_equal [ "Tier 1 · Playable", "Tier 2 · A real game", "Tier 3 · Fun", "Tier 4 · Deep", "Tier X · It took off" ], onboarding_prize_tiers.keys
     pocket = prizes.find { |prize| prize[:id] == "pocket" }
     assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "20 minutes of play", cheer: "The Analogue Pocket!",
                    need: "Someone plays it for 20 minutes: levels, a story, a reason to keep going.",

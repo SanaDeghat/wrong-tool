@@ -36,13 +36,6 @@ export default class extends Controller {
                                  value: typeof value === "object" ? undefined : value })
   }
 
-  // flap-game:change, as a game starts (or a pipe's passed): it counts once a visit.
-  play() {
-    if (this.played) return
-    this.played = true
-    capture("landing_game_played", this.#where())
-  }
-
   // idea-roulette:change
   rollIdea() {
     capture("landing_idea_rolled", this.#where())

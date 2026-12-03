@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 const INTERVAL = 3200
 const RESUME_AFTER = 15000
 
-// The hero's prize shelf. It walks along the prizes by itself; picking one (or ‹ ›) holds it there for a while, and
+// The hero's first game and the tiers past it. It walks along them by itself, the first game included; picking one (or ‹ ›) holds it there for a while, and
 // so does a pointer or focus resting on the shelf. Holds still for reduced motion. The stylesheet does the showing:
 // aria-pressed on the prize, .is-picked on its card, and --picked for how far the track fills.
 export default class extends Controller {
@@ -71,7 +71,7 @@ export default class extends Controller {
     const prize = this.prizeTargets[this.index]
     // On phones the shelf scrolls sideways: keep the picked one in the middle, without moving the page.
     const shelf = this.shelfTarget
-    if (shelf.scrollWidth > shelf.clientWidth) {
+    if (shelf.contains(prize) && shelf.scrollWidth > shelf.clientWidth) {
       shelf.scrollTo({ left: prize.offsetLeft - (shelf.clientWidth - prize.offsetWidth) / 2, behavior: "smooth" })
     }
     this.shelfTarget.dataset.formula = `=PRIZE("${prize.dataset.name}")`

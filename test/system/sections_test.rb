@@ -29,12 +29,15 @@ class SectionsTest < ApplicationSystemTestCase
     find(".hero__marquee").click
     assert_selection "B13", formula: "=IF(built(game), MAIL(prize))"
 
+    find(".hero__first-head").click
+    assert_selection "I2", formula: "=FIRST(game)"
+
     find(".hero__pick-head").click
-    assert_selection "B14", formula: "=PICK(prize)"
+    assert_selection "B14", formula: "=KEEP(going)"
 
     find(".hero__pick-prize", text: "PS5").click
     find(".hero__pick-card").click
-    assert_selection "B18", formula: '=NEEDS("500 players")'
+    assert_selection "H15", formula: '=NEEDS("500 players")'
 
     assert_no_text(/\bhours?\b/i)
   end

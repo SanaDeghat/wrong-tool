@@ -9,9 +9,11 @@
   .hero__cta              { grid-column: B / span 2;  grid-row: 11; }
   .hero__dates            { grid-column: D / span 3;  grid-row: 11; }
   .hero__marquee          { grid-column: B / span 5;  grid-row: 13; }
-  .hero__pick-head        { grid-column: B / span 7;  grid-row: 14; }
-  .hero__pick-shelf       { grid-column: B / span 7;  grid-row: 15 / span 3; }
-  .hero__pick-card        { grid-column: B / span 7;  grid-row: 18 / span 3; }
+  .hero__first-head       { grid-column: I / span 3;  grid-row: 2; }
+  .hero__first            { grid-column: I / span 3;  grid-row: 3 / span 10; }
+  .hero__pick-head        { grid-column: B / span 10; grid-row: 14; }
+  .hero__pick-shelf       { grid-column: B / span 6;  grid-row: 15 / span 4; }
+  .hero__pick-card        { grid-column: H / span 4;  grid-row: 15 / span 4; }
 
   .hero__kicker {
     font-size: 12px;
@@ -179,9 +181,91 @@
     color: var(--text-placeholder);
   }
 
-  /* Pick a prize. The prize-picker controller sets aria-pressed, .is-picked and --picked (0 to 6). */
+  /* Your first game and the tiers past it. The prize-picker controller sets aria-pressed, .is-picked and --picked
+     (0, the first game, to 6). Calm on purpose: hairlines, one soft green, regular-weight type. */
   .hero__picker {
     display: contents;
+  }
+
+  .hero__first-head {
+    font: 500 13px var(--font-chrome);
+  }
+
+  .hero__first {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 8px 8px 0;
+    padding: 10px;
+    border: 1px solid var(--grey-300);
+    border-radius: 10px;
+    background: white;
+    font: inherit;
+    text-align: start;
+    white-space: normal;
+    transition: border-color 300ms ease, box-shadow 300ms ease;
+
+    &[aria-pressed="true"] {
+      border-color: var(--green-200, #a8d5b5);
+      box-shadow: 0 0 0 3px var(--green-50);
+    }
+  }
+
+  .hero__first-tier,
+  .hero__tier b,
+  .hero__pick-tier {
+    font: 500 11px/16px var(--font-chrome);
+    color: var(--green-dark);
+  }
+
+  .hero__first-shot {
+    inline-size: 100%;
+    block-size: 128px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  .hero__first-name {
+    font: 500 15px/1.25 var(--font-cell);
+    color: var(--text-primary);
+  }
+
+  .hero__first-text {
+    font: 12px/1.4 var(--font-chrome);
+    color: var(--text-secondary);
+  }
+
+  .hero__first-prize {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-block-start: auto;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--grey-100);
+    font: 12px var(--font-chrome);
+    color: var(--text-secondary);
+
+    /* Each store's logo on its own colour, as in onboarding. */
+    img {
+      inline-size: 20px;
+      block-size: 20px;
+      padding: 3px;
+      border-radius: 4px;
+      object-fit: contain;
+      background: #171a21;
+    }
+
+    img:nth-child(2) { background: linear-gradient(135deg, #86328a, #5c1f60); }
+    img:nth-child(3) { background: #2a2a2a; }
+
+    > span {
+      margin-inline-start: 4px;
+    }
+
+    b {
+      font-weight: 400;
+      color: var(--text-primary);
+    }
   }
 
   .hero__pick-head {
@@ -189,14 +273,7 @@
     background: var(--green-50);
     box-shadow: inset 0 0 0 1px var(--border-grid);
     font: 13px var(--font-chrome);
-
-    strong {
-      color: var(--green-dark);
-    }
-
-    .hero__pick-heading > span {
-      color: var(--text-secondary);
-    }
+    color: var(--text-secondary);
   }
 
   .hero__pick-nav {
@@ -223,27 +300,49 @@
 
   .hero__pick-shelf {
     position: relative;
-    align-items: flex-start;
-    padding: 4px 0 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
   }
 
-  .hero__pick-prize {
-    flex: 1 1 0;
-    min-inline-size: 0;
-    block-size: 66px;
+  /* Each tier's name over its prizes: tier X spans its three. */
+  .hero__tiers {
+    display: flex;
+    flex: none;
+  }
+
+  .hero__tier {
+    flex: none;
+    inline-size: calc(var(--span) * 100px);
+    display: flex;
+    flex-direction: column;
+    padding: 4px 6px 0;
+    border-inline-end: 1px solid var(--border-grid);
+    font: 11px/14px var(--font-chrome);
+    color: var(--text-secondary);
+  }
+
+  .hero__prizes {
+    flex: 1;
+    display: flex;
+  }
+
+  .hero__pick-prize:not(.hero__first) {
+    flex: none;
+    inline-size: 100px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 3px;
-    padding: 0 0 3px;
+    gap: 1px;
+    padding: 0 2px 10px;
     border: 0;
-    border-radius: 6px;
+    border-inline-end: 1px solid var(--border-grid);
     background: none;
-    font: 500 11px var(--font-chrome);
-    color: var(--text-primary);
+    font: 11px var(--font-chrome);
+    color: var(--text-secondary);
     cursor: pointer;
-    transition: background 200ms ease, translate 450ms cubic-bezier(0.3, 1.7, 0.5, 1);
+    transition: background 200ms ease;
 
     &:hover {
       background: var(--surface-header);
@@ -251,22 +350,21 @@
 
     &[aria-pressed="true"] {
       background: var(--green-50);
-      box-shadow: inset 0 0 0 2px var(--green);
+      box-shadow: inset 0 0 0 1px var(--green-200, #a8d5b5);
       color: var(--green-dark);
-      font-weight: 700;
-      translate: 0 -2px;
     }
   }
 
   .hero__pick-image {
-    block-size: 40px;
+    block-size: 36px;
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    margin-block-end: 2px;
 
     img {
-      max-block-size: 40px;
-      max-inline-size: 70px;
+      max-block-size: 36px;
+      max-inline-size: 76px;
       object-fit: contain;
     }
   }
@@ -275,59 +373,26 @@
     white-space: nowrap;
   }
 
-  /* Gift cards and grants: a little fan of store cards. */
-  .hero__gift-cards {
-    position: relative;
-    inline-size: 86px;
-    block-size: 40px;
+  .hero__pick-goal {
+    font-size: 10px;
+    color: var(--text-placeholder);
+    white-space: nowrap;
   }
-
-  .hero__gift-card {
-    position: absolute;
-    inset-block-start: 2px;
-    inline-size: 42px;
-    block-size: 36px;
-    border-radius: 5px;
-    box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
-    color: white;
-    transform-origin: 50% 100%;
-
-    b {
-      position: absolute;
-      inset-inline-end: 4px;
-      inset-block-start: 2px;
-      font: 700 11px var(--font-chrome);
-    }
-
-    img {
-      position: absolute;
-      inset-inline-start: 4px;
-      inset-block-end: 3px;
-      block-size: 17px;
-      max-inline-size: 22px;
-      object-fit: contain;
-    }
-  }
-
-  .hero__gift-card--gog   { inset-inline-start: 0;    rotate: -10deg; background: linear-gradient(135deg, #86328a, #5c1f60); }
-  .hero__gift-card--epic  { inset-inline-start: 22px; background: linear-gradient(135deg, #f5f5f5, #dcdcdc); color: #121212; }
-  .hero__gift-card--steam { inset-inline-start: 44px; rotate: 10deg;  background: linear-gradient(135deg, #1b2838, #2a475e); }
 
   .hero__pick-track {
     position: absolute;
     inset-inline: 0;
-    inset-block-end: 10px;
-    block-size: 4px;
-    border-radius: 2px;
-    background: var(--grey-200);
+    inset-block-end: 0;
+    block-size: 3px;
+    background: var(--grey-100);
   }
 
+  /* Empty on the first game; under the picked prize past it. */
   .hero__pick-fill {
     display: block;
     block-size: 100%;
-    inline-size: calc((var(--picked) + 0.5) / 7 * 100%);
-    border-radius: inherit;
-    background: var(--green);
+    inline-size: calc(max(var(--picked) - 0.5, 0) / 6 * 100%);
+    background: var(--green-200, #a8d5b5);
     transition: inline-size 700ms cubic-bezier(0.4, 1.1, 0.5, 1);
   }
 
@@ -339,12 +404,12 @@
 
   .hero__pick-detail {
     position: absolute;
-    inset: 0 0 4px;
+    inset: 0 0 0 16px;
     display: flex;
     gap: 14px;
     align-items: center;
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 6px;
     pointer-events: none;
     transition: opacity 350ms ease, translate 450ms cubic-bezier(0.3, 1.5, 0.5, 1);
 
@@ -357,10 +422,10 @@
 
   .hero__pick-shot {
     flex: none;
-    inline-size: 150px;
-    block-size: 84px;
-    border: 1px solid var(--border-grid);
-    border-radius: 6px;
+    inline-size: 124px;
+    block-size: 70px;
+    border: 1px solid var(--grey-100);
+    border-radius: 4px;
     object-fit: cover;
   }
 
@@ -369,31 +434,18 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
     white-space: normal;
   }
 
-  .hero__pick-tier {
-    padding-inline: 8px;
-    border-radius: 9px;
-    background: var(--green-50);
-    color: var(--green-dark);
-    font: 500 11px/18px var(--font-chrome);
-  }
-
-  .hero__pick-goal {
-    margin-block-start: 4px;
-    font: 700 22px/26px var(--font-cell);
-  }
-
   .hero__pick-means {
-    font: 13px/17px var(--font-chrome);
-    color: var(--text-secondary);
+    font: 14px/1.3 var(--font-cell);
+    color: var(--text-primary);
   }
 
   .hero__pick-example {
-    margin-block-start: 2px;
-    font: 11px/15px var(--font-chrome);
-    color: var(--text-placeholder);
+    font: 12px/1.35 var(--font-chrome);
+    color: var(--text-secondary);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -413,7 +465,7 @@
    than a phone has, so it drops out, and the prize shelf scrolls sideways. */
 @layer sections {
   @media (width <= 600px) {
-    .sheet__section--hero { --footer-row: 23; }
+    .sheet__section--hero { --footer-row: 36; }
 
     .hero__kicker           { grid-column: A / span 3;  grid-row: 1; }
     .hero__name             { grid-column: A / span 4;  grid-row: 2 / span 2; }
@@ -422,12 +474,13 @@
     .hero__cta              { grid-column: A / span 4;  grid-row: 9 / span 2; }
     .hero__dates            { grid-column: A / span 4;  grid-row: 11; }
     .hero__marquee          { grid-column: A / span 5;  grid-row: 13; }
-    .hero__pick-head        { grid-column: A / span 4;  grid-row: 14; }
-    .hero__pick-shelf       { grid-column: A / span 4;  grid-row: 15 / span 3; }
-    .hero__pick-card        { grid-column: A / span 4;  grid-row: 18 / span 4; }
+    .hero__first-head       { grid-column: A / span 4;  grid-row: 14; }
+    .hero__first            { grid-column: A / span 4;  grid-row: 15 / span 10; }
+    .hero__pick-head        { grid-column: A / span 4;  grid-row: 26; }
+    .hero__pick-shelf       { grid-column: A / span 4;  grid-row: 27 / span 4; }
+    .hero__pick-card        { grid-column: A / span 4;  grid-row: 31 / span 4; }
 
-    .hero__art,
-    .hero__pick-heading > span {
+    .hero__art {
       display: none;
     }
 
@@ -436,14 +489,12 @@
       scrollbar-width: none;
     }
 
-    .hero__pick-prize {
-      flex: none;
-      inline-size: 84px;
-      font-size: 10px;
+    .hero__first-shot {
+      block-size: 132px;
     }
 
     .hero__pick-track {
-      inline-size: calc(7 * 84px);
+      inline-size: 600px;
     }
 
     .hero__pick-shot {
@@ -452,12 +503,8 @@
     }
 
     .hero__pick-detail {
+      inset-inline-start: 0;
       gap: 10px;
-    }
-
-    .hero__pick-goal {
-      font-size: 18px;
-      line-height: 22px;
     }
 
     .hero__pick-means {

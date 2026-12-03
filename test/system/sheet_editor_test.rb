@@ -112,22 +112,15 @@ class SheetEditorTest < ApplicationSystemTestCase
     assert_entry "A25", "42"
   end
 
-  test "typing over the flap board hides it, and the game keeps out of the way" do
+  test "typing over the first-game card hides it, and clearing the sheet brings it back" do
     click_cell column: 8, row: 3
-    page.send_keys "board", :enter
-    assert_selector ".sheet-shell.flap__board", exact_text: "board"
-    assert_no_selector ".flap__board:not(.sheet-shell)"
-
-    type_into 0, 24, "a b", :enter # space no longer flaps
-    assert_entry "A25", "a b"
-    assert_no_selector ".flap__board--running", visible: :all
+    page.send_keys "card", :enter
+    assert_selector ".sheet-shell.hero__first", exact_text: "card"
+    assert_no_selector ".hero__first:not(.sheet-shell)"
 
     command "clearSheet"
     assert_no_selector ".sheet-shell"
-    assert_no_selector ".sheet-entry"
-    click_cell column: 0, row: 24
-    page.send_keys " "
-    assert_selector ".flap__board--running"
+    assert_selector ".hero__first", text: "A snail with places to be."
   end
 
   test "landing edits survive a reload and the phone layout" do
@@ -143,11 +136,10 @@ class SheetEditorTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1400)
   end
 
-  test "space types a space instead of flapping" do
+  test "space types a space" do
     type_into 0, 24, "a b", :enter
 
     assert_entry "A25", "a b"
-    assert_no_selector ".flap__board--running"
   end
 
   test "each tab keeps its own entries, across visits" do
