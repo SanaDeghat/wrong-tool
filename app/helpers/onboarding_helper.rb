@@ -27,6 +27,20 @@ module OnboardingHelper
   ].map { |file, what, from| { image: "portal/treasure/#{file}.jpg", what:, from: } }.freeze
 
   def portal_people = PORTAL_PEOPLE
+
+  # The three facts among the photos in "This is Hack Club.", each a cell of its own.
+  PORTAL_FACTS = [
+    { big: "100k+", small: "high schoolers who make things", tone: "red" },
+    { big: "Free", small: "a nonprofit. You never pay.", tone: "blue" },
+    { big: "Every day", small: "in the group chat (Slack), and at hackathons", tone: "yellow" }
+  ].freeze
+
+  # The wall, in order: photos with the facts among them, and your game in the middle of the second row.
+  def portal_wall
+    people, facts = PORTAL_PEOPLE, PORTAL_FACTS
+    [ people[0], people[1], facts[0], people[2], people[3],
+      facts[1], people[4], :you, people[5], facts[2] ]
+  end
   def portal_prizes = PORTAL_PRIZES
 
   # Each wrong tool, the endings the idea slot machine rolls for it, and how its hours are tracked (Lapse recordings,

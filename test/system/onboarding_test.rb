@@ -94,9 +94,13 @@ class OnboardingTest < ApplicationSystemTestCase
     # Before signing, Clippy opens a portal: who runs Wrong Tool, the prizes, then what signing makes.
     assert_selector ".clippy-box__line", text: "I'll check in every evening."
     click_on "Show me"
+    # Hack Club, as a sheet that zooms out from your game: three facts and six photos around it, then Clippy.
     assert_selector ".portal[data-scene=people]", text: "This is Hack Club."
-    assert_selector ".portal__print img", count: 6
-    assert_selector ".clippy-box__line", text: "thousands of teenagers who make things together"
+    assert_selector ".portal__cell--photo img", count: 6
+    assert_selector ".portal__cell--you", text: /\AYou\s+an? .+, in SSH\z/i
+    assert_equal [ "100k+", "Free", "Every day" ], all(".portal__fact-big").map(&:text)
+    assert_selector ".portal__people-lead", text: "a community of teenagers who make things, like you"
+    assert_selector ".clippy-box__line", text: "That's your game, in the middle of everyone's.", wait: 5
     click_on "Whoa. And the prizes?"
     assert_selector ".portal[data-scene=treasure]", text: "The prizes are real."
     assert_selector ".portal__polaroid[data-ours]", text: "#wrong"
@@ -110,7 +114,8 @@ class OnboardingTest < ApplicationSystemTestCase
     click_on "Sign with Hack Club"
     assert_selector ".portal[data-scene=people]"
     # A click anywhere finishes his line, and the next one moves him on, the same as his one button.
-    2.times { find("#portal-people-title").click }
+    # (the first click settles the zoom, if it's still going)
+    3.times { find("#portal-people-title").click unless page.has_selector?(".portal[data-scene=treasure]", wait: 0.3) }
     assert_selector ".portal[data-scene=treasure]"
     2.times { find("#portal-treasure-title").click }
     assert_selector ".portal[data-scene=signup]"

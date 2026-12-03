@@ -89,52 +89,155 @@
     color: #dde3ea;
   }
 
-  /* Real people: photos pinned around a glowing cell. */
+  /* Hack Club as a sheet: the portal goes light for this scene, the cells zoom out from yours, and the facts and
+     photos fill in around it. The title and lead come in once it has settled. */
+  .portal[data-scene="people"] {
+    background: var(--white);
+    color: var(--text-primary);
+
+    .portal__close {
+      border-color: var(--border-header);
+      color: var(--text-primary);
+
+      &:hover {
+        background: var(--grey-75);
+      }
+    }
+  }
+
   .portal__scene--people {
-    position: relative;
-    padding-block-start: 24px;
+    align-items: stretch;
+    gap: 20px;
+    padding-block-start: 32px;
   }
 
-  .portal__glow {
-    position: absolute;
-    inset-block-start: 30%;
-    inset-inline-start: 50%;
-    inline-size: 320px;
-    block-size: 200px;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, #fff7d6 0%, #ffd34d 35%, rgb(236 55 80 / 55%) 70%, transparent 100%);
-    opacity: 0.8;
+  .portal__people-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 32px;
+    animation: portal-head 0.45s ease-out 1.3s backwards;
+
+    .portal__title {
+      text-align: start;
+      color: var(--text-primary);
+
+      em {
+        color: #ec3750;
+      }
+    }
   }
 
-  .portal__prints {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px 28px;
-    inline-size: min(900px, 100%);
-  }
-
-  .portal__print {
+  .portal__people-lead {
+    max-inline-size: 520px;
     margin: 0;
-    padding: 8px 8px 10px;
-    background: #fff;
-    box-shadow: 0 10px 24px rgb(0 0 0 / 45%);
-    animation: portal-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--grey-700);
+  }
+
+  @keyframes portal-head {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+
+  .portal__wall {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: 150px;
+    border-block-start: 1px solid var(--border-grid);
+    border-inline-start: 1px solid var(--border-grid);
+    transform-origin: 50% 75%;
+    animation: portal-zoom 1.5s cubic-bezier(0.6, 0, 0.2, 1) 0.2s backwards;
+  }
+
+  @keyframes portal-zoom {
+    from { transform: scale(3.4); }
+  }
+
+  .portal__cell {
+    min-inline-size: 0;
+    margin: 0;
+    border-inline-end: 1px solid var(--border-grid);
+    border-block-end: 1px solid var(--border-grid);
+    animation: portal-pop 0.45s ease-out backwards;
+    animation-delay: calc(0.6s + var(--i) * 0.07s);
+  }
+
+  @keyframes portal-pop {
+    from { opacity: 0; transform: scale(0.85); }
+  }
+
+  .portal__cell--photo {
+    padding: 4px;
 
     img {
       display: block;
       inline-size: 100%;
-      aspect-ratio: 3 / 2;
+      block-size: 100%;
       object-fit: cover;
     }
+  }
 
-    &:nth-child(1) { rotate: -7deg; animation-delay: 0.05s; }
-    &:nth-child(2) { rotate: 3deg; animation-delay: 0.15s; translate: 0 18px; }
-    &:nth-child(3) { rotate: 8deg; animation-delay: 0.25s; }
-    &:nth-child(4) { rotate: -4deg; animation-delay: 0.35s; }
-    &:nth-child(5) { rotate: 6deg; animation-delay: 0.45s; translate: 0 -10px; }
-    &:nth-child(6) { rotate: -6deg; animation-delay: 0.55s; }
+  .portal__cell--fact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 14px 18px;
+    background: #f8fafd;
+
+    &[data-tone="red"] { background: #fff4f5; }
+    &[data-tone="yellow"] { background: #fef7e0; }
+  }
+
+  .portal__fact-big {
+    font: 700 clamp(26px, 3vw, 40px)/1 Arial, Helvetica, sans-serif;
+    color: var(--text-primary);
+  }
+
+  .portal__cell--fact[data-tone="red"] .portal__fact-big {
+    color: #c5203a;
+  }
+
+  .portal__fact-small {
+    font: 14px/1.35 Roboto, Arial, sans-serif;
+    color: var(--text-primary);
+  }
+
+  .portal__cell--you {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px 16px;
+    outline: 2px solid var(--selection);
+    outline-offset: -1px;
+    background: #e8f0fe;
+    animation: none;
+  }
+
+  .portal__you-label {
+    font: 700 11px var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--blue-700);
+  }
+
+  .portal__you-game {
+    font: 15px/1.35 Arial, Helvetica, sans-serif;
+    color: var(--text-primary);
+  }
+
+  /* A click settles it, and so does asking for less motion. */
+  .portal[data-settled] :is(.portal__wall, .portal__cell, .portal__people-head) {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.portal__wall, .portal__cell, .portal__people-head) {
+      animation: none;
+    }
   }
 
   @keyframes portal-land {
@@ -331,9 +434,21 @@
       padding: 56px 12px calc(var(--clippy-box-room) + 16px);
     }
 
-    .portal__prints {
+    .portal__wall {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-auto-rows: 112px;
+      transform-origin: 25% 80%;
+    }
+
+    .portal__cell--photo:nth-child(2),
+    .portal__cell--photo:nth-child(5),
+    .portal__cell--photo:nth-child(7),
+    .portal__cell--photo:nth-child(9) {
+      display: none;
+    }
+
+    .portal__fact-small {
+      font-size: 12px;
     }
 
     .portal__polaroids {

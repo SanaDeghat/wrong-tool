@@ -14,6 +14,9 @@ const PICK_DELAY = 360
 // The pace that's picked until you pick another: most people start at 45 minutes a day.
 const DEFAULT_PACE = 45
 const ANSWERS_KEY = "wrong-tool:onboarding"
+// How long "This is Hack Club." takes to zoom out from your game, before Clippy speaks.
+const PORTAL_ZOOM = 1900
+
 const ANSWERS = [ "step", "tool", "custom", "genre", "phrase", "twist", "idea", "ideaTool", "ideaOwn", "ideaSkipped", "prize",
                   "pace", "buildTime", "pledged", "signedOn", "held", "email", "emailDone" ]
 // Set while the pledge is out being signed at Hack Club Auth, so coming back plays the ceremony.
@@ -48,7 +51,7 @@ export default class extends Controller {
     "signature", "saveError",
     "signIn", "holdFill", "signInLabel", "signHint",
     "signInForm", "email", "emailNote", "nextEmail",
-    "portal", "portalHold", "portalHoldFill", "portalHoldLabel",
+    "portal", "portalYou", "portalHold", "portalHoldFill", "portalHoldLabel",
     "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell", "shatter",
     "fileName", "progress", "nameBox", "formula", "projectTab",
     "storyBox", "storyLine", "storyChoices", "storySprite"
@@ -421,6 +424,7 @@ export default class extends Controller {
   }
 
   async #showScene(scene) {
+    if (scene === "people") this.#startZoom()
     this.#set({ portal: scene })
     this.#did("portal_scene", { scene })
     const next = await this.#portalLine(scene)
@@ -429,11 +433,41 @@ export default class extends Controller {
     this.#showScene(scene === "people" ? "treasure" : "signup")
   }
 
+  // "This is Hack Club." zooms out from your game for PORTAL_ZOOM ms (none with reduced motion); Clippy speaks
+  // once it has settled, or as soon as a click settles it.
+  #startZoom() {
+    this.portalYouTarget.textContent = this.#yourGame()
+    this.portalTarget.removeAttribute("data-settled")
+    this.zoomDone = new Promise(resolve => {
+      this.settleZoom = () => { this.portalTarget.setAttribute("data-settled", ""); resolve() }
+      setTimeout(this.settleZoom, reducedMotion() ? 0 : PORTAL_ZOOM)
+    })
+  }
+
+  #afterZoom() {
+    return this.zoomDone ?? Promise.resolve()
+  }
+
+  // True when a click went to settling the zoom (so it doesn't also move Clippy on).
+  #settledZoom() {
+    if (this.state.portal !== "people" || this.portalTarget.hasAttribute("data-settled")) return false
+    this.settleZoom?.()
+    return true
+  }
+
+  // "a murder mystery, in SSH": the kind of game you picked, in your tool.
+  #yourGame() {
+    const s = this.state
+    const kind = !s.ideaOwn && s.genre ? `${/^[aeiou]/i.test(s.genre) ? "an" : "a"} ${s.genre}` : s.idea || "a game"
+    const tool = this.#toolName()
+    return tool ? `${kind}, in ${tool}` : kind
+  }
+
   #portalLine(scene) {
     switch (scene) {
       case "people":
-        return this.#say("This is who runs Wrong Tool: Hack Club, thousands of teenagers who make things together, at events and every day in a big group chat.",
-                         { choices: [ { id: "next", label: "Whoa. And the prizes?", primary: true } ] })
+        return this.#afterZoom().then(() => this.#say("That's your game, in the middle of everyone's.",
+                                                      { choices: [ { id: "next", label: "Whoa. And the prizes?", primary: true } ] }))
       case "treasure":
         return this.#say("And the prizes really show up. These are from #treasure-cove, the chat where people post what came in the mail.",
                          { choices: [ { id: "next", label: "Okay, I'm in", primary: true } ], excited: true })
@@ -546,6 +580,7 @@ export default class extends Controller {
     const control = event.target.closest("button, a, input, select, textarea, label, summary, [role=button], [contenteditable], [data-action*='click']")
     if (control && control !== this.element) return
     if (getSelection()?.toString()) return
+    if (this.#settledZoom()) return
     this.story.advance()
   }
 

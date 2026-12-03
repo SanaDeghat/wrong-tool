@@ -7,14 +7,30 @@
     <%= inline_svg_tag "icons/onboarding/arrow-back.svg", class: "icon", aria_hidden: true %>Back to my pledge
   </button>
 
+  <%# Hack Club, as a sheet that zooms out from your game: your cell in the middle, Hack Clubbers and three facts around
+      it. A click while it moves settles it (onboarding#advanceStory). %>
   <section class="portal__scene portal__scene--people" aria-labelledby="portal-people-title">
-    <div class="portal__glow" aria-hidden="true"></div>
-    <div class="portal__prints">
-      <% portal_people.each do |print| %>
-        <figure class="portal__print"><%= image_tag print[:image], alt: print[:alt], loading: "lazy" %></figure>
+    <div class="portal__people-head">
+      <h2 class="portal__title" id="portal-people-title">This is <em>Hack Club</em>.</h2>
+      <p class="portal__people-lead">The nonprofit that runs Wrong Tool and mails your prize: a community of teenagers who make things, like you.</p>
+    </div>
+    <div class="portal__wall">
+      <% portal_wall.each_with_index do |cell, index| %>
+        <% if cell == :you %>
+          <div class="portal__cell portal__cell--you" style="--i: <%= index %>">
+            <span class="portal__you-label">You</span>
+            <span class="portal__you-game" data-onboarding-target="portalYou">your game</span>
+          </div>
+        <% elsif cell[:big] %>
+          <div class="portal__cell portal__cell--fact" data-tone="<%= cell[:tone] %>" style="--i: <%= index %>">
+            <span class="portal__fact-big"><%= cell[:big] %></span>
+            <span class="portal__fact-small"><%= cell[:small] %></span>
+          </div>
+        <% else %>
+          <figure class="portal__cell portal__cell--photo" style="--i: <%= index %>"><%= image_tag cell[:image], alt: cell[:alt] %></figure>
+        <% end %>
       <% end %>
     </div>
-    <h2 class="portal__title" id="portal-people-title">This is <em>Hack Club</em>.</h2>
   </section>
 
   <section class="portal__scene portal__scene--treasure" aria-labelledby="portal-treasure-title">

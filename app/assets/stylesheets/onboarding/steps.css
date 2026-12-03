@@ -149,7 +149,7 @@
     --tier-color: var(--grey-600);
     --tier-line: var(--border-header);
 
-    &[data-tier="its-fun"] { --tier-color: var(--blue-700); --tier-line: #a8c7fa; }
+    &[data-tier="it-s-fun"] { --tier-color: var(--blue-700); --tier-line: #a8c7fa; }
     &[data-tier="people-share-it"] { --tier-color: #8a5a00; --tier-line: #f9ab00; }
     &[data-tier="it-goes-viral"] { --tier-color: #b3261e; --tier-line: #ee675c; }
   }
@@ -222,15 +222,22 @@
     object-fit: contain;
   }
 
+  /* Each store's logo on its own colour, as the hero's gift cards have them. */
   .onboarding-prize__logos {
     display: flex;
-    gap: 6px;
+    gap: 5px;
 
     img {
-      inline-size: 28px;
-      block-size: 28px;
+      inline-size: 32px;
+      block-size: 32px;
+      padding: 5px;
+      border-radius: 6px;
       object-fit: contain;
+      background: #171a21;
     }
+
+    img:nth-child(2) { background: linear-gradient(135deg, #86328a, #5c1f60); }
+    img:nth-child(3) { background: #2a2a2a; }
   }
 
   .onboarding-prize__name {
@@ -340,8 +347,6 @@
 
     /* The shelf scrolls sideways under your thumb; the card for the one you picked sits under it. */
     .onboarding-prizes__shelf {
-      margin-inline: -16px;
-      padding-inline: 16px;
       padding-block-end: 4px;
       overflow-x: auto;
       scroll-snap-type: x proximity;
