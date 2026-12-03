@@ -25,6 +25,7 @@
               </span>
               <span class="onboarding-prize__name"><%= prize[:name] %></span>
               <span class="onboarding-prize__goal"><%= prize[:goal] %></span>
+              <% if prize[:id] == PrizeTarget::ALL.first.console_id %><span class="onboarding-prize__start">start here</span><% end %>
               <%= inline_svg_tag "icons/onboarding/radio-button-checked.svg", class: "icon onboarding-prize__check", aria_hidden: true %>
             </button>
           <% end %>
@@ -40,7 +41,7 @@
       <div class="onboarding-prize-target__text">
         <span class="onboarding-prize-target__label"><%= prize[:name] %>, <%= prize[:kind] %> · your game needs</span>
         <span class="onboarding-prize-target__need"><%= prize[:need] %></span>
-        <span class="onboarding-prize-target__example">Like <%= prize[:example] %>. When you ship, a real person plays yours.</span>
+        <span class="onboarding-prize-target__example">Like <%= prize[:example] %>, by a teen Hack Clubber. When you ship, a real person plays yours.</span>
         <span class="onboarding-prize-target__estimate">We estimate about <b><%= prize[:hours] %> hrs</b> of building. It's a guess: some games take less, some more.</span>
       </div>
     </section>

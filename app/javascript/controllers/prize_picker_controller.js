@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 const INTERVAL = 3200
+const FIRST_DWELL = 3 // the smallest prize, where most start, stays up three times as long
 const RESUME_AFTER = 15000
 
-// The hero's prize shelf. It walks along the prizes by itself; picking one (or ‹ ›) holds it there for a while, and
+// The hero's prize shelf. It walks along the prizes by itself, resting longest on the first; picking one (or ‹ ›) holds it there for a while, and
 // so does a pointer or focus resting on the shelf. Holds still for reduced motion. The stylesheet does the showing:
 // aria-pressed on the prize, .is-picked on its card, and --picked for how far the track fills.
 export default class extends Controller {
@@ -13,11 +14,11 @@ export default class extends Controller {
     this.index = 0
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-    this.timer = setInterval(() => this.#tick(), INTERVAL)
+    this.#schedule()
   }
 
   disconnect() {
-    clearInterval(this.timer)
+    clearTimeout(this.timer)
     clearTimeout(this.resume)
   }
 
@@ -41,10 +42,13 @@ export default class extends Controller {
     this.held = false
   }
 
-  #tick() {
-    if (this.held || this.paused || this.element.closest("[hidden]")) return
+  #schedule() {
+    this.timer = setTimeout(() => this.#tick(), this.index === 0 ? INTERVAL * FIRST_DWELL : INTERVAL)
+  }
 
-    this.#show(this.index + 1)
+  #tick() {
+    if (!(this.held || this.paused || this.element.closest("[hidden]"))) this.#show(this.index + 1)
+    this.#schedule()
   }
 
   // Someone picked: stay on it, and say what it needs to anyone listening.

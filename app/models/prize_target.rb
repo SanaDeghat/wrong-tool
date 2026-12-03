@@ -1,7 +1,7 @@
 # The holiday round's prize shelf, smallest to biggest: what the landing page's hero shows, and what onboarding asks
 # you to aim for. Each prize says what a game needs for it, as a target anyone can check (minutes of play, then
 # players), never hours, and never a genre, so nobody gets a recipe to copy. The example is a real game that got that
-# far: last round's ships, then games that went viral in the wrong place. Each is a Console in the shop (console_id),
+# far, every one made by a teen Hack Clubber: last round's ships, then games that went viral in the wrong place. Each is a Console in the shop (console_id),
 # so a pick here is a real one there. A prize without an image is the gift card fan, drawn in the view.
 PrizeTarget = Data.define(:console_id, :name, :image, :tier, :goal, :means, :example, :shot) do
   def console = Console.find(console_id)
@@ -35,9 +35,9 @@ PrizeTarget::ALL = [
                   "levels, a story, a reason to keep going", "The Living Realm · made in a spreadsheet", "hero/living-realm.webp"),
   PrizeTarget.new("switch2", "Switch 2", "prizes/switch-2.webp", "people share it", "25 people play it",
                   "people you don't know find it and play", "EVERTURN · made in excel", "hero/everturn.webp"),
-  PrizeTarget.new("ps5", "PS5", "prizes/ps5.webp", "it goes viral", "500 players",
+  PrizeTarget.new("ps5", "PS5", "prizes/ps5.webp", "it takes off", "500 players",
                   "it gets posted, and people show their friends", "Celeste, in a browser tab · went viral", "hero/celeste.webp"),
-  PrizeTarget.new("steamdeck", "Steam Deck", "prizes/steam-deck.webp", "it goes viral", "1,000+ players",
+  PrizeTarget.new("steamdeck", "Steam Deck", "prizes/steam-deck.webp", "it takes off", "1,000+ players",
                   "your own game, everywhere. (ports of someone else's don't count)",
                   "DOOM, running inside a PDF · went viral", "hero/doom-pdf.webp")
 ].freeze

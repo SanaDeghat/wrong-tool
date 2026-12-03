@@ -151,7 +151,7 @@
 
     &[data-tier="it-s-fun"] { --tier-color: var(--blue-700); --tier-line: #a8c7fa; }
     &[data-tier="people-share-it"] { --tier-color: #8a5a00; --tier-line: #f9ab00; }
-    &[data-tier="it-goes-viral"] { --tier-color: #b3261e; --tier-line: #ee675c; }
+    &[data-tier="it-takes-off"] { --tier-color: #b3261e; --tier-line: #ee675c; }
   }
 
   .onboarding-prizes__tier-name {
@@ -247,6 +247,16 @@
   .onboarding-prize__goal {
     font: 12px/1.3 var(--font-cell);
     color: var(--grey-700);
+  }
+
+  /* On the smallest prize: where a newcomer begins. */
+  .onboarding-prize__start {
+    align-self: flex-start;
+    padding-inline: 6px;
+    border-radius: 8px;
+    background: var(--grey-100);
+    color: var(--grey-700);
+    font: 500 11px/16px var(--font-chrome);
   }
 
   .onboarding-prize[data-claimed] :is(.onboarding-prize__name, .onboarding-prize__goal) {

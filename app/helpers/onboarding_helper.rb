@@ -7,7 +7,7 @@ module OnboardingHelper
       { id: "idea", label: "Project", question: "What are you building?",
         help: "You can switch it later. Just start something for now :)" },
       { id: "prize", label: "Prize", question: "Pick your prize.",
-        help: "Bigger games earn bigger prizes. Pick one to aim for; you can change it later. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
+        help: "Start small: a game someone can play start to finish earns a gift card. Pick one to aim for; you can change it later. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
       { id: "commit", label: "Commit", question: "Set your pace.",
         help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
@@ -137,13 +137,14 @@ module OnboardingHelper
       { id: console.id, name: target.label, full: console.full, tier: target.tier, goal: target.goal, need: target.need,
         example: target.example_sentence, shot: target.shot, image: target.image, alt: console.alt,
         kind: target.gift_card? ? "for Steam, GOG or Epic" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
-        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!", hours: onboarding_estimate(console.hours_for) }
+        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!",
+        delivery: target.gift_card? ? "sends it to your email" : "mails it to you", hours: onboarding_estimate(console.hours_for) }
     end
   end
 
   # A round number of hours, since it's only an estimate: exact up to 10, then to the nearest 5 (53 → 55).
   def onboarding_estimate(hours) = hours <= 10 ? hours.ceil : (hours / 5.0).round * 5
 
-  # The shelf in its tiers: "it works", "it's fun", "people share it", "it goes viral".
+  # The shelf in its tiers: "it works", "it's fun", "people share it", "it takes off".
   def onboarding_prize_tiers = onboarding_prizes.group_by { |prize| prize[:tier] }
 end

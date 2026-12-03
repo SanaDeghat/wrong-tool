@@ -380,6 +380,20 @@
     font: 500 11px/18px var(--font-chrome);
   }
 
+  .hero__pick-tags {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* On the smallest prize: where a newcomer begins. */
+  .hero__pick-start {
+    padding-inline: 8px;
+    border-radius: 9px;
+    background: var(--surface-header);
+    color: var(--text-secondary);
+    font: 500 11px/18px var(--font-chrome);
+  }
+
   .hero__pick-goal {
     margin-block-start: 4px;
     font: 700 22px/26px var(--font-cell);
