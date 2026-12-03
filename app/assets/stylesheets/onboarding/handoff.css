@@ -195,6 +195,89 @@
     }
   }
 
+  .onboarding-handoff__logo {
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 7px;
+    vertical-align: middle;
+    margin-inline-end: 10px;
+  }
+
+  .onboarding-handoff__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* The break: tiles of the sheet (bits of your answers) fly off from the middle, and the sheet behind sinks away. */
+  .onboarding-shatter {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .onboarding-shatter__tile {
+    position: absolute;
+    inline-size: 120px;
+    block-size: 44px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding-inline: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    background:
+      linear-gradient(#e1e1e1 1px, transparent 1px) 0 0 / 100% 22px,
+      linear-gradient(90deg, #e1e1e1 1px, transparent 1px) 0 0 / 60px 100%,
+      #fff;
+    box-shadow: 0 8px 18px rgb(0 0 0 / 28%);
+    font: 700 14px Arial, Helvetica, sans-serif;
+    color: #1f1f1f;
+    translate: -50% -50%;
+    animation: onboarding-shatter 1.1s cubic-bezier(0.25, 0.6, 0.35, 1) forwards;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .onboarding-shatter__tile--blue {
+    color: #0b57d0;
+  }
+
+  @keyframes onboarding-shatter {
+    from {
+      transform: translate(0, 0) rotate(0deg) scale(1);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
+      transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.7);
+      opacity: 0;
+    }
+  }
+
+  .onboarding[data-breaking] .onboarding__sheet {
+    animation: onboarding-sheet-break 0.5s ease-in forwards;
+  }
+
+  @keyframes onboarding-sheet-break {
+    20% { transform: translateX(-4px) rotate(-0.3deg); }
+    40% { transform: translateX(4px) rotate(0.3deg); }
+    to { transform: scale(0.97); filter: blur(2px) brightness(0.9); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .onboarding-shatter {
+      display: none;
+    }
+
+    .onboarding[data-breaking] .onboarding__sheet {
+      animation: none;
+    }
+  }
+
   .onboarding-handoff__status {
     font: 14px var(--font-cell);
     color: var(--text-secondary);

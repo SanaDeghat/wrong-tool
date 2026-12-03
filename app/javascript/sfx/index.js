@@ -14,8 +14,8 @@ export function setMuted(value) {
   syncMenu()
 }
 
-export function play(moment) {
-  if (!muted) POCKET[moment]?.()
+export function play(moment, ...args) {
+  if (!muted) POCKET[moment]?.(...args)
 }
 
 // The View menu's tick follows this browser's choice.

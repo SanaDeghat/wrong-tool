@@ -14,6 +14,13 @@ export const POCKET = {
   type: () => tone({ freq: 1800 + Math.random() * 600, dur: 0.01, type: "square", gain: 0.02 }),
   toggle: () => { tone({ freq: 880, dur: 0.04, type: "square", gain: 0.05 }); tone({ freq: 1320, dur: 0.05, type: "square", gain: 0.05, at: 0.045 }) },
   deny: () => tone({ freq: 140, dur: 0.12, type: "square", gain: 0.06 }),
+  // Holding to sign: a crackle that climbs as the button fills (`p` is 0 to 1).
+  crackle: (p = 0) => tone({ freq: (300 + p * 900) * drift(0.08), dur: 0.02, type: "square", gain: 0.025 + p * 0.02 }),
+  // The sheet breaking apart: a burst of falling blips.
+  shatter: () => {
+    for (let i = 0; i < 9; i++) tone({ freq: (2400 - i * 220) * drift(0.1), to: 200, dur: 0.12, type: "square", gain: 0.035, at: i * 0.025 })
+    tone({ freq: 160, to: 60, dur: 0.35, type: "triangle", gain: 0.14 })
+  },
   // Clippy talking: a soft blip every other letter, higher when he's excited.
   blip: () => tone({ freq: 520 * drift(0.06), dur: 0.028, type: "square", gain: 0.022 }),
   blipHigh: () => tone({ freq: 760 * drift(0.06), dur: 0.026, type: "square", gain: 0.022 }),

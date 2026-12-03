@@ -118,14 +118,20 @@ class OnboardingTest < ApplicationSystemTestCase
 
     hold_sign_button(seconds: 1.6)
 
-    # Holding inks the pledge and goes straight to Hack Club with your email: the handoff says what to do there.
-    assert_selector ".onboarding-handoff[data-open]", text: "Taking you to Hack Club"
+    # Holding inks the pledge, the sheet breaks apart, and it's off to Hack Club with your email: the dialog names
+    # the real address and what to do there, and counts down.
+    assert_selector ".onboarding[data-breaking]"
+    assert_selector ".onboarding-shatter__tile", minimum: 10, visible: :all
+    assert_selector ".onboarding-handoff[data-open]", text: "Sign in with Hack Club"
+    assert_selector ".onboarding-handoff__lead",
+                    text: "Taking you to auth.hackclub.com as heidi@example.com. Check the address bar: that's the only place you type your code."
     assert_selector ".onboarding-handoff__cell", exact_text: "A4"
     assert_selector ".onboarding-handoff__next", text: "Six digits, sent to heidi@example.com."
-    assert_selector ".onboarding-handoff__formula", exact_text: '=SIGN_IN("heidi@example.com")'
+    assert_selector ".onboarding-handoff__formula", exact_text: '=SIGN_IN("heidi@example.com") → #LOADING'
+    assert_selector ".onboarding-handoff__status", text: /\AGoing by itself in \d…\z/
 
     # Back from Hack Club Auth, signed in, with the answers from before the trip: the pledge signs itself.
-    assert_selector ".onboarding-commit[data-pledged]", wait: 6
+    assert_selector ".onboarding-commit[data-pledged]", wait: 8
     assert_current_path onboarding_path
     assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
     assert_selector ".clippy-box__line", text: "Signed. I'll check in every evening to keep you on track."
@@ -284,7 +290,9 @@ class OnboardingTest < ApplicationSystemTestCase
 
       # Signed in to Hack Club already, so no email to ask for: the handoff says it's quick, and off it goes.
       assert_selector ".onboarding-handoff[data-open]", text: "You're already signed in to Hack Club as Heidi, so this takes a second."
-      assert_selector ".onboarding-commit[data-pledged]", wait: 5
+      # "Go now" doesn't wait for the countdown.
+      click_on "Go now"
+      assert_selector ".onboarding-commit[data-pledged]", wait: 8
       assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
       assert_selector ".clippy-box__line", text: "Signed. I'll check in late at night to keep you on track."
       assert_current_path project_path, wait: 5
@@ -308,7 +316,7 @@ class OnboardingTest < ApplicationSystemTestCase
 
       click_on "Hold until it fills"
       assert_button "Signing…"
-      assert_selector ".onboarding-commit[data-pledged]", wait: 6
+      assert_selector ".onboarding-commit[data-pledged]", wait: 8
       assert_current_path project_path, wait: 5
     end
   end

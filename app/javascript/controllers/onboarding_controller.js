@@ -18,8 +18,9 @@ const ANSWERS = [ "step", "tool", "custom", "genre", "phrase", "twist", "idea", 
                   "pace", "buildTime", "pledged", "signedOn", "held", "email", "emailDone" ]
 // Set while the pledge is out being signed at Hack Club Auth, so coming back plays the ceremony.
 const SIGNING_KEY = "wrong-tool:signing-pledge"
-// The handoff to Hack Club Auth stays up long enough to read (its three steps light up over it), then the browser goes.
-const HANDOFF = { email: 2600, known: 1800, reduced: 1400 }
+// The handoff to Hack Club Auth stays up long enough to read (its three steps light up and it counts down), then
+// the browser goes. The sheet breaks first, for `breaking` ms.
+const HANDOFF = { email: 3000, known: 2000, reduced: 1500, breaking: 450 }
 // Holding the sign button: it fills over 1.3s (and signs when full); let go early and it runs back in 0.35s.
 // A press shorter than `tap` ms shows how far a hold would get (`demo`) and says to hold; tap again and it fills
 // by itself (`taps`).
@@ -48,7 +49,7 @@ export default class extends Controller {
     "signIn", "holdFill", "signInLabel", "signHint",
     "signInForm", "email", "emailNote", "nextEmail",
     "portal", "portalHold", "portalHoldFill", "portalHoldLabel",
-    "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell",
+    "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell", "shatter",
     "fileName", "progress", "nameBox", "formula", "projectTab",
     "storyBox", "storyLine", "storyChoices", "storySprite"
   ]
@@ -110,6 +111,7 @@ export default class extends Controller {
     clearInterval(this.holdTicker)
     clearTimeout(this.hopTimer)
     clearTimeout(this.handoffTimer)
+    clearInterval(this.countdown)
   }
 
   // An answered row, reopened.
@@ -298,6 +300,7 @@ export default class extends Controller {
     if (persisted) this.left = false
     if (persisted && this.state.signing) {
       clearTimeout(this.handoffTimer)
+      clearInterval(this.countdown)
       this.#closeHandoff()
       this.#set({ signing: false, holdP: this.state.held ? 1 : 0 })
     }
@@ -607,6 +610,8 @@ export default class extends Controller {
     clearInterval(this.holdTicker)
     this.holdTicker = setInterval(() => {
       const holdP = Math.min(stop ?? 1, Math.max(0, this.state.holdP + delta))
+      // A crackle building as it fills.
+      if (delta > 0 && this.state.holding && (this.crackles = (this.crackles ?? 0) + 1) % 3 === 0) play("crackle", holdP)
       this.#set({ holdP })
       if (stop != null && holdP === stop) {
         clearInterval(this.holdTicker)
@@ -641,8 +646,9 @@ export default class extends Controller {
     this.#showScene("signup")
   }
 
-  // The handoff: the answers stay in this tab, a dialog says what's about to happen (the steps light up one by
-  // one), and then the form goes to Hack Club Auth with your email as login_hint, so it's already filled in there.
+  // The handoff: the answers stay in this tab, the sheet breaks apart, and a dialog says what's about to happen (the
+  // real address, the steps lighting up one by one, a countdown). Then the form goes to Hack Club Auth with your
+  // email as login_hint, so it's already filled in there.
   #handOff(mode) {
     const s = this.state
     if (mode === "known") this.#set({ email: this.hackClubEmail })
@@ -654,28 +660,74 @@ export default class extends Controller {
     const name = this.#signerName()
     this.handoffLeadTarget.textContent = mode === "known"
       ? `You're already signed in to Hack Club${name ? ` as ${name}` : ""}, so this takes a second. Your pledge comes right back here.`
-      : "Your email's filled in over there. Press Continue, then:"
-    this.handoffFormulaTarget.textContent = `=SIGN_IN("${s.email}")`
+      : `Taking you to auth.hackclub.com as ${s.email}. Check the address bar: that's the only place you type your code.`
+    this.handoffFormulaTarget.textContent = `=SIGN_IN("${s.email}") → #LOADING`
     this.handoffCellTarget.textContent = this.#cell(this.#at("commit"))
-    this.handoffStatusTarget.textContent = "Opening Hack Club's sign-in page…"
-    const wait = reducedMotion() ? HANDOFF.reduced : HANDOFF[mode]
+    const reduced = reducedMotion()
+    const wait = reduced ? HANDOFF.reduced : HANDOFF[mode]
     const dialog = this.handoffTarget
     dialog.dataset.mode = mode
     dialog.style.setProperty("--handoff-ms", `${wait}ms`)
-    dialog.hidden = false
-    requestAnimationFrame(() => requestAnimationFrame(() => dialog.toggleAttribute("data-open", true)))
-    dialog.querySelector("h2").focus({ preventScroll: true })
 
+    // The break: the sheet shakes, tiles of it fly off, and the dialog comes up out of it.
+    if (!reduced) {
+      this.element.toggleAttribute("data-breaking", true)
+      this.#shatter()
+      play("shatter")
+    }
+    dialog.hidden = false
+    const breaking = reduced ? 0 : HANDOFF.breaking
+    setTimeout(() => {
+      dialog.toggleAttribute("data-open", true)
+      dialog.querySelector("h2").focus({ preventScroll: true })
+    }, breaking)
+
+    let left = Math.ceil(wait / 1000)
+    const tick = () => { this.handoffStatusTarget.textContent = `Going by itself in ${left}…` }
+    tick()
+    clearInterval(this.countdown)
+    this.countdown = setInterval(() => { left = Math.max(1, left - 1); tick() }, 1000)
     clearTimeout(this.handoffTimer)
-    this.handoffTimer = setTimeout(() => {
-      this.handoffStatusTarget.textContent = "Off to Hack Club…"
-      this.signInFormTarget.submit()
-    }, wait)
+    this.handoffTimer = setTimeout(() => this.goNow(), breaking + wait)
+  }
+
+  // Off to Hack Club Auth now (the countdown's end, or "Go now").
+  goNow() {
+    if (!this.state.signing) return
+    clearTimeout(this.handoffTimer)
+    clearInterval(this.countdown)
+    this.handoffStatusTarget.textContent = "Off to Hack Club…"
+    this.signInFormTarget.submit()
+  }
+
+  // Tiles of the sheet, each a cell with a bit of what you answered, flying out from the middle.
+  #shatter() {
+    const s = this.state
+    const prize = this.prizesValue.find(({ id }) => id === s.prize)
+    const bits = [ this.#toolName(), ...this.#pledgeIdea().split(" "), prize?.name, `${s.pace} min`, s.buildTime, "Pledge", "=SHIP(",
+                   "TRUE", "A1", "A2", "A3", "A4", "" ].filter(bit => bit != null)
+    const count = 22
+    this.shatterTarget.replaceChildren(...Array.from({ length: count }, (_, i) => {
+      const tile = document.createElement("span")
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4
+      const distance = 420 + Math.random() * 420
+      tile.className = `onboarding-shatter__tile${i % 3 === 0 ? " onboarding-shatter__tile--blue" : ""}`
+      tile.textContent = bits[i % bits.length]
+      tile.style.left = `${50 + (Math.random() - 0.5) * 50}%`
+      tile.style.top = `${50 + (Math.random() - 0.5) * 50}%`
+      tile.style.setProperty("--dx", `${Math.cos(angle) * distance}px`)
+      tile.style.setProperty("--dy", `${Math.sin(angle) * distance + 120}px`)
+      tile.style.setProperty("--rot", `${(Math.random() - 0.5) * 140}deg`)
+      tile.style.setProperty("--delay", `${Math.round(Math.random() * 160)}ms`)
+      return tile
+    }))
   }
 
   #closeHandoff() {
     this.handoffTarget.toggleAttribute("data-open", false)
     this.handoffTarget.hidden = true
+    this.element.toggleAttribute("data-breaking", false)
+    this.shatterTarget.replaceChildren()
   }
 
   // Signed in to Hack Club but not to us yet? Hack Club Auth's whoami tells us your first name, so the pledge
