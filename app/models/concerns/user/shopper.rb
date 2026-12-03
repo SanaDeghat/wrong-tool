@@ -27,8 +27,10 @@ module User::Shopper
     console && (console.color(prize_color) || console.default_color)
   end
 
-  # "ANBERNIC RG35XX Pro in transparent teal"
+  # "ANBERNIC RG35XX Pro in transparent teal" (just "Nintendo Switch 2" when it comes in one colour)
   def prize_name
+    return console.full if console.colors.one?
+
     "#{console.full} in #{console_color.label}"
   end
 

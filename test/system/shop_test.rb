@@ -36,10 +36,10 @@ class ShopTest < ApplicationSystemTestCase
     assert_selector ".shop__choice", text: "pick this one"
 
     find(".shop").send_keys(:right, :right)
-    assert_selector "#shop-rg28xx[data-selected]"
+    assert_selector "#shop-giftcard[data-selected]"
     assert_selector ".formula-bar__name", exact_text: "H4" # past the column of empty cells after the prizes
     find(".shop").send_keys(:right)
-    assert_selector "#shop-v90s[data-selected]"
+    assert_selector "#shop-rg28xx[data-selected]"
     assert_selector ".formula-bar__name", exact_text: "K4"
     assert_selector ".shop__column-header[data-selected]", count: 3, text: /K|L|M/
   end

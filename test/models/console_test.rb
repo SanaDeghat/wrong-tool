@@ -1,18 +1,26 @@
 require "test_helper"
 
 class ConsoleTest < ActiveSupport::TestCase
-  test "every console is its own, has a photo in the app, a page on its maker's store, and comes in colours" do
+  test "every console is its own, has a photo in the app, a page on its maker's store, and comes in at least one colour" do
     assert_equal Console.ids, Console.ids.uniq
     assert_equal Console.ids, Console.ids
 
     Console::ALL.each do |console|
       assert Rails.root.join("app/assets/images", console.image).exist?, "#{console.id} is missing #{console.image}"
-      assert_operator console.colors.size, :>=, 2, "#{console.id} needs colours to pick from"
+      assert_operator console.colors.size, :>=, 1, "#{console.id} needs a colour"
       assert_equal console.colors.map(&:id), console.colors.map(&:id).uniq
       assert_match(/\A#\h{6}\z/, console.colors.first.hex)
       assert_includes Console::KINDS.keys, console.kind
-      assert_match %r{\A#{Regexp.escape(console.vendor.url)}/products/}, console.url
+      assert_equal URI(console.vendor.url).host, URI(console.url).host, "#{console.id} is on its maker's store"
     end
+  end
+
+  test "the holiday shelf goes past handhelds: a gift card, the Pocket, Switch 2, PS5 and Steam Deck" do
+    assert_equal({ "giftcard" => 2, "pocket" => 53, "switch2" => 110, "ps5" => 135, "steamdeck" => 135 },
+                 %w[giftcard pocket switch2 ps5 steamdeck].to_h { |id| [ id, Console.find(id).hours_for ] })
+    assert_equal 23, Console.find("giftcard").hours_for("amount" => "100")
+    assert_equal "Nintendo Switch 2", User.new(prize: "switch2").prize_name
+    assert_equal "Analogue Pocket in white", User.new(prize: "pocket", prize_color: "white").prize_name
   end
 
   test "there are handhelds and clamshells, and the two from the landing page are still there" do

@@ -28,7 +28,7 @@ class Console
 
   Vendor = Data.define(:name, :url)
 
-  KINDS = { "handheld" => "Handheld", "clamshell" => "Clamshell" }.freeze
+  KINDS = { "handheld" => "Handheld", "clamshell" => "Clamshell", "console" => "Console", "gift_card" => "Gift card" }.freeze
 
   attr_reader :id, :maker, :name, :short, :kind, :screen, :blurb, :image, :alt, :url, :colors, :price, :vendor, :options
 
@@ -46,6 +46,10 @@ class Console
   RETROID = { name: "Retroid's store", url: "https://www.goretroid.com" }.freeze
   POWKIDDY = { name: "Powkiddy's store", url: "https://www.powkiddy.com" }.freeze
   MODRETRO = { name: "ModRetro's store", url: "https://modretro.com" }.freeze
+  ANALOGUE = { name: "Analogue's store", url: "https://www.analogue.co" }.freeze
+  NINTENDO = { name: "Nintendo's store", url: "https://www.nintendo.com" }.freeze
+  PLAYSTATION = { name: "PlayStation Direct", url: "https://direct.playstation.com" }.freeze
+  VALVE = { name: "Steam", url: "https://store.steampowered.com" }.freeze
   # Anbernic sells the same card upgrades across its consoles (a second card, in the box with the one it comes with),
   # and a bag for each as its own $9.99 product.
   ANBERNIC_CARDS = { id: "storage", label: "SD Card",
@@ -165,7 +169,44 @@ class Console
         image: "rewards/retroid-pocket-flip-2.webp", alt: "Retroid Pocket Flip 2 clamshell in black, open",
         url: "https://www.goretroid.com/products/retroid-pocket-flip-2",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" }, { id: "gc", name: "GC", hex: "#5b5bc4" } ],
-        price: 189.00, vendor: RETROID, options: [ RETROID_CASE ])
+        price: 189.00, vendor: RETROID, options: [ RETROID_CASE ]),
+    # The holiday round's shelf, past the handhelds (PagesHelper#hero_prizes): a gift card for the smallest games, up
+    # to what a game that goes viral gets. Priced like everything else, so the hours come from the shop's rates.
+    new(id: "giftcard", maker: "Steam, GOG or Epic", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
+        blurb: "A digital gift card for Steam, GOG or the Epic Games Store, sent to your email. Spend it on any game.",
+        image: "prizes/steam-logo.webp", alt: "The Steam logo",
+        url: "https://store.steampowered.com/digitalgiftcards/",
+        colors: [ { id: "digital", name: "Digital", hex: "#1b2838" } ],
+        price: 10.00, vendor: VALVE,
+        options: [ { id: "store", label: "Store", choices: [ { id: "steam", name: "Steam" }, { id: "gog", name: "GOG" }, { id: "epic", name: "Epic Games" } ] },
+                   # The amount is its id in dollars, for whoever orders it; the shop only ever shows hours.
+                   { id: "amount", label: "Size", choices: [ { id: "10", name: "Small" }, { id: "25", name: "Medium", price: 15 },
+                                                             { id: "50", name: "Large", price: 40 }, { id: "100", name: "Extra large", price: 90 } ] } ]),
+    new(id: "pocket", maker: "Analogue", name: "Pocket", short: "Pocket", kind: "handheld", screen: "3.5″",
+        blurb: "Plays real Game Boy, Color and Advance cartridges on a sharp 3.5-inch screen, and has a synth built in.",
+        image: "prizes/analogue-pocket.webp", alt: "Analogue Pocket handheld in black",
+        url: "https://www.analogue.co/pocket",
+        colors: [ { id: "black", name: "Black", hex: "#2a2a2a" }, { id: "white", name: "White", hex: "#f2f2f0" } ],
+        price: 219.99, vendor: ANALOGUE),
+    new(id: "switch2", maker: "Nintendo", name: "Switch 2", short: "Switch 2", kind: "console", screen: "7.9″",
+        blurb: "Nintendo's new one: a 7.9-inch screen in your hands, or on the TV in its dock.",
+        image: "prizes/switch-2.webp", alt: "Nintendo Switch 2 with its Joy-Con attached",
+        url: "https://www.nintendo.com/us/gaming-systems/switch-2/",
+        colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
+        price: 449.99, vendor: NINTENDO),
+    new(id: "ps5", maker: "Sony", name: "PS5", short: "PS5", kind: "console", screen: nil,
+        blurb: "The PlayStation 5, with its disc drive and a DualSense controller.",
+        image: "prizes/ps5.webp", alt: "PlayStation 5 console standing beside its controller",
+        url: "https://direct.playstation.com/en-us/buy-consoles/playstation5-console",
+        colors: [ { id: "white", name: "White", hex: "#f2f2f0" } ],
+        price: 549.99, vendor: PLAYSTATION),
+    new(id: "steamdeck", maker: "Valve", name: "Steam Deck OLED", short: "Steam Deck", kind: "handheld", screen: "7.4″",
+        blurb: "A whole gaming PC in your hands, with a 7.4-inch OLED screen and your Steam library on it.",
+        image: "prizes/steam-deck.webp", alt: "Valve Steam Deck OLED handheld",
+        url: "https://store.steampowered.com/steamdeck",
+        colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
+        price: 549.00, vendor: VALVE,
+        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 100 } ] } ])
   ].freeze
 
   def self.ids = ALL.map(&:id)

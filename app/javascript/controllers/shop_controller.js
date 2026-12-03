@@ -412,7 +412,8 @@ export default class extends Controller {
     const console = this.#console(this.selected)
     this.clippy.play("Explain")
     const deal = console.prize ? " one of the two we promised, so it's 10 hours as it comes." : ""
-    this.#say(`${lower(console.blurb)} ${console.screen} screen, by ${console.maker}.${deal}`)
+    const screen = console.screen ? ` ${console.screen} screen,` : ""
+    this.#say(`${lower(console.blurb)}${screen} by ${console.maker}.${deal}`)
   }
 
   async #setColor(colorId, { back = false } = {}) {
