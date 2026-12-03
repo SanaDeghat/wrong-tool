@@ -521,12 +521,12 @@ export default class extends Controller {
         return this.#offerIdea()
       }
       case "prize":
-        return this.#say("Okay, the best part: what are you aiming for? Nobody's an expert in the wrong tool, so start small. You can change it later.", { excited: true })
+        return this.#say("Okay, the best part: what are you aiming for? Each one says what your game needs.", { excited: true })
       case "email":
         return this.#say("Where should Hack Club send your sign-in code?")
       case "commit": {
         if (s.buildTime) return this.#reactToPace()
-        const cheer = prize ? `${prize.cheer} Finish your game and Hack Club ${prize.delivery}. ` : ""
+        const cheer = prize ? `${prize.cheer} Finish your game and Hack Club mails it to you. ` : ""
         return this.#say(`${cheer}45 minutes a day is where most people start, so I picked it. When do you usually build?`)
       }
     }

@@ -70,7 +70,7 @@
             <%= image_tag prize.image, alt: "", loading: "lazy" %>
           <% else %>
             <span class="hero__gift-cards">
-              <% [ [ "gog", "GOG", "$10" ], [ "epic", "Epic Games", "$10" ], [ "steam", "Steam", "$10" ] ].each do |logo, store, amount| %>
+              <% [ [ "gog", "GOG", "$10" ], [ "epic", "Epic Games", "$10" ], [ "steam", "Steam", "$100" ] ].each do |logo, store, amount| %>
                 <span class="hero__gift-card hero__gift-card--<%= logo %>">
                   <b><%= amount %></b><%= image_tag "prizes/#{logo}-logo.webp", alt: store %>
                 </span>
@@ -90,13 +90,10 @@
             data: { prize_picker_target: "detail", goal: prize.goal } do %>
         <%= image_tag prize.shot, alt: prize.example.split(" · ").first, class: "hero__pick-shot", loading: "lazy" %>
         <span class="hero__pick-text">
-          <span class="hero__pick-tags">
-            <span class="hero__pick-tier"><%= prize.tier %></span>
-            <% if index.zero? %><span class="hero__pick-start">start here</span><% end %>
-          </span>
+          <span class="hero__pick-tier"><%= prize.tier %></span>
           <strong class="hero__pick-goal"><%= prize.goal %></strong>
           <span class="hero__pick-means"><%= prize.means %></span>
-          <span class="hero__pick-example">like <%= prize.example %> · by a teen Hack Clubber</span>
+          <span class="hero__pick-example">like <%= prize.example %></span>
         </span>
       <% end %>
     <% end %>

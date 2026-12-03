@@ -6,9 +6,7 @@ class PrizePickerTest < ApplicationSystemTestCase
 
     assert_selector ".hero__pick-prize[aria-pressed=true]", text: "gift cards & grants"
     assert_selector ".hero__pick-detail.is-picked", text: "2 minutes of play"
-    assert_selector ".hero__pick-detail.is-picked .hero__pick-start", text: "start here"
-    # The smallest prize, where newcomers start, stays up three times as long as the rest.
-    assert_selector ".hero__pick-prize[aria-pressed=true]", text: "RG35XX Pro", wait: 12
+    assert_selector ".hero__pick-prize[aria-pressed=true]", text: "RG35XX Pro", wait: 5
     assert_selector ".hero__pick-detail.is-picked", text: "5 minutes of play"
   end
 
@@ -17,7 +15,7 @@ class PrizePickerTest < ApplicationSystemTestCase
 
     find(".hero__pick-prize", text: "PS5").click
     assert_selector ".hero__pick-detail.is-picked", text: "500 players"
-    assert_selector ".hero__pick-detail.is-picked", text: "like Celeste, in a browser tab · went viral · by a teen Hack Clubber"
+    assert_selector ".hero__pick-detail.is-picked", text: "like Celeste, in a browser tab"
     assert_equal "PRIZE(\"PS5\")", find(".hero__pick-shelf")["data-formula"].delete_prefix("=")
 
     find("body").hover # not resting on the shelf, so only the pick holds it
