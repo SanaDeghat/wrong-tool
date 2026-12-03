@@ -1,5 +1,5 @@
 <%# A3: the hero's prize shelf in its tiers (OnboardingHelper#onboarding_prizes), each saying what a game needs for it,
-    never hours. Pointing at one shows its card under the shelf (its target and a real game that got there); picking
+    plus our estimate of the hours. Pointing at one shows its card under the shelf (its target and a real game that got there); picking
     one moves on to A4. The colour and extras wait for the shop. %>
 <div class="onboarding-prizes">
   <div class="onboarding-prizes__shelf">
@@ -41,6 +41,7 @@
         <span class="onboarding-prize-target__label"><%= prize[:name] %>, <%= prize[:kind] %> · your game needs</span>
         <span class="onboarding-prize-target__need"><%= prize[:need] %></span>
         <span class="onboarding-prize-target__example">Like <%= prize[:example] %>. When you ship, a real person plays yours.</span>
+        <span class="onboarding-prize-target__estimate">We estimate about <b><%= prize[:hours] %> hrs</b> of building. It's a guess: some games take less, some more.</span>
       </div>
     </section>
   <% end %>

@@ -17,6 +17,9 @@ const ANSWERS_KEY = "wrong-tool:onboarding"
 // How long "This is Hack Club." takes to zoom out from your game, before Clippy speaks.
 const PORTAL_ZOOM = 1900
 
+// A pace as its chip says it: "45 min", "1 hr", "2 hrs".
+const paceLabel = (minutes) => minutes < 60 ? `${minutes} min` : `${minutes / 60} hr${minutes > 60 ? "s" : ""}`
+
 const ANSWERS = [ "step", "tool", "custom", "genre", "phrase", "twist", "idea", "ideaTool", "ideaOwn", "ideaSkipped", "prize",
                   "pace", "buildTime", "pledged", "signedOn", "held", "email", "emailDone" ]
 // Set while the pledge is out being signed at Hack Club Auth, so coming back plays the ceremony.
@@ -1116,11 +1119,13 @@ export default class extends Controller {
     this.paceTargets.forEach(input => { input.checked = Number(input.value) === s.pace; input.disabled = busy })
     this.buildTimeTargets.forEach(input => { input.checked = input.value === s.buildTime; input.disabled = busy })
 
-    // "You'd finish by Oct 15." (and a word if that's after wrong tool ends)
+    // "About 55 hrs at 45 min a day: you'd finish by May 2." (and a word if that's after wrong tool ends). The hours
+    // are the prize card's estimate, so the date follows from a number you've seen.
     const end = localDate(this.programValue.end)
     const late = finish && finish > end
     this.finishLineTarget.replaceChildren(...(finish
-      ? [ "You'd finish by ", Object.assign(document.createElement("b"), { textContent: shortDate(finish) }), ".",
+      ? [ `About ${this.#hoursNeeded(s)} hrs at ${paceLabel(s.pace)} a day: you'd finish by `,
+          Object.assign(document.createElement("b"), { textContent: shortDate(finish) }), ".",
           late ? ` That's after wrong tool ends on ${shortDate(end)}.` : "" ]
       : []))
     this.finishLineTarget.toggleAttribute("data-late", !!late)

@@ -305,6 +305,11 @@
     font: 700 20px/1.25 var(--font-cell);
   }
 
+  .onboarding-prize-target__estimate {
+    font: 13px/1.35 var(--font-cell);
+    color: var(--text-primary);
+  }
+
   .onboarding-prize-target__example {
     font: 13px/1.35 var(--font-cell);
     color: var(--grey-700);

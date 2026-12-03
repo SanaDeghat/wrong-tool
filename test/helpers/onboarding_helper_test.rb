@@ -30,7 +30,8 @@ class OnboardingHelperTest < ActionView::TestCase
     pocket = prizes.find { |prize| prize[:id] == "pocket" }
     assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "20 minutes of play", cheer: "The Analogue Pocket!",
                    need: "Someone plays it for 20 minutes: levels, a story, a reason to keep going.",
-                   example: "The Living Realm, made in a spreadsheet", hours: 53 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
+                   example: "The Living Realm, made in a spreadsheet", hours: 55 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
+    assert_equal [ 2, 10, 35, 55, 110, 135, 135 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
     gift = prizes.first
     assert_equal [ "Gift cards", "for Steam, GOG or Epic", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
     assert_equal "1,000+ players: your own game, everywhere. (ports of someone else's don't count)", prizes.last[:need]

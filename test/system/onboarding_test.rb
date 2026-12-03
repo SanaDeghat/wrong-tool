@@ -52,11 +52,12 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
     assert_equal [ "it works", "it's fun", "people share it", "it goes viral" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
     assert_equal [ "Gift cards", "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
-    assert_no_selector ".onboarding-prizes", text: /\bhrs?\b|hours/
+    assert_no_selector ".onboarding-prizes__shelf", text: /\bhrs?\b|hours/, wait: 0 # the tiles show targets; the estimate is on the card
     assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 2 minutes"
     find(".onboarding-prize", text: "Analogue Pocket").hover
     assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 20 minutes: levels, a story, a reason to keep going."
     assert_selector ".onboarding-prize-target", text: "Like The Living Realm, made in a spreadsheet. When you ship, a real person plays yours."
+    assert_selector ".onboarding-prize-target", text: "We estimate about 55 hrs of building. It's a guess: some games take less, some more."
     assert_selector ".formula-bar__content", exact_text: '=PRIZE("Analogue Pocket")'
     find(".onboarding-prize", text: "PS5").hover
     assert_selector ".onboarding-prize-target", count: 1, text: "500 players: it gets posted, and people show their friends."
@@ -82,7 +83,7 @@ class OnboardingTest < ApplicationSystemTestCase
     find(".onboarding-chip", text: "45 min").click
     assert_selector ".onboarding-pledge__text", text: "I'll build 45 min every day"
     # The browser's own today: after wrong tool ends, it says so.
-    assert_selector ".onboarding-commit__finish", text: /\AYou'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Jan 31\.)?\z/
+    assert_selector ".onboarding-commit__finish", text: /\AAbout 55 hrs at 45 min a day: you'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Jan 31\.)?\z/
     assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".formula-bar__content", text: /\A=SHIP\("#{Regexp.escape(pledged)}","SSH",DATE\(\d+,\d+\)\)\z/
     assert_button "Sign with Hack Club", disabled: true

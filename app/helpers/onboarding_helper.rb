@@ -129,17 +129,20 @@ module OnboardingHelper
   end
 
   # The prizes to aim for: the hero's shelf (PrizeTarget), a gift card up to a Steam Deck, each with what a game needs
-  # for it and a real game that got there. No hours: those wait for the shop. The hours stay in the data for the pace
-  # step's finish date. The colour and extras are picked in the shop later.
+  # for it, a real game that got there, and our estimate of the hours it takes (onboarding_estimate), which the pace
+  # step's finish date counts from too. The colour and extras are picked in the shop later.
   def onboarding_prizes
     PrizeTarget::ALL.map do |target|
       console = target.console
       { id: console.id, name: target.label, full: console.full, tier: target.tier, goal: target.goal, need: target.need,
         example: target.example_sentence, shot: target.shot, image: target.image, alt: console.alt,
         kind: target.gift_card? ? "for Steam, GOG or Epic" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
-        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!", hours: console.hours_for }
+        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!", hours: onboarding_estimate(console.hours_for) }
     end
   end
+
+  # A round number of hours, since it's only an estimate: exact up to 10, then to the nearest 5 (53 → 55).
+  def onboarding_estimate(hours) = hours <= 10 ? hours.ceil : (hours / 5.0).round * 5
 
   # The shelf in its tiers: "it works", "it's fun", "people share it", "it goes viral".
   def onboarding_prize_tiers = onboarding_prizes.group_by { |prize| prize[:tier] }
