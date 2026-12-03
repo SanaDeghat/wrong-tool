@@ -14,6 +14,9 @@ export const POCKET = {
   type: () => tone({ freq: 1800 + Math.random() * 600, dur: 0.01, type: "square", gain: 0.02 }),
   toggle: () => { tone({ freq: 880, dur: 0.04, type: "square", gain: 0.05 }); tone({ freq: 1320, dur: 0.05, type: "square", gain: 0.05, at: 0.045 }) },
   deny: () => tone({ freq: 140, dur: 0.12, type: "square", gain: 0.06 }),
+  // Clippy talking: a soft blip every other letter, higher when he's excited.
+  blip: () => tone({ freq: 520 * drift(0.06), dur: 0.028, type: "square", gain: 0.022 }),
+  blipHigh: () => tone({ freq: 760 * drift(0.06), dur: 0.026, type: "square", gain: 0.022 }),
   // Shipped: a run up two octaves over a low note.
   ship: () => {
     [ NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6, NOTES.E6, NOTES.G6, NOTES.C7 ].forEach((freq, i) =>

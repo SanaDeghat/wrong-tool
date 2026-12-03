@@ -39,6 +39,8 @@
         <%= render "onboarding/row", step:, number: %>
       <% end %>
     </div>
+
+    <%= render "onboarding/story" %>
   </div>
 
   <%= render "onboarding/tabs", project_open: current_user&.project.present? %>

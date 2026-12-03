@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { Clippy } from "mascot/clippy"
+import { Story } from "mascot/story"
 import { capture, previewing } from "analytics"
 
 // The onboarding sheet: pick a wrong tool (A1), roll or write an idea (A2), pick a handheld (A3), then, if you're
@@ -25,6 +26,14 @@ const HOLD = { fill: 1300, rewind: 350, step: 30, tap: 260, demo: 0.25, taps: 2 
 // The signing ceremony, in 70ms ticks: the name finishes going on, Clippy congratulates you (hopping on the
 // ticks in `hops`), the pledge counts as signed from the 6th tick and it's over after the 28th.
 const CEREMONY = { tick: 70, signed: 6, ticks: 28, hops: [ 2, 5, 8 ] }
+// What Clippy says when you pick each tool, before he rolls you an idea.
+const TOOL_REACTIONS = {
+  spreadsheet: "Spreadsheet? Bold. I respect it.",
+  figma: "Figma? A game made of frames. Love it.",
+  email: "Email? Every reply is a turn. Iconic.",
+  ssh: "SSH? Just you and a terminal. Respect.",
+  shaders: "Shaders? Straight on the GPU. Brave."
+}
 
 export default class extends Controller {
   static targets = [
@@ -38,7 +47,8 @@ export default class extends Controller {
     "signIn", "holdFill", "signInLabel", "signHint",
     "signInForm", "email", "emailNote", "emailSubmit", "nextEmail",
     "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell",
-    "fileName", "progress", "nameBox", "formula", "projectTab"
+    "fileName", "progress", "nameBox", "formula", "projectTab",
+    "storyBox", "storyLine", "storyChoices", "storySprite"
   ]
   static values = {
     tools: Array, genres: Array, twists: Array, taken: Object, engines: Array, prizes: Array, hours: Number, sounds: Object,
@@ -66,11 +76,17 @@ export default class extends Controller {
     // Ideas rolled this visit (as the pledge would store them), so "Roll again" never shows one twice.
     this.rolled = new Set()
     this.clippy = new Clippy(this.mascotSpriteTarget, this.soundsValue)
+    this.story = new Story({ box: this.storyBoxTarget, line: this.storyLineTarget, choices: this.storyChoicesTarget })
+    this.storyClippy = new Clippy(this.storySpriteTarget)
+    this.element.toggleAttribute("data-story", true)
+    const fresh = this.state.step === 1 && !this.state.tool && !this.state.pledged
     this.#render()
     this.#viewed()
     this.onPageHide = () => this.#abandoned()
     addEventListener("pagehide", this.onPageHide)
     this.#askWhoami()
+    if (fresh) this.#hello()
+    else if (!this.state.pledged) this.#narrate()
     if (this.signedInValue && takeSigningFlag() && this.#commitReady()) {
       this.state.step = this.#at("commit")
       this.#render()
@@ -85,6 +101,8 @@ export default class extends Controller {
     clearTimeout(this.rollTimer)
     clearTimeout(this.mascotTimer)
     this.clippy.stop()
+    this.story.disconnect()
+    this.storyClippy.stop()
     clearTimeout(this.ceremonyTimer)
     clearInterval(this.ceremonyTicker)
     clearInterval(this.holdTicker)
@@ -109,6 +127,7 @@ export default class extends Controller {
       this.otherInputTarget.focus()
       return
     }
+    this.#endIntro()
     this.#set({ tool, otherOpen: false, ideaSkipped: s.tool === tool && s.ideaSkipped })
     this.#completed(this.#at("tool"), { tool })
     this.#after(PICK_DELAY, () => this.#goTo(this.#at("idea")))
@@ -127,6 +146,7 @@ export default class extends Controller {
     const custom = this.state.custom.trim()
     if (!custom) return
     if (this.#verdict().kind === "engine") return this.#did("other_engine_blocked", { custom_tool: custom })
+    this.#endIntro()
     this.#set({ tool: "other", otherOpen: false, ideaSkipped: false, ideaTool: null })
     this.#completed(this.#at("tool"), { tool: "other", custom_tool: custom })
     this.#after(PICK_DELAY - 60, () => this.#goTo(this.#at("idea")))
@@ -169,7 +189,11 @@ export default class extends Controller {
                             rolling: false, ideaTool: this.state.tool, ideaOwn: false })
 
     this.#set({ rolling: true, stop1: false, stop2: false, stop3: false, ownOpen: false, ideaSkipped: false })
-    if (reducedMotion()) return this.#set(settle())
+    this.#offerIdea()
+    if (reducedMotion()) {
+      this.#set(settle())
+      return this.#offerIdea()
+    }
 
     let tick = 0
     const spin = () => {
@@ -181,6 +205,7 @@ export default class extends Controller {
       if (!s.stop3) Object.assign(changes, tick >= 21 ? settle() : { twist: any(this.twistsValue) })
       this.#set(changes)
       if (tick < 21) this.rollTimer = setTimeout(spin, 38 + tick * tick * 0.36)
+      else this.#offerIdea()
     }
     spin()
   }
@@ -210,6 +235,7 @@ export default class extends Controller {
     const s = this.state
     this.#did("own_idea_opened")
     this.#set({ ownOpen: true, rolling: false, stop1: true, stop2: true, stop3: true, own: s.ideaOwn ? s.idea : s.own })
+    this.#say("Ooh, tell me. Type it in, then press Use my idea.")
     this.ownInputTarget.focus()
   }
 
@@ -257,12 +283,14 @@ export default class extends Controller {
     this.#set({ pace: Number(target.value) })
     this.#did("pace_picked", { pace_minutes: this.state.pace })
     this.#hop()
+    this.#reactToPace()
   }
 
   pickBuildTime({ target }) {
     this.#set({ buildTime: target.value })
     this.#did("build_time_picked", { build_time: target.value })
     this.#hop()
+    this.#reactToPace()
   }
 
   // Back (from Hack Club Auth, say) to a page the browser kept as it was: the button is ready to try again.
@@ -351,9 +379,100 @@ export default class extends Controller {
     this.#goTo(this.#at("commit"))
   }
 
+  // On the pledge, Clippy hops for your prize (what he says about it is in #narrate).
   #cheerPrize() {
-    const prize = this.prizesValue.find(({ id }) => id === this.state.prize)
-    if (prize) this.#congratulate(`Nice pick! The ${prize.name} is about ${prize.hours} hours of building.`)
+    if (this.state.prize) this.clippy.congratulate()
+  }
+
+  // Story: what Clippy says in his box.
+
+  // Hi, for someone new: the sheet waits faded behind him until you answer (or just pick a tool).
+  async #hello() {
+    this.element.toggleAttribute("data-intro", true)
+    this.storyClippy.play("Wave")
+    const answer = await this.#say("Hi! I'm Clippy. It looks like you're trying to make a game.",
+                                   { choices: [ { id: "yes", label: "Yes!", primary: true }, { id: "what", label: "In what?" } ] })
+    if (!answer || !this.element.hasAttribute("data-intro")) return
+    this.#did("intro_answered", { answer })
+    if (answer === "what") {
+      const go = await this.#say("In the wrong tool! A spreadsheet, an email, Figma. Anything that isn't a game engine.",
+                                 { choices: [ { id: "go", label: "Let's go", primary: true } ] })
+      if (!go || !this.element.hasAttribute("data-intro")) return
+    }
+    this.#endIntro()
+    this.#narrate()
+  }
+
+  #endIntro() {
+    this.element.toggleAttribute("data-intro", false)
+  }
+
+  // His line for the step you're on.
+  #narrate() {
+    const s = this.state
+    const prize = this.prizesValue.find(({ id }) => id === s.prize)
+    switch (this.#nameOf(s.step)) {
+      case "tool":
+        return this.#say("Pick your platform: anything that isn't made for games. Game engines don't count.")
+      case "idea": {
+        if (s.ownOpen) return this.#say("Ooh, tell me. Type it in, then press Use my idea.")
+        return this.#offerIdea()
+      }
+      case "prize":
+        return this.#say("Okay, the best part. What should I mail you when it ships? Tap one.", { excited: true })
+      case "email":
+        return this.#say("Where should Hack Club send your sign-in code?")
+      case "commit": {
+        if (s.buildTime) return this.#reactToPace()
+        const cheer = prize ? `The ${prize.name}! That's about ${prize.hours} hours of building. ` : ""
+        return this.#say(`${cheer}45 minutes a day is where most people start, so I picked it. When do you usually build?`)
+      }
+    }
+  }
+
+  #toolReaction() {
+    const s = this.state
+    if (s.tool === "other") return `${this.#toolName()}? Never seen that one. Let's go.`
+    return TOOL_REACTIONS[s.tool] ?? ""
+  }
+
+  // The idea the reels landed on, with what you can do about it as his choices.
+  async #offerIdea() {
+    const s = this.state
+    if (this.#nameOf(s.step) !== "idea" || s.ownOpen) return
+    // While the reels spin you can already write your own, or leave it for later.
+    const rolling = s.rolling
+    const line = rolling ? (this.rolledOnce ? "Rolling…" : `${this.#toolReaction()} Want an idea? I'm rolling you one…`)
+      : s.ideaSkipped && !s.idea ? "No idea yet? That's fine. Want me to roll one?"
+      : s.ideaOwn ? `${capitalize(s.idea)}. Love it.`
+      : s.genre ? `${capitalize(article(s.genre))} ${s.genre}… ${s.twist}?!`
+      : "Want an idea?"
+    const choices = [
+      ...(s.idea && !rolling ? [ { id: "use", label: "Use this idea", primary: true } ] : []),
+      ...(rolling ? [] : [ { id: "roll", label: "Roll again" } ]),
+      { id: "own", label: "I have one" },
+      { id: "later", label: "Decide later" }
+    ]
+    if (!rolling) this.rolledOnce = true
+    const pick = await this.#say(line, { choices, excited: !rolling && !!s.genre && !s.ideaOwn })
+    if (pick === "use") this.useIdea()
+    else if (pick === "roll") this.roll({ type: "story" })
+    else if (pick === "own") this.openOwn()
+    else if (pick === "later") this.skipIdea()
+  }
+
+  #reactToPace() {
+    const s = this.state
+    if (this.#nameOf(s.step) !== "commit") return
+    if (!s.buildTime) return this.#say("When do you usually build?")
+    const finish = this.#finishDate()
+    const by = finish ? ` That's done by ${shortDate(finish)}.` : ""
+    const checkIn = this.checkInsValue[s.buildTime]
+    return this.#say(`I'll check in ${checkIn}.${by} Hold the button to sign your pledge.`)
+  }
+
+  #say(text, options) {
+    return this.story.say(text, options)
   }
 
   // Flow
@@ -365,6 +484,7 @@ export default class extends Controller {
     if (moved) this.#viewed()
     const s = this.state
     if (step === this.#at("idea") && !s.ideaSkipped && (!s.idea || (s.ideaTool !== s.tool && !s.ideaOwn))) this.roll()
+    this.#narrate()
     this.rowTargets[step - 1].querySelector("h2").focus({ preventScroll: true })
     if (step === this.#at("email") && !this.state.email) this.emailTarget.focus({ preventScroll: true })
   }
@@ -628,6 +748,7 @@ export default class extends Controller {
   #congratulate(message = "") {
     clearTimeout(this.mascotTimer)
     this.mascotSayTarget.textContent = message
+    if (message) this.#say(message, { excited: true })
     this.clippy.congratulate(() => {
       this.mascotTimer = setTimeout(() => { this.mascotSayTarget.textContent = "" }, 1200)
     })

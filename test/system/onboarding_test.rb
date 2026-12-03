@@ -16,6 +16,14 @@ class OnboardingTest < ApplicationSystemTestCase
   test "picking a tool, an idea and a prize, then signing in with Hack Club" do
     mock_hack_club_auth
     visit onboarding_path
+    # Clippy says hi first, with the sheet faded behind him; asking "In what?" explains, then the platforms light up.
+    assert_selector ".onboarding[data-intro]"
+    assert_selector ".clippy-box__line", text: "Hi! I'm Clippy. It looks like you're trying to make a game."
+    click_on "In what?"
+    assert_selector ".clippy-box__line", text: "In the wrong tool!"
+    click_on "Let's go"
+    assert_no_selector ".onboarding[data-intro]"
+    assert_selector ".clippy-box__line", text: "Pick your platform"
     assert_selector ".formula-bar__name", exact_text: "A1"
     # Not signed in, there's a fifth step: your email, before the pledge.
     assert_selector ".app-bar__progress", exact_text: "Step 1 of 5"
@@ -26,9 +34,11 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-tool[data-tool=other] .onboarding-tool__tracker", exact_text: "Lapse, or Hackatime for code"
     click_on "SSH"
     assert_selector "h2", text: "What are you building?"
+    # He reacts to the tool while the reels spin, then reads out where they land.
     assert_selector ".onboarding-row[data-state=done]", text: "SSH"
 
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
+    assert_selector ".clippy-box__line", text: "?!"
     idea = find(".formula-bar__content").text.delete_prefix('="').delete_suffix('"')
     assert_match(/\Aan? .+/, idea)
     genre, setting, twist = all(".onboarding-reel").map(&:text)
@@ -63,7 +73,7 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector "h2", text: "Set your pace.", wait: 0.5
     assert_selector ".app-bar__progress", exact_text: "Step 5 of 5"
     assert_selector ".onboarding-row[data-state=done]", text: "heidi@example.com"
-    assert_selector ".onboarding-mascot__bubble", text: "Nice pick! The Mini Plus is about 10 hours of building."
+    assert_selector ".clippy-box__line", text: "The Mini Plus! That's about 10 hours of building."
 
     # The pace starts at 45 min; when you build is yours to pick, so there's nothing to sign yet.
     assert_equal [ "20 min", "45 min", "1 hr", "2 hrs", "3 hrs" ], all(".onboarding-chip").first(5).map(&:text)
@@ -115,7 +125,7 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-commit[data-pledged]", wait: 6
     assert_current_path onboarding_path
     assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
-    assert_selector ".onboarding-mascot__bubble", text: "Signed. I'll check in every evening to keep you on track."
+    assert_selector ".clippy-box__line", text: "Signed. I'll check in every evening to keep you on track."
     assert_selector ".formula-bar__content", text: /→ TRUE\z/
     assert_selector ".app-bar__progress", exact_text: "Day 1"
 
@@ -163,18 +173,18 @@ class OnboardingTest < ApplicationSystemTestCase
   test "rolling steers clear of ideas two people have pledged, and ones you've rolled already" do
     visit onboarding_path
     click_on "Spreadsheet"
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
 
     # Everything's been pledged twice except one idea, pledged once, and one nobody's pledged: that's the next roll.
     mark_taken(except: { "a snake clone where the floor is lava" => 0, "an escape room about tax season" => 1 })
     click_on "Roll again"
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
     assert_equal [ "snake clone", "where the floor is lava" ], all(".onboarding-reel").map(&:text).values_at(0, 2)
     assert_selector ".onboarding-idea__article", text: "a"
 
     # That one's been rolled now, so the once-pledged idea comes up next.
     click_on "Roll again"
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
     assert_equal [ "escape room", "about tax season" ], all(".onboarding-reel").map(&:text).values_at(0, 2)
     assert_selector ".onboarding-idea__article", text: "an"
     assert_selector ".formula-bar__content", text: /\A="an escape room .*, about tax season"\z/
@@ -203,7 +213,7 @@ class OnboardingTest < ApplicationSystemTestCase
 
     assert_selector "h2", text: "What are you building?"
     assert_selector ".onboarding-row[data-state=done]", text: "Google Slides"
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
     click_on "Use this idea"
     click_on "Mini Plus"
     give_email
@@ -215,7 +225,7 @@ class OnboardingTest < ApplicationSystemTestCase
     find(".onboarding-tool[data-tool=other] .onboarding-tool__button").click
     fill_in "Which tool?", with: "CMake"
     click_on "Use this tool"
-    assert_button "Roll again", wait: 5
+    assert_button "Roll again", wait: 10
     click_on "Use this idea"
     assert_selector ".onboarding-pledge__tracker", exact_text: "Hours come from the Hackatime plugin in your editor."
   end
@@ -223,20 +233,20 @@ class OnboardingTest < ApplicationSystemTestCase
   test "writing your own idea, or skipping it for later" do
     visit onboarding_path
     click_on "Email"
-    click_on "I already have an idea"
+    click_on "I have one"
     find("[aria-label='Your idea']").fill_in with: "a heist game in my drafts"
     click_on "Use my idea"
     assert_selector ".onboarding-row[data-state=done]", text: "A heist game in my drafts"
 
     all(".onboarding-row__summary")[1].click
-    click_on "Skip for now"
+    click_on "Decide later"
     assert_selector ".onboarding-row[data-state=done]", text: "Not decided yet"
   end
 
   test "a skipped idea ships as something cursed, and weekends only count weekends" do
     visit onboarding_path
     click_on "Figma"
-    click_on "Skip for now"
+    click_on "Decide later"
     click_on "RG35XX Pro"
     give_email
 
@@ -255,7 +265,7 @@ class OnboardingTest < ApplicationSystemTestCase
     with_whoami(signed_in: true, email: "heidi@hackclub.com", first_name: "Heidi") do
       visit onboarding_path
       click_on "Email"
-      click_on "Skip for now"
+      click_on "Decide later"
       click_on "RG35XX Pro"
       find(".onboarding-chip", text: "1 hr").click
       find(".onboarding-chip", text: "late night").click
@@ -271,7 +281,7 @@ class OnboardingTest < ApplicationSystemTestCase
       assert_selector ".onboarding-handoff[data-open]", text: "You're already signed in to Hack Club as Heidi, so this takes a second."
       assert_selector ".onboarding-commit[data-pledged]", wait: 5
       assert_selector ".onboarding-pledge__name", exact_text: "Heidi"
-      assert_selector ".onboarding-mascot__bubble", text: "Signed. I'll check in late at night to keep you on track."
+      assert_selector ".clippy-box__line", text: "Signed. I'll check in late at night to keep you on track."
       assert_current_path project_path, wait: 5
     end
   end
@@ -281,7 +291,7 @@ class OnboardingTest < ApplicationSystemTestCase
     with_whoami(signed_in: true, email: "heidi@hackclub.com", first_name: "Heidi") do
       visit onboarding_path
       click_on "Email"
-      click_on "Skip for now"
+      click_on "Decide later"
       click_on "RG35XX Pro"
       find(".onboarding-chip", text: "1 hr").click
       find(".onboarding-chip", text: "late night").click
