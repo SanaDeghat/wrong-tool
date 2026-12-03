@@ -1,0 +1,365 @@
+/* Clippy's portal over the sheet (onboarding/_portal): a dark scrim with one scene at a time (data-scene), above the
+   rows and below Clippy's box, which keeps narrating at the bottom. */
+@layer sections {
+  .portal {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    overflow: hidden auto;
+    padding: 28px 24px calc(var(--clippy-box-room) + 24px);
+    background: rgb(17 20 24 / 86%);
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    animation: portal-open 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  .portal[hidden] {
+    display: none;
+  }
+
+  @keyframes portal-open {
+    from { clip-path: circle(0 at 50% 40%); }
+    to { clip-path: circle(150% at 50% 40%); }
+  }
+
+  .portal__close {
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-start: 14px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: 18px;
+    background: transparent;
+    color: #fff;
+    font: 500 13px Roboto, Arial, sans-serif;
+    cursor: pointer;
+
+    .icon {
+      inline-size: 18px;
+      block-size: 18px;
+      fill: currentcolor;
+    }
+
+    &:hover {
+      background: rgb(255 255 255 / 10%);
+    }
+  }
+
+  .portal__scene {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    max-inline-size: 1100px;
+    margin-inline: auto;
+  }
+
+  .portal[data-scene="people"] .portal__scene--people,
+  .portal[data-scene="treasure"] .portal__scene--treasure,
+  .portal[data-scene="signup"] .portal__scene--signup {
+    display: flex;
+    animation: portal-scene 0.4s ease-out;
+  }
+
+  @keyframes portal-scene {
+    from { opacity: 0; transform: scale(0.96); }
+  }
+
+  .portal__title {
+    margin: 0;
+    text-align: center;
+    font: 700 clamp(30px, 4vw, 44px)/1.1 Arial, Helvetica, sans-serif;
+    letter-spacing: -1px;
+    color: #fff;
+
+    em {
+      font-style: normal;
+      color: #ffd34d;
+    }
+  }
+
+  .portal__lead {
+    margin: -12px 0 0;
+    text-align: center;
+    font-size: 17px;
+    color: #dde3ea;
+  }
+
+  /* Real people: photos pinned around a glowing cell. */
+  .portal__scene--people {
+    position: relative;
+    padding-block-start: 24px;
+  }
+
+  .portal__glow {
+    position: absolute;
+    inset-block-start: 30%;
+    inset-inline-start: 50%;
+    inline-size: 320px;
+    block-size: 200px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fff7d6 0%, #ffd34d 35%, rgb(236 55 80 / 55%) 70%, transparent 100%);
+    opacity: 0.8;
+  }
+
+  .portal__prints {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 28px;
+    inline-size: min(900px, 100%);
+  }
+
+  .portal__print {
+    margin: 0;
+    padding: 8px 8px 10px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 45%);
+    animation: portal-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+
+    img {
+      display: block;
+      inline-size: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+    }
+
+    &:nth-child(1) { rotate: -7deg; animation-delay: 0.05s; }
+    &:nth-child(2) { rotate: 3deg; animation-delay: 0.15s; translate: 0 18px; }
+    &:nth-child(3) { rotate: 8deg; animation-delay: 0.25s; }
+    &:nth-child(4) { rotate: -4deg; animation-delay: 0.35s; }
+    &:nth-child(5) { rotate: 6deg; animation-delay: 0.45s; translate: 0 -10px; }
+    &:nth-child(6) { rotate: -6deg; animation-delay: 0.55s; }
+  }
+
+  @keyframes portal-land {
+    from { opacity: 0; transform: scale(1.4) translateY(-30px); }
+  }
+
+  /* Real prizes: polaroids with a caption in pen and the channel they're from. */
+  .portal__polaroids {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px;
+    inline-size: min(1200px, 100%);
+    padding-block-start: 12px;
+  }
+
+  .portal__polaroid {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 8px 12px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 45%);
+    animation: portal-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+
+    img {
+      display: block;
+      inline-size: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+
+    figcaption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    &[data-ours] {
+      box-shadow: 0 0 0 4px #ffd34d, 0 10px 24px rgb(0 0 0 / 45%);
+    }
+
+    &:nth-child(odd) { rotate: -5deg; translate: 0 18px; }
+    &:nth-child(even) { rotate: 4deg; }
+    &:nth-child(2) { animation-delay: 0.1s; }
+    &:nth-child(3) { animation-delay: 0.2s; }
+    &:nth-child(4) { animation-delay: 0.3s; }
+    &:nth-child(5) { animation-delay: 0.4s; }
+    &:nth-child(6) { animation-delay: 0.5s; }
+  }
+
+  .portal__what {
+    font: 600 20px/1 "Caveat", "Bradley Hand", "Segoe Print", cursive;
+    color: #1f1f1f;
+  }
+
+  .portal__from {
+    font: 11px "IBM Plex Mono", ui-monospace, monospace;
+    color: #747775;
+  }
+
+  .portal__polaroid[data-ours] .portal__from {
+    color: #ec3750;
+  }
+
+  /* Signing up: three cells (your email, the code, back here), then the hold. */
+  .portal__form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    inline-size: min(980px, 100%);
+  }
+
+  .portal__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .portal__step {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 2px solid #fff;
+    background: #1f1f1f;
+  }
+
+  .portal__step--code {
+    border-color: #ffd34d;
+  }
+
+  .portal__step-label {
+    font: 11px "IBM Plex Mono", ui-monospace, monospace;
+    text-transform: uppercase;
+    color: #9aa0a6;
+  }
+
+  .portal__email {
+    block-size: 40px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 3px;
+    background: #fff;
+    font: 17px Arial, Helvetica, sans-serif;
+    color: #1f1f1f;
+
+    &[aria-invalid="true"] {
+      outline: 2px solid #ff8a80;
+    }
+
+    &:read-only {
+      background: #e8eaed;
+    }
+  }
+
+  .portal__step-value {
+    font-size: 17px;
+    color: #fff;
+  }
+
+  .portal__step-note {
+    font: 13px/1.35 Roboto, Arial, sans-serif;
+    color: #c7c7c7;
+
+    &[data-bad] {
+      color: #ff8a80;
+    }
+  }
+
+  .portal__digits {
+    display: flex;
+    gap: 6px;
+  }
+
+  .portal__digit {
+    inline-size: 30px;
+    block-size: 38px;
+    border: 1px solid #ffd34d;
+  }
+
+  .portal__hold {
+    position: relative;
+    overflow: hidden;
+    inline-size: min(520px, 100%);
+    block-size: 56px;
+    border: 0;
+    border-radius: 28px;
+    background: #b8233a;
+    color: #fff;
+    font: 700 18px Roboto, Arial, sans-serif;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 3px solid #ffd34d;
+      outline-offset: 3px;
+    }
+  }
+
+  .portal__hold-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    inline-size: 0;
+    background: #ec3750;
+  }
+
+  .portal__hold-label {
+    position: relative;
+  }
+
+  .portal__error {
+    margin: 0;
+    color: #ff8a80;
+    font-size: 14px;
+  }
+
+  @media (width <= 720px) {
+    .portal {
+      position: fixed;
+      padding: 56px 12px calc(var(--clippy-box-room) + 16px);
+    }
+
+    .portal__prints {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .portal__polaroids {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .portal__polaroid:nth-child(n + 4) {
+      display: none;
+    }
+
+    .portal__what {
+      font-size: 15px;
+    }
+
+    .portal__from {
+      display: none;
+    }
+
+    .portal__steps {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .portal__step--code {
+      display: none;
+    }
+  }
+}

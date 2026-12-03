@@ -8,19 +8,26 @@ module OnboardingHelper
         help: "You can switch it later. Just start something for now :)" },
       { id: "prize", label: "Prize", question: "Pick your handheld.",
         help: "Each takes about the hours it says. Pick the one you'd play; colours, extras and changing your mind come later." },
-      # Only for someone not signed in yet (onboarding_steps_for leaves it out otherwise): before the pledge, so
-      # signing it is the last thing, and says who Hack Club is and why they email you.
-      { id: "email", label: "Email", question: "What's your email?",
-        help: "You sign in with Hack Club. This is where they send your code." },
       { id: "commit", label: "Commit", question: "Set your pace.",
         help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
   end
 
-  # The rows someone sees: everything, or without the email if they're signed in already.
-  def onboarding_steps_for(signed_in)
-    signed_in ? onboarding_steps.reject { |step| step[:id] == "email" } : onboarding_steps
-  end
+  # Before signing, someone not signed in yet goes through Clippy's portal (onboarding/_portal): real Hack Clubbers,
+  # real prizes from #treasure-cove, then their email and the hold that signs. Photos are from Hack Club events.
+  PORTAL_PEOPLE = [
+    [ "01.jpg", "Everyone at a Hack Club hackathon" ], [ "02.jpg", "Teenagers hacking at a hackathon" ],
+    [ "03.jpg", "Friends in propeller hats" ], [ "04.jpg", "On the beach after a hackathon" ],
+    [ "05.jpg", "A whole hackathon" ], [ "09.jpg", "A team photo" ]
+  ].map { |file, alt| { image: "portal/people/#{file}", alt: } }.freeze
+
+  PORTAL_PRIZES = [
+    [ "01-macbook", "MacBook!!", "stardance" ], [ "02-console", "handheld console", "wrong" ], [ "03-hackpad", "hackpad kit", "stardance" ],
+    [ "04-goggles", "FPV goggles", "forge" ], [ "05-tamagotchi", "tamagotchi :)", "milkyway" ], [ "06-controller", "first controller", "embassy" ]
+  ].map { |file, what, from| { image: "portal/treasure/#{file}.jpg", what:, from: } }.freeze
+
+  def portal_people = PORTAL_PEOPLE
+  def portal_prizes = PORTAL_PRIZES
 
   # Each wrong tool, the endings the idea slot machine rolls for it, and how its hours are tracked (Lapse recordings,
   # or the Hackatime editor plugin for code; Other decides by the name you give it).

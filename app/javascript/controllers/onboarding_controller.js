@@ -2,11 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 import { Clippy } from "mascot/clippy"
 import { Story } from "mascot/story"
 import { capture, previewing } from "analytics"
+import { play } from "sfx"
 
-// The onboarding sheet: pick a wrong tool (A1), roll or write an idea (A2), pick a handheld (A3), then, if you're
-// not signed in, your email (A4: who Hack Club is and why they email you), and last, commit to a pace and sign the
-// pledge it adds up to. Not signed in, holding inks the pledge and hands you over to Hack Club Auth (the handoff).
-// Rows go by name (data-step-name), since the email row is only there for some. Tapping an answer moves on after a
+// The onboarding sheet: pick a wrong tool (A1), roll or write an idea (A2), pick a handheld (A3), then commit to a
+// pace and sign the pledge it adds up to (A4). Clippy narrates in his box. Not signed in, signing goes through his
+// portal first (who Hack Club is, the prizes, then your email and the hold), and holding inks the pledge and hands
+// you over to Hack Club Auth (the handoff). Rows go by name (data-step-name). Tapping an answer moves on after a
 // short flash; answered rows fold into cells that reopen them. Answers live in this tab (sessionStorage keeps them
 // across the trip to Hack Club Auth), and the pledge signs itself once you're back.
 const PICK_DELAY = 360
@@ -45,7 +46,8 @@ export default class extends Controller {
     "pledgePace", "pledgeEvery", "pledgeIdea", "pledgePreposition", "pledgeTool", "pledgeDate", "accountable", "pledgeTracker", "ink",
     "signature", "saveError",
     "signIn", "holdFill", "signInLabel", "signHint",
-    "signInForm", "email", "emailNote", "emailSubmit", "nextEmail",
+    "signInForm", "email", "emailNote", "nextEmail",
+    "portal", "portalHold", "portalHoldFill", "portalHoldLabel",
     "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell",
     "fileName", "progress", "nameBox", "formula", "projectTab",
     "storyBox", "storyLine", "storyChoices", "storySprite"
@@ -62,7 +64,7 @@ export default class extends Controller {
       genre: "", phrase: "", twist: "", idea: "", ideaTool: null, ideaOwn: false, ideaSkipped: false,
       rolling: false, stop1: true, stop2: true, stop3: true, spin: 0, ownOpen: false, own: "",
       prize: null, pace: DEFAULT_PACE, buildTime: null, pledged: false, signedOn: null, signing: false, signTick: -1,
-      held: false, email: "", emailTried: false, emailDone: false,
+      held: false, email: "", emailTried: false, emailDone: false, portal: null,
       holdP: 0, holding: false, letGo: false, taps: 0, autofill: false,
       ...this.#restoreAnswers()
     }
@@ -70,7 +72,7 @@ export default class extends Controller {
     // save failed, or the project's gone since), a pledge this tab remembers is there to sign again.
     if (!this.signedInValue || !this.hasProjectValue) this.state.pledged = false
     if (this.state.pledged) this.state.step = this.#at("commit")
-    // Signed in, there's no email row (and holding signs right away).
+    // Signed in, holding signs right away.
     if (this.signedInValue) this.state.held = false
     this.state.step = Math.min(this.state.step, this.rowTargets.length)
     // Ideas rolled this visit (as the pledge would store them), so "Roll again" never shows one twice.
@@ -271,10 +273,8 @@ export default class extends Controller {
   claim({ params: { prize } }) {
     this.#set({ prize })
     this.#completed(this.#at("prize"), { prize })
-    const next = this.#afterPrize()
-    // Clippy's on the pledge card, so he says it when you get there (after your email, if that's next).
-    if (next === this.#at("commit")) this.#cheerPrize()
-    this.#goTo(next)
+    this.#cheerPrize()
+    this.#goTo(this.#afterPrize())
   }
 
   // The commit. The pace starts at 45 min; when you build is yours to pick.
@@ -309,6 +309,17 @@ export default class extends Controller {
     if (!this.#commitReady() || s.signing || s.pledged || s.signTick >= 0 || s.holding) return
     // Inked already (back from Hack Club Auth without signing in): holding again goes straight back there.
     if (s.held && !this.signedInValue) return this.#signIn()
+    // Not signed in, the pledge's button opens the portal; the hold that signs is in there, after your email.
+    if (!this.signedInValue && event.currentTarget !== this.portalHoldTarget) {
+      event.preventDefault?.()
+      return this.openPortal()
+    }
+    if (!this.signedInValue && !this.hackClubEmail && !this.#emailOk()) {
+      this.#did("email_invalid")
+      this.#set({ emailTried: true })
+      play("deny")
+      return this.emailTarget.focus()
+    }
     if (event.pointerId != null) {
       if (event.button !== 0) return
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
@@ -356,27 +367,72 @@ export default class extends Controller {
     event.preventDefault()
   }
 
-  // Your email (where Hack Club sends your code when you sign), then on to the pledge.
+  // Your email, in the portal: where Hack Club sends your code when you sign.
 
   typeEmail({ target }) {
     this.#set({ email: target.value, emailDone: false })
   }
 
-  continueFromEmail(event) {
+  // Enter in the email field: nothing to submit yet, it's the hold that signs.
+  submitEmail(event) {
     event.preventDefault()
-    const s = this.state
-    if (s.signing) return
-    const email = s.email.trim()
-    if (!email || !this.emailTarget.checkValidity()) {
+    if (!this.#emailOk()) {
       this.#did("email_invalid")
       this.#set({ emailTried: true })
       return this.emailTarget.focus()
     }
-    this.#set({ email, emailDone: true })
-    this.#saveAnswers()
-    this.#completed(this.#at("email"))
-    this.#cheerPrize()
-    this.#goTo(this.#at("commit"))
+    this.portalHoldTarget.focus()
+    this.#say("Got it. Now hold the button to sign.")
+  }
+
+  #emailOk() {
+    return !!this.state.email.trim() && this.emailTarget.checkValidity()
+  }
+
+  // The portal: Hack Clubbers, then prizes, then signing up. Already in Hack Club (whoami knows your email), it
+  // goes straight to signing up.
+  openPortal({ params: { scene } = {} } = {}) {
+    if (this.signedInValue || !this.#commitReady() || this.state.signing) return
+    const start = scene ?? (this.hackClubEmail ? "signup" : "people")
+    this.#did("portal_opened", { scene: start })
+    play("open")
+    this.#showScene(start)
+  }
+
+  closePortal() {
+    if (this.state.signing) return
+    this.#did("portal_closed", { scene: this.state.portal })
+    this.#set({ portal: null })
+    this.#narrate()
+    this.signInTarget.focus({ preventScroll: true })
+  }
+
+  portalKey(event) {
+    if (event.key === "Escape" && this.state.portal) this.closePortal()
+  }
+
+  async #showScene(scene) {
+    this.#set({ portal: scene })
+    this.#did("portal_scene", { scene })
+    const next = await this.#portalLine(scene)
+    if (next !== "next" || this.state.portal !== scene) return
+    play("open")
+    this.#showScene(scene === "people" ? "treasure" : "signup")
+  }
+
+  #portalLine(scene) {
+    switch (scene) {
+      case "people":
+        return this.#say("This is who runs Wrong Tool: Hack Club, thousands of teenagers who make things together, at events and every day in a big group chat.",
+                         { choices: [ { id: "next", label: "Whoa. And the prizes?", primary: true } ] })
+      case "treasure":
+        return this.#say("And the prizes really show up. These are from #treasure-cove, the chat where people post what came in the mail.",
+                         { choices: [ { id: "next", label: "Okay, I'm in", primary: true } ], excited: true })
+      default:
+        if (this.hackClubEmail) return this.#say("You're already in Hack Club, so this takes a second. Hold the button to sign.")
+        requestAnimationFrame(() => { if (!this.state.email) this.emailTarget.focus({ preventScroll: true }) })
+        return this.#say("Last thing: your email. Signing makes you a free Hack Club account. You type the code they email you, then you're right back here.")
+    }
   }
 
   // On the pledge, Clippy hops for your prize (what he says about it is in #narrate).
@@ -461,14 +517,17 @@ export default class extends Controller {
     else if (pick === "later") this.skipIdea()
   }
 
-  #reactToPace() {
+  async #reactToPace() {
     const s = this.state
     if (this.#nameOf(s.step) !== "commit") return
     if (!s.buildTime) return this.#say("When do you usually build?")
     const finish = this.#finishDate()
     const by = finish ? ` That's done by ${shortDate(finish)}.` : ""
     const checkIn = this.checkInsValue[s.buildTime]
-    return this.#say(`I'll check in ${checkIn}.${by} Hold the button to sign your pledge.`)
+    if (this.signedInValue) return this.#say(`I'll check in ${checkIn}.${by} Hold the button to sign your pledge.`)
+    const pick = await this.#say(`I'll check in ${checkIn}.${by} One thing before you sign: who's behind all this.`,
+                                 { choices: [ { id: "show", label: "Show me", primary: true } ] })
+    if (pick === "show") this.openPortal()
   }
 
   #say(text, options) {
@@ -486,11 +545,9 @@ export default class extends Controller {
     if (step === this.#at("idea") && !s.ideaSkipped && (!s.idea || (s.ideaTool !== s.tool && !s.ideaOwn))) this.roll()
     this.#narrate()
     this.rowTargets[step - 1].querySelector("h2").focus({ preventScroll: true })
-    if (step === this.#at("email") && !this.state.email) this.emailTarget.focus({ preventScroll: true })
   }
 
-  // Rows by name, as numbered on the page (1 is the first), and the cell a row shows as (A4, say: the email row,
-  // when it's hidden, doesn't count).
+  // Rows by name, as numbered on the page (1 is the first), and the cell a row shows as.
   #at(name) {
     return this.rowTargets.findIndex(row => row.dataset.stepName === name) + 1
   }
@@ -503,15 +560,13 @@ export default class extends Controller {
     return `A${this.rowTargets.slice(0, step).filter(row => !row.hidden).length}`
   }
 
-  // After the prize: your email, if it's asked and not given yet, else the pledge.
   #afterPrize() {
-    const email = this.#at("email")
-    return email && !this.rowTargets[email - 1].hidden && !this.state.emailDone ? email : this.#at("commit")
+    return this.#at("commit")
   }
 
   // For PostHog. Each step is onboarding_step_viewed when you get to it, onboarding_action for what you try
   // there, and onboarding_step_completed (tool, idea, prize, email, then commit: the hold that signs in) once it's
-  // answered. Steps are numbered as the page has them: commit is 4 signed in, 5 not.
+  // answered.
   // Leaving before the pledge is signed is onboarding_abandoned, with where you were and what you did last.
   #completed(step, properties, options) {
     this.lastAction = "completed"
@@ -576,12 +631,14 @@ export default class extends Controller {
     this.#signIn()
   }
 
-  // To Hack Club Auth. Without an email (none given, and whoami doesn't know one), back to the email row first.
+  // To Hack Club Auth, with the email you gave (or the one whoami knows). Without one, the portal asks for it.
   #signIn() {
     if (this.hackClubEmail) return this.#handOff("known")
-    if (this.state.emailDone && this.state.email) return this.#handOff("email")
-    this.#congratulate("Inked. One more thing: where Hack Club sends your code.")
-    this.#after(PICK_DELAY, () => this.#goTo(this.#at("email")))
+    if (this.#emailOk()) {
+      this.#set({ email: this.state.email.trim(), emailDone: true })
+      return this.#handOff("email")
+    }
+    this.#showScene("signup")
   }
 
   // The handoff: the answers stay in this tab, a dialog says what's about to happen (the steps light up one by
@@ -630,12 +687,8 @@ export default class extends Controller {
       const { signed_in: signedIn, first_name: firstName, email } = await response.json()
       if (!signedIn) return
       if (firstName) this.hackClubName = firstName
-      // Signed in to Hack Club already: no email to ask for, so its row goes (unless you're on it).
-      if (email) {
-        this.hackClubEmail = email
-        const row = this.#at("email")
-        if (row && this.state.step !== row) this.rowTargets[row - 1].toggleAttribute("hidden", true)
-      }
+      // Signed in to Hack Club already: no email to ask for.
+      if (email) this.hackClubEmail = email
       this.#render()
     } catch {}
   }
@@ -813,13 +866,11 @@ export default class extends Controller {
     const prize = this.prizesValue.find(prize => prize.id === s.prize)
     const finish = this.#finishDate()
     const held = s.held && !this.signedInValue
-    const done = { tool: !!s.tool, idea: !!s.idea || s.ideaSkipped, prize: !!prize, email: s.emailDone && !!s.email,
-                   commit: s.pledged || held }
+    const done = { tool: !!s.tool, idea: !!s.idea || s.ideaSkipped, prize: !!prize, commit: s.pledged || held }
     const values = {
       tool: toolName,
       idea: s.idea ? capitalize(s.idea) : s.ideaSkipped ? "Not decided yet" : "",
       prize: prize?.full ?? "",
-      email: s.emailDone ? s.email : "",
       commit: s.pledged && finish ? `Signed · done by ${shortDate(finish)}` : held ? "Inked · waiting on Hack Club" : ""
     }
 
@@ -832,7 +883,6 @@ export default class extends Controller {
       this.summaryTargets[index].disabled = active || !done[name]
       this.valueTargets[index].textContent = values[name]
       this.valueTargets[index].classList.toggle("onboarding-row__value--later", later)
-      // Numbered as shown: with the email row hidden, the pledge is A4.
       const cell = this.#cell(step)
       this.numberTargets[index].textContent = cell.slice(1)
       this.cellTargets[index].textContent = cell
@@ -842,7 +892,7 @@ export default class extends Controller {
     this.#renderIdea(toolName)
     this.#renderPrizes()
     this.#renderCommit(toolName, finish)
-    this.#renderEmail()
+    this.#renderPortal()
 
     const slug = s.idea ? s.idea.replace(/^(a|an) /i, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36) : "untitled_game"
     this.fileNameTarget.textContent = tool ? slug + tool.extension : "untitled_wrong_game"
@@ -864,7 +914,6 @@ export default class extends Controller {
         if (s.ownOpen) return `="${s.own}"`
         return s.idea ? `="${s.idea}"` : `=IDEA(RAND(), "${toolName}")`
       case "prize": return `=PRIZE(${this.#hoursNeeded(s)} hrs)`
-      case "email": return `=EMAIL("${s.email.trim() || "…"}")`
       default: {
         const idea = this.#pledgeIdea().replace(/^(a|an) /i, "")
         const date = finish ? `DATE(${finish.getMonth() + 1},${finish.getDate()})` : "DATE(?,?)"
@@ -922,18 +971,31 @@ export default class extends Controller {
     })
   }
 
-  // The email row: the field, the button and the steps follow what you type. A bad address only says so once you've tried it.
-  #renderEmail() {
-    if (!this.hasEmailTarget) return
+  // The portal: which scene, the email field (or the one Hack Club knows) and the hold. A bad address only says so
+  // once you've tried it.
+  #renderPortal() {
+    if (!this.hasPortalTarget) return
     const s = this.state
-    if (this.emailTarget.value !== s.email) this.emailTarget.value = s.email
-    this.emailTarget.readOnly = s.signing // not disabled: it still goes along as login_hint
-    this.emailSubmitTarget.disabled = !s.email.trim() || s.signing
-    const bad = s.emailTried && !this.emailTarget.checkValidity()
+    this.portalTarget.hidden = !s.portal
+    if (s.portal) this.portalTarget.dataset.scene = s.portal
+    const email = this.hackClubEmail ?? s.email
+    if (this.emailTarget.value !== email) this.emailTarget.value = email
+    this.emailTarget.readOnly = s.signing || !!this.hackClubEmail // not disabled: it still goes along as login_hint
+    const bad = s.emailTried && !this.hackClubEmail && !this.#emailOk()
     this.emailTarget.setAttribute("aria-invalid", bad)
     this.emailNoteTarget.toggleAttribute("data-bad", bad)
-    this.emailNoteTarget.textContent = bad ? "That doesn't look like an email yet." : "When you sign your pledge, Hack Club sends a 6-digit code here."
-    this.nextEmailTargets.forEach(target => { target.textContent = s.email.trim() || "your email" })
+    this.emailNoteTarget.textContent = bad ? "That doesn't look like an email yet."
+      : this.hackClubEmail ? "you're already in Hack Club" : "they send your code here"
+    this.nextEmailTargets.forEach(target => { target.textContent = email.trim() || "your email" })
+
+    const held = s.held && !this.signedInValue
+    this.portalHoldTarget.disabled = !this.#commitReady() || s.signing
+    this.portalHoldFillTarget.style.inlineSize = `${(s.signing || held ? 1 : s.holdP) * 100}%`
+    this.portalHoldLabelTarget.textContent = s.signing ? "Off to Hack Club…"
+      : s.autofill ? "Signing…"
+      : s.holding ? "Keep holding…"
+      : s.letGo ? "Hold until it fills"
+      : "Hold to sign your pledge"
   }
 
   #renderCommit(toolName, finish) {
@@ -984,21 +1046,22 @@ export default class extends Controller {
     this.signInTarget.setAttribute("aria-busy", s.signing)
     this.holdFillTarget.style.inlineSize = `${(s.signing || ceremony || held ? 1 : s.holdP) * 100}%`
     this.signInLabelTarget.textContent = s.signing ? "Signing in with Hack Club…"
-      : held ? "Inked. Next: your email"
+      : held ? "Inked. Finish at Hack Club"
+      : !this.signedInValue ? "Sign with Hack Club"
       : s.autofill ? "Signing…"
       : s.holding ? "Keep holding…"
       : s.taps ? "Press and hold to sign"
       : "Hold to sign with Hack Club"
     this.signHintTarget.textContent = s.signing ? "Your pledge is tied to your Hack Club account."
-      : held ? "One more step: where Hack Club sends your code."
+      : held ? "Your pledge is inked. Hack Club just needs your code."
       : !s.pace && !s.buildTime ? "Answer both to sign."
       : !s.pace ? "Pick a pace first."
       : !s.buildTime ? "Pick a time first."
       : s.autofill ? "No need to hold. Signing it for you."
       : s.letGo && s.taps ? "Keep it pressed until it fills, about a second. Or tap once more."
       : s.letGo ? "Almost. Hold until it's signed."
-      : this.#signerName() ? "Holding signs your name to this pledge."
-      : "Hold, then sign in with Hack Club to finish."
+      : !this.signedInValue ? "It's free, and you're right back here after."
+      : "Holding signs your name to this pledge."
   }
 }
 

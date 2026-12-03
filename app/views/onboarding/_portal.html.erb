@@ -1,0 +1,71 @@
+<%# Clippy's portal, for anyone not signed in yet, before they sign: a cell cracks open onto Hack Club. Three scenes
+    (data-scene): real Hack Clubbers, real prizes from #treasure-cove, then what signing makes (a free Hack Club account),
+    with your email and the hold that signs. Clippy narrates in his box; the form goes to Hack Club Auth with your email
+    as login_hint once you've held (onboarding#…, via the handoff). %>
+<div class="portal" data-onboarding-target="portal" data-scene="people" hidden>
+  <button type="button" class="portal__close" data-action="onboarding#closePortal">
+    <%= inline_svg_tag "icons/onboarding/arrow-back.svg", class: "icon", aria_hidden: true %>Back to my pledge
+  </button>
+
+  <section class="portal__scene portal__scene--people" aria-labelledby="portal-people-title">
+    <div class="portal__glow" aria-hidden="true"></div>
+    <div class="portal__prints">
+      <% portal_people.each do |print| %>
+        <figure class="portal__print"><%= image_tag print[:image], alt: print[:alt], loading: "lazy" %></figure>
+      <% end %>
+    </div>
+    <h2 class="portal__title" id="portal-people-title">This is <em>Hack Club</em>.</h2>
+  </section>
+
+  <section class="portal__scene portal__scene--treasure" aria-labelledby="portal-treasure-title">
+    <h2 class="portal__title" id="portal-treasure-title">The prizes are <em>real</em>.</h2>
+    <div class="portal__polaroids">
+      <% portal_prizes.each do |prize| %>
+        <figure class="portal__polaroid" <%= "data-ours" if prize[:from] == "wrong" %>>
+          <%= image_tag prize[:image], alt: prize[:what], loading: "lazy" %>
+          <figcaption><span class="portal__what"><%= prize[:what] %></span><span class="portal__from">#<%= prize[:from] %></span></figcaption>
+        </figure>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="portal__scene portal__scene--signup" aria-labelledby="portal-signup-title">
+    <h2 class="portal__title" id="portal-signup-title">One account for <em>all</em> of Hack Club.</h2>
+    <p class="portal__lead">Free. It's yours for Wrong Tool, every other Hack Club program, and the Slack.</p>
+
+    <%= form_tag "/auth/hackclub", class: "portal__form", novalidate: true,
+          data: { turbo: false, onboarding_target: "signInForm", action: "submit->onboarding#submitEmail" } do %>
+      <%= hidden_field_tag :origin, onboarding_path, id: nil %>
+      <ol class="portal__steps">
+        <li class="portal__step">
+          <label class="portal__step-label" for="onboarding-email">1 · Your email</label>
+          <%= email_field_tag :login_hint, nil, id: "onboarding-email", class: "portal__email",
+                maxlength: 254, pattern: '[^\s@]+@[^\s@]+\.[^\s@]+', spellcheck: false, autocomplete: "email", autocapitalize: "off",
+                placeholder: "you@example.com",
+                data: { onboarding_target: "email", action: "input->onboarding#typeEmail", ph_mask: true } %>
+          <span class="portal__step-note" aria-live="polite" data-onboarding-target="emailNote">they send your code here</span>
+        </li>
+        <li class="portal__step portal__step--code" aria-label="2 · The code they email you">
+          <span class="portal__step-label">2 · The code they email you</span>
+          <span class="portal__digits" aria-hidden="true"><% 6.times do %><span class="portal__digit"></span><% end %></span>
+          <span class="portal__step-note">new? your name and birthday too (it's for teens)</span>
+        </li>
+        <li class="portal__step">
+          <span class="portal__step-label">3 · Back here</span>
+          <span class="portal__step-value">pledge signed, Day 1</span>
+          <span class="portal__step-note">keep this tab open</span>
+        </li>
+      </ol>
+
+      <button type="button" class="portal__hold" disabled
+              data-onboarding-target="portalHold"
+              data-action="pointerdown->onboarding#holdStart pointerup->onboarding#holdEnd pointerleave->onboarding#holdEnd pointercancel->onboarding#holdEnd keydown->onboarding#holdKey keyup->onboarding#holdKeyEnd click->onboarding#holdClick contextmenu->onboarding#holdClick">
+        <span class="portal__hold-fill" data-onboarding-target="portalHoldFill"></span>
+        <span class="portal__hold-label" data-onboarding-target="portalHoldLabel">Hold to sign your pledge</span>
+      </button>
+      <% if alert %>
+        <p class="portal__error" role="alert"><%= alert %></p>
+      <% end %>
+    <% end %>
+  </section>
+</div>

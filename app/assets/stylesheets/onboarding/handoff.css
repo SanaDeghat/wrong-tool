@@ -1,60 +1,6 @@
-/* Your email (before the pledge) on the left, who Hack Club is and why they email you on the right. Then the handoff: the sheet dims and a
-   dialog says where you're going while its steps light up and the bar fills (--handoff-ms, from the controller). */
+/* The handoff to Hack Club Auth: the sheet dims and a dialog says where you're going while its steps light up and
+   the bar fills (--handoff-ms, from the controller). */
 @layer sections {
-  .onboarding-row[data-state="active"]:has(.onboarding-email) {
-    min-block-size: max-content;
-  }
-
-  .onboarding-email {
-    block-size: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    align-items: center;
-    gap: 24px;
-  }
-
-  .onboarding-email__card {
-    min-inline-size: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-    padding: 26px 32px;
-    border: 1px solid var(--border-header);
-    border-radius: 8px;
-    background: var(--white);
-  }
-
-  .onboarding-email__label {
-    font: 700 14px var(--font-chrome);
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .onboarding-email__input {
-    font-size: 30px;
-    letter-spacing: -0.6px;
-
-    &::placeholder {
-      color: var(--text-placeholder);
-    }
-
-    &:read-only {
-      color: var(--text-secondary);
-    }
-  }
-
-  .onboarding-email__note {
-    min-block-size: 19px;
-    font: 14px/1.35 var(--font-cell);
-    color: var(--text-secondary);
-
-    &[data-bad] {
-      color: var(--red-800);
-    }
-  }
-
   /* The three steps, as a little table: a header-grey number cell and a text cell per row. */
   .onboarding-next {
     display: flex;
@@ -66,14 +12,6 @@
     border-radius: 8px;
     overflow: hidden;
     background: var(--white);
-  }
-
-  .onboarding-email__about {
-    align-self: center;
-
-    a {
-      color: var(--blue-700);
-    }
   }
 
   .onboarding-next__step {
@@ -288,20 +226,6 @@
   }
 
   @media (width <= 600px) {
-    .onboarding-email {
-      block-size: auto;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-    }
-
-    .onboarding-email__card {
-      padding: 18px 16px;
-    }
-
-    .onboarding-email__input {
-      font-size: 22px;
-    }
-
     .onboarding-handoff__title,
     .onboarding-handoff__lead {
       padding-inline-end: 0;

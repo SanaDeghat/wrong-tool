@@ -25,8 +25,7 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_no_selector ".onboarding[data-intro]"
     assert_selector ".clippy-box__line", text: "Pick your platform"
     assert_selector ".formula-bar__name", exact_text: "A1"
-    # Not signed in, there's a fifth step: your email, before the pledge.
-    assert_selector ".app-bar__progress", exact_text: "Step 1 of 5"
+    assert_selector ".app-bar__progress", exact_text: "Step 1 of 4"
 
     # Each tile says where its hours come from.
     assert_selector ".onboarding-tool[data-tool=spreadsheet] .onboarding-tool__tracker", exact_text: "Lapse, or Hackatime for code"
@@ -52,33 +51,14 @@ class OnboardingTest < ApplicationSystemTestCase
     click_on "Mini Plus"
     assert_selector ".onboarding-prize[data-claimed]", text: "Mini Plus", visible: :all
 
-    # Your email comes before the pledge, with who Hack Club is, what Hack Club Auth is, and why they email you.
-    assert_selector "h2", text: "What's your email?", wait: 0.5
-    assert_selector ".app-bar__progress", exact_text: "Step 4 of 5"
-    assert_selector ".onboarding-email__about", text: "Hack Club runs Wrong Tool."
-    assert_selector ".onboarding-email__about", text: "You sign in with Hack Club Auth."
-    assert_selector ".onboarding-email__about", text: "There's no password: Hack Club emails you a code to sign in."
-    assert_selector ".onboarding-email__note", text: "When you sign your pledge, Hack Club sends a 6-digit code here."
-    assert_button "Continue", disabled: true
-
-    fill_in "Email", with: "heidi@example"
-    click_on "Continue"
-    assert_selector ".onboarding-email__note", text: "That doesn't look like an email yet."
-    assert_current_path onboarding_path
-
-    fill_in "Email", with: "heidi@example.com"
-    assert_selector ".formula-bar__content", exact_text: '=EMAIL("heidi@example.com")'
-    assert_equal onboarding_path, find("#onboarding-email", visible: :all).ancestor("form").find("input[name=origin]", visible: :all).value
-    click_on "Continue"
     assert_selector "h2", text: "Set your pace.", wait: 0.5
-    assert_selector ".app-bar__progress", exact_text: "Step 5 of 5"
-    assert_selector ".onboarding-row[data-state=done]", text: "heidi@example.com"
+    assert_selector ".app-bar__progress", exact_text: "Step 4 of 4"
     assert_selector ".clippy-box__line", text: "The Mini Plus! That's about 10 hours of building."
 
     # The pace starts at 45 min; when you build is yours to pick, so there's nothing to sign yet.
     assert_equal [ "20 min", "45 min", "1 hr", "2 hrs", "3 hrs" ], all(".onboarding-chip").first(5).map(&:text)
     assert_checked_field "45 min", visible: :all
-    assert_button "Hold to sign with Hack Club", disabled: true
+    assert_button "Sign with Hack Club", disabled: true
     assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".onboarding-pledge__signature", visible: :hidden
     assert_selector ".onboarding-pledge__text", text: /and ship an? #{Regexp.escape(pledged)}/
@@ -93,32 +73,55 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-commit__finish", text: /\AYou'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Oct 27\.)?\z/
     assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".formula-bar__content", text: /\A=SHIP\("#{Regexp.escape(pledged)}","SSH",DATE\(\d+,\d+\)\)\z/
-    assert_button "Hold to sign with Hack Club", disabled: true
+    assert_button "Sign with Hack Club", disabled: true
     find(".onboarding-chip", text: "evening").click
     assert_selector ".app-bar__title", text: /\.sh\z/
-    assert_selector ".onboarding-commit__sign-hint", text: "Hold, then sign in with Hack Club to finish."
+    assert_selector ".onboarding-commit__sign-hint", text: "It's free, and you're right back here after."
     assert_selector ".onboarding-pledge__accountable", text: "Clippy will check in every evening to keep you on track."
+
+    # Before signing, Clippy opens a portal: who runs Wrong Tool, the prizes, then what signing makes.
+    assert_selector ".clippy-box__line", text: "I'll check in every evening."
+    click_on "Show me"
+    assert_selector ".portal[data-scene=people]", text: "This is Hack Club."
+    assert_selector ".portal__print img", count: 6
+    assert_selector ".clippy-box__line", text: "thousands of teenagers who make things together"
+    click_on "Whoa. And the prizes?"
+    assert_selector ".portal[data-scene=treasure]", text: "The prizes are real."
+    assert_selector ".portal__polaroid[data-ours]", text: "#wrong"
+    click_on "Okay, I'm in"
+    assert_selector ".portal[data-scene=signup]", text: "One account for all of Hack Club."
+    assert_selector ".clippy-box__line", text: "Last thing: your email."
+
+    # Back out to the pledge and in again, straight to the people.
+    click_on "Back to my pledge"
+    assert_no_selector ".portal"
+    click_on "Sign with Hack Club"
+    assert_selector ".portal[data-scene=people]"
+    click_on "Whoa. And the prizes?"
+    click_on "Okay, I'm in"
+
+    # Holding without an email asks for one.
+    hold_sign_button(seconds: 0.3)
+    assert_selector ".portal__step-note", text: "That doesn't look like an email yet."
+    fill_in "1 · Your email", with: "heidi@example"
+    hold_sign_button(seconds: 0.3)
+    assert_selector ".portal__step-note", text: "That doesn't look like an email yet."
+    assert_current_path onboarding_path
+
+    fill_in "1 · Your email", with: "heidi@example.com"
+    assert_equal onboarding_path, find("#onboarding-email").ancestor("form").find("input[name=origin]", visible: :all).value
 
     # Letting go early runs it back.
     hold_sign_button(seconds: 0.4)
-    assert_selector ".onboarding-commit__sign-hint", text: "Almost. Hold until it's signed."
-    assert_no_selector ".onboarding-commit[data-pledged]"
-
-    # A click isn't a hold: it says to hold instead.
-    click_on "Hold to sign with Hack Club"
-    assert_current_path onboarding_path
-    assert_button "Press and hold to sign"
-    assert_selector ".onboarding-commit__sign-hint", text: "Keep it pressed until it fills, about a second. Or tap once more."
-    assert_no_selector ".onboarding-commit[data-pledged]"
+    assert_button "Hold until it fills"
+    assert_no_selector ".onboarding-handoff[data-open]"
 
     hold_sign_button(seconds: 1.6)
 
     # Holding inks the pledge and goes straight to Hack Club with your email: the handoff says what to do there.
     assert_selector ".onboarding-handoff[data-open]", text: "Taking you to Hack Club"
-    assert_selector ".onboarding-handoff__cell", exact_text: "A5"
+    assert_selector ".onboarding-handoff__cell", exact_text: "A4"
     assert_selector ".onboarding-handoff__next", text: "Six digits, sent to heidi@example.com."
-    assert_selector ".onboarding-handoff__next", text: "New to Hack Club? They'll ask your name and birthday too."
-    assert_selector ".onboarding-handoff", text: "Your email's filled in over there. Press Continue, then:"
     assert_selector ".onboarding-handoff__formula", exact_text: '=SIGN_IN("heidi@example.com")'
 
     # Back from Hack Club Auth, signed in, with the answers from before the trip: the pledge signs itself.
@@ -216,7 +219,6 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_button "Roll again", wait: 10
     click_on "Use this idea"
     click_on "Mini Plus"
-    give_email
     assert_selector ".onboarding-pledge__tracker",
                     exact_text: "Hours come from Lapse recordings, or the Hackatime plugin for any code you write in an editor."
 
@@ -248,7 +250,6 @@ class OnboardingTest < ApplicationSystemTestCase
     click_on "Figma"
     click_on "Decide later"
     click_on "RG35XX Pro"
-    give_email
 
     assert_selector ".onboarding-pledge__text", text: "and ship something cursed in Figma"
     find(".onboarding-chip", text: "3 hrs").click
@@ -269,9 +270,13 @@ class OnboardingTest < ApplicationSystemTestCase
       click_on "RG35XX Pro"
       find(".onboarding-chip", text: "1 hr").click
       find(".onboarding-chip", text: "late night").click
-      assert_selector ".onboarding-commit__sign-hint", text: "Holding signs your name to this pledge."
+      # Already in Hack Club: the portal goes straight to signing, with their email already in.
+      click_on "Sign with Hack Club"
+      assert_selector ".portal[data-scene=signup]"
+      assert_selector ".clippy-box__line", text: "You're already in Hack Club, so this takes a second."
+      assert_field "1 · Your email", with: "heidi@hackclub.com", readonly: true
 
-      button = find_button("Hold to sign with Hack Club")
+      button = find(".portal__hold")
       page.driver.browser.action.click_and_hold(button.native).perform
       assert_selector ".onboarding-pledge__name", text: /\AH/
       sleep 1.4
@@ -296,29 +301,22 @@ class OnboardingTest < ApplicationSystemTestCase
       find(".onboarding-chip", text: "1 hr").click
       find(".onboarding-chip", text: "late night").click
 
-      click_on "Hold to sign with Hack Club"
-      assert_button "Press and hold to sign"
+      click_on "Sign with Hack Club"
+      click_on "Hold to sign your pledge"
+      assert_button "Hold until it fills"
       assert_no_selector ".onboarding-commit[data-pledged]"
 
-      click_on "Press and hold to sign"
-      assert_selector ".onboarding-commit__sign-hint", text: "No need to hold. Signing it for you."
+      click_on "Hold until it fills"
+      assert_button "Signing…"
       assert_selector ".onboarding-commit[data-pledged]", wait: 6
       assert_current_path project_path, wait: 5
     end
   end
 
   private
-    # Not signed in, the email row comes after the prize.
-    def give_email(email = "heidi@example.com")
-      assert_selector "h2", text: "What's your email?"
-      fill_in "Email", with: email
-      click_on "Continue"
-      assert_selector "h2", text: "Set your pace."
-    end
-
-    # Presses the sign button and keeps it down, the way you'd hold it.
+    # Presses the portal's sign button and keeps it down, the way you'd hold it.
     def hold_sign_button(seconds:)
-      button = find(".onboarding-hold")
+      button = find(".portal__hold")
       page.driver.browser.action.click_and_hold(button.native).perform
       sleep seconds
       page.driver.browser.action.release.perform
