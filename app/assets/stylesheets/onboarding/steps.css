@@ -128,39 +128,60 @@
 
   /* A3 */
 
+  /* The shelf, in tiers left to right (gift cards up to a Steam Deck), and under it the card for the one you point at. */
   .onboarding-prizes {
-    block-size: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .onboarding-prizes__shelf {
+    display: flex;
+    gap: 10px;
+  }
+
+  .onboarding-prizes__tier {
+    flex: var(--tier-size) 1 0;
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    --tier-color: var(--grey-600);
+    --tier-line: var(--border-header);
+
+    &[data-tier="its-fun"] { --tier-color: var(--blue-700); --tier-line: #a8c7fa; }
+    &[data-tier="people-share-it"] { --tier-color: #8a5a00; --tier-line: #f9ab00; }
+    &[data-tier="it-goes-viral"] { --tier-color: #b3261e; --tier-line: #ee675c; }
   }
 
-  .onboarding-prizes__title {
-    flex: none;
-    margin-block-end: 12px;
-    font: 700 36px/1.1 var(--font-cell);
-    letter-spacing: -1px;
+  .onboarding-prizes__tier-name {
+    padding-block-start: 4px;
+    border-block-start: 3px solid var(--tier-line);
+    font: 700 11px var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--tier-color);
   }
 
-  .onboarding-prizes__grid {
-    flex: 1;
-    min-block-size: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+  .onboarding-prizes__tier-row {
+    display: flex;
+    gap: 10px;
   }
 
   .onboarding-prize {
-    min-block-size: 0;
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    gap: 4px;
+    padding: 8px;
     border: 1px solid var(--border-header);
     border-radius: 8px;
     background: var(--white);
-    box-shadow: var(--card-shadow);
     text-align: start;
     font-family: var(--font-cell);
+    color: var(--text-primary);
     cursor: pointer;
     transition: box-shadow 120ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms;
 
@@ -175,98 +196,118 @@
     }
 
     &[data-claimed] {
-      outline: 3px solid var(--selection);
-      outline-offset: -3px;
+      border-color: var(--selection);
+      background: #e8f0fe;
+      outline: 1px solid var(--selection);
+      outline-offset: -2px;
     }
   }
 
   .onboarding-prize__photo {
-    position: relative;
-    flex: 1;
-    min-block-size: 0;
-    display: block;
+    block-size: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
     background: var(--grey-75);
   }
 
+  .onboarding-prize[data-claimed] .onboarding-prize__photo {
+    background: var(--white);
+  }
+
   .onboarding-prize__image {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    padding: 16px;
+    max-inline-size: 100%;
+    block-size: 76px;
     object-fit: contain;
   }
 
-  /* Handheld or clamshell, in the photo's corner. */
-  .onboarding-prize__kind {
-    position: absolute;
-    inset-block-start: 10px;
-    inset-inline-start: 10px;
-    padding: 3px 8px;
-    border-radius: 10px;
-    background: var(--white);
-    box-shadow: 0 0 0 1px var(--border-grid);
-    font: 600 11px var(--font-mono);
-    letter-spacing: 0.3px;
-    color: var(--grey-700);
-  }
-
-  .onboarding-prize__strip {
-    flex: none;
+  .onboarding-prize__logos {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-block-start: 1px solid var(--border-grid);
-  }
+    gap: 6px;
 
-  .onboarding-prize__text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .onboarding-prize__maker {
-    font: 600 11px var(--font-mono);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--grey-600);
+    img {
+      inline-size: 28px;
+      block-size: 28px;
+      object-fit: contain;
+    }
   }
 
   .onboarding-prize__name {
-    font: 700 22px/1.1 var(--font-cell);
-    letter-spacing: -0.5px;
+    font: 700 14px/1.2 var(--font-cell);
   }
 
-  /* What it costs, and the hours that is. */
-  .onboarding-prize__price {
-    font: 12px var(--font-cell);
-    color: var(--grey-600);
+  .onboarding-prize__goal {
+    font: 12px/1.3 var(--font-cell);
+    color: var(--grey-700);
   }
 
-  /* An empty radio until the handheld is picked, then a filled blue one. */
-  .onboarding-prize__radio {
-    --icon-size: 28px;
-
-    margin-inline-start: auto;
-    color: #8e918f;
+  .onboarding-prize[data-claimed] :is(.onboarding-prize__name, .onboarding-prize__goal) {
+    color: var(--blue-700);
   }
 
-  .onboarding-prize__radio--checked {
+  .onboarding-prize__check {
+    --icon-size: 20px;
+
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
     color: var(--selection);
   }
 
-  .onboarding-prize:not([data-claimed]) .onboarding-prize__radio--checked,
-  .onboarding-prize[data-claimed] .onboarding-prize__radio:not(.onboarding-prize__radio--checked) {
+  .onboarding-prize:not([data-claimed]) .onboarding-prize__check {
     display: none;
+  }
+
+  .onboarding-prize-target {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px;
+    border: 1px solid var(--border-header);
+    border-radius: 8px;
+    background: #f8fafd;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .onboarding-prize-target__shot {
+    flex: none;
+    inline-size: 140px;
+    block-size: 84px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+
+  .onboarding-prize-target__text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .onboarding-prize-target__label {
+    font: 700 11px var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--blue-700);
+  }
+
+  .onboarding-prize-target__need {
+    font: 700 20px/1.25 var(--font-cell);
+  }
+
+  .onboarding-prize-target__example {
+    font: 13px/1.35 var(--font-cell);
+    color: var(--grey-700);
   }
 }
 
 /* Phones: everything stacks, and type comes down to fit a narrow screen. */
 @layer sections {
   @media (width <= 600px) {
-    .onboarding-idea,
-    .onboarding-prizes {
+    .onboarding-idea {
       block-size: auto;
     }
 
@@ -297,27 +338,45 @@
       font-size: 24px;
     }
 
-    .onboarding-prizes__title {
-      font-size: 26px;
+    /* The shelf scrolls sideways under your thumb; the card for the one you picked sits under it. */
+    .onboarding-prizes__shelf {
+      margin-inline: -16px;
+      padding-inline: 16px;
+      padding-block-end: 4px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
     }
 
-    .onboarding-prizes__grid {
-      grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: 260px;
-      gap: 12px;
+    .onboarding-prizes__tier {
+      flex: none;
     }
 
-    .onboarding-prize__strip {
-      gap: 8px;
-      padding: 10px 12px;
+    .onboarding-prize {
+      flex: none;
+      inline-size: 112px;
+      scroll-snap-align: start;
     }
 
-    .onboarding-prize__name {
-      font-size: 17px;
+    .onboarding-prize__photo {
+      block-size: 66px;
     }
 
-    .onboarding-prize__radio {
-      --icon-size: 22px;
+    .onboarding-prize__image {
+      block-size: 60px;
+    }
+
+    .onboarding-prize-target {
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .onboarding-prize-target__shot {
+      inline-size: 96px;
+      block-size: 72px;
+    }
+
+    .onboarding-prize-target__need {
+      font-size: 15px;
     }
   }
 }

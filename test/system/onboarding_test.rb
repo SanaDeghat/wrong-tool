@@ -47,13 +47,25 @@ class OnboardingTest < ApplicationSystemTestCase
     pledged = "#{genre} #{twist}"
     click_on "Use this idea"
 
-    assert_selector "h2", text: "Pick your handheld."
-    click_on "Mini Plus"
-    assert_selector ".onboarding-prize[data-claimed]", text: "Mini Plus", visible: :all
+    # The prize shelf: the hero's, gift cards up to a Steam Deck in tiers, each with what a game needs, never hours.
+    assert_selector "h2", text: "Pick your prize."
+    assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
+    assert_equal [ "it works", "it's fun", "people share it", "it goes viral" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
+    assert_equal [ "Gift cards", "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
+    assert_no_selector ".onboarding-prizes", text: /\bhrs?\b|hours/
+    assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 2 minutes"
+    find(".onboarding-prize", text: "Analogue Pocket").hover
+    assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 20 minutes: levels, a story, a reason to keep going."
+    assert_selector ".onboarding-prize-target", text: "Like The Living Realm, made in a spreadsheet. When you ship, a real person plays yours."
+    assert_selector ".formula-bar__content", exact_text: '=PRIZE("Analogue Pocket")'
+    find(".onboarding-prize", text: "PS5").hover
+    assert_selector ".onboarding-prize-target", count: 1, text: "500 players: it gets posted, and people show their friends."
+    click_on "Analogue Pocket"
+    assert_selector ".onboarding-prize[data-claimed]", text: "Analogue Pocket", visible: :all
 
     assert_selector "h2", text: "Set your pace.", wait: 0.5
     assert_selector ".app-bar__progress", exact_text: "Step 4 of 4"
-    assert_selector ".clippy-box__line", text: "The Mini Plus! That's about 10 hours of building."
+    assert_selector ".clippy-box__line", text: "The Analogue Pocket! Finish your game and Hack Club mails it to you."
 
     # The pace starts at 45 min; when you build is yours to pick, so there's nothing to sign yet.
     assert_equal [ "20 min", "45 min", "1 hr", "2 hrs", "3 hrs" ], all(".onboarding-chip").first(5).map(&:text)
@@ -70,7 +82,7 @@ class OnboardingTest < ApplicationSystemTestCase
     find(".onboarding-chip", text: "45 min").click
     assert_selector ".onboarding-pledge__text", text: "I'll build 45 min every day"
     # The browser's own today: after wrong tool ends, it says so.
-    assert_selector ".onboarding-commit__finish", text: /\AYou'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Oct 27\.)?\z/
+    assert_selector ".onboarding-commit__finish", text: /\AYou'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Jan 31\.)?\z/
     assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".formula-bar__content", text: /\A=SHIP\("#{Regexp.escape(pledged)}","SSH",DATE\(\d+,\d+\)\)\z/
     assert_button "Sign with Hack Club", disabled: true
@@ -144,7 +156,7 @@ class OnboardingTest < ApplicationSystemTestCase
     # Then the pledge is saved as your project, and that's where you land.
     assert_current_path project_path, wait: 5
     project = User.find_by!(hca_id: "ident!heidi").project
-    assert_equal [ "ssh", "SSH", "Miyoo Mini Plus", 45, "evening" ],
+    assert_equal [ "ssh", "SSH", "Analogue Pocket", 45, "evening" ],
                  [ project.tool, project.tool_name, project.console.full, project.pace_minutes, project.build_time ]
     assert_equal pledged, project.idea.delete_prefix("a ").delete_prefix("an ")
     assert_selector "h1", text: /\AAn? #{Regexp.escape(pledged)} over SSH\z/
@@ -244,7 +256,7 @@ class OnboardingTest < ApplicationSystemTestCase
     assert_selector ".onboarding-row[data-state=done]", text: "Google Slides"
     assert_button "Roll again", wait: 10
     click_on "Use this idea"
-    click_on "Mini Plus"
+    click_on "RG35XX Pro"
     assert_selector ".onboarding-pledge__tracker",
                     exact_text: "Hours come from Lapse recordings, or the Hackatime plugin for any code you write in an editor."
 

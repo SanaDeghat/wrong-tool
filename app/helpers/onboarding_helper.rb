@@ -6,8 +6,8 @@ module OnboardingHelper
         help: "Anything not made for making games counts. Game engines don't. You can switch later." },
       { id: "idea", label: "Project", question: "What are you building?",
         help: "You can switch it later. Just start something for now :)" },
-      { id: "prize", label: "Prize", question: "Pick your handheld.",
-        help: "Each takes about the hours it says. Pick the one you'd play; colours, extras and changing your mind come later." },
+      { id: "prize", label: "Prize", question: "Pick your prize.",
+        help: "Bigger games earn bigger prizes. Pick one to aim for; you can change it later. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
       { id: "commit", label: "Commit", question: "Set your pace.",
         help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
@@ -114,16 +114,19 @@ module OnboardingHelper
     noun.match?(/\A[aeiou]/i) ? "an" : "a"
   end
 
-  # How many consoles onboarding offers: few enough that each card has room for its photo. The rest wait in the shop.
-  ONBOARDING_PRIZE_COUNT = 3
-
-  # The consoles to pick from: the shelf's first few (Console.by_hours, the two prizes then the quickest), as the
-  # prize cards show them, with about how many hours of building each is (Shop). The colour and extras are picked
-  # on your handheld sheet later.
+  # The prizes to aim for: the hero's shelf (PrizeTarget), a gift card up to a Steam Deck, each with what a game needs
+  # for it and a real game that got there. No hours: those wait for the shop. The hours stay in the data for the pace
+  # step's finish date. The colour and extras are picked in the shop later.
   def onboarding_prizes
-    Console.by_hours.first(ONBOARDING_PRIZE_COUNT).map do |console|
-      { id: console.id, maker: console.maker, name: console.name, full: console.full, kind: console.kind_label,
-        image: console.image, alt: console.alt, hours: console.hours_for }
+    PrizeTarget::ALL.map do |target|
+      console = target.console
+      { id: console.id, name: target.label, full: console.full, tier: target.tier, goal: target.goal, need: target.need,
+        example: target.example_sentence, shot: target.shot, image: target.image, alt: console.alt,
+        kind: target.gift_card? ? "for Steam, GOG or Epic" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
+        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!", hours: console.hours_for }
     end
   end
+
+  # The shelf in its tiers: "it works", "it's fun", "people share it", "it goes viral".
+  def onboarding_prize_tiers = onboarding_prizes.group_by { |prize| prize[:tier] }
 end

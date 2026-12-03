@@ -22,12 +22,18 @@ class OnboardingHelperTest < ActionView::TestCase
     assert_empty onboarding_engines.reject { |engine| engine == engine.downcase }
   end
 
-  test "the prize cards are three consoles, the prizes then the quickest, with a photo each" do
+  test "the prize shelf is the hero's, each a real one in the shop, saying what a game needs and never hours" do
     prizes = onboarding_prizes
-    assert_equal %w[rg35xx miyoo rg28xx], prizes.map { |prize| prize[:id] }
-    assert_equal({ id: "rg35xx", maker: "ANBERNIC", name: "RG35XX Pro", full: "ANBERNIC RG35XX Pro", kind: "Handheld",
-                   image: "rewards/rg35xx-pro.webp", alt: "ANBERNIC RG35XX Pro handheld in transparent teal", hours: 10.0 }, prizes.first)
-    assert_equal 8, prizes.find { |prize| prize[:id] == "rg28xx" }[:hours]
+    assert_equal %w[giftcard rg35xx chromatic pocket switch2 ps5 steamdeck], prizes.map { |prize| prize[:id] }
+    assert prizes.all? { |prize| Console.find(prize[:id]) }
+    assert_equal [ "it works", "it's fun", "people share it", "it goes viral" ], onboarding_prize_tiers.keys
+    pocket = prizes.find { |prize| prize[:id] == "pocket" }
+    assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "20 minutes of play", cheer: "The Analogue Pocket!",
+                   need: "Someone plays it for 20 minutes: levels, a story, a reason to keep going.",
+                   example: "The Living Realm, made in a spreadsheet", hours: 53 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
+    gift = prizes.first
+    assert_equal [ "Gift cards", "for Steam, GOG or Epic", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
+    assert_equal "1,000+ players: your own game, everywhere. (ports of someone else's don't count)", prizes.last[:need]
   end
 
   test "taken ideas are the rolled ones people have pledged, and how many times" do

@@ -42,7 +42,7 @@ export default class extends Controller {
     "row", "summary", "value", "number", "cell",
     "tool", "otherName", "otherInput", "otherSubmit", "otherVerdict", "otherMood",
     "idea", "reel", "article", "dice", "rollLabel", "useIdea", "ownInput", "useOwn",
-    "prize", "mascot", "mascotSprite", "mascotSay",
+    "prize", "prizeTarget", "mascot", "mascotSprite", "mascotSay",
     "commit", "pace", "finishLine", "buildTime",
     "pledgePace", "pledgeEvery", "pledgeIdea", "pledgePreposition", "pledgeTool", "pledgeDate", "accountable", "pledgeTracker", "ink",
     "signature", "saveError",
@@ -270,7 +270,13 @@ export default class extends Controller {
     this.#afterIdea()
   }
 
-  // A3. Picking a handheld moves straight on; the mascot pops up to congratulate you on the way.
+  // A3. Pointing at a prize shows what a game needs for it; picking one moves straight on, with the mascot popping
+  // up to congratulate you on the way.
+
+  previewPrize({ type, currentTarget }) {
+    this.previewed = type === "mouseenter" || type === "focus" ? currentTarget.dataset.prize : null
+    this.#renderPrizes()
+  }
 
   claim({ params: { prize } }) {
     this.#set({ prize })
@@ -478,12 +484,12 @@ export default class extends Controller {
         return this.#offerIdea()
       }
       case "prize":
-        return this.#say("Okay, the best part. What should I mail you when it ships? Tap one.", { excited: true })
+        return this.#say("Okay, the best part: what are you aiming for? Each one says what your game needs.", { excited: true })
       case "email":
         return this.#say("Where should Hack Club send your sign-in code?")
       case "commit": {
         if (s.buildTime) return this.#reactToPace()
-        const cheer = prize ? `The ${prize.name}! That's about ${prize.hours} hours of building. ` : ""
+        const cheer = prize ? `${prize.cheer} Finish your game and Hack Club mails it to you. ` : ""
         return this.#say(`${cheer}45 minutes a day is where most people start, so I picked it. When do you usually build?`)
       }
     }
@@ -975,7 +981,7 @@ export default class extends Controller {
         if (s.rolling) return `=IDEA(RAND(), "${toolName}")`
         if (s.ownOpen) return `="${s.own}"`
         return s.idea ? `="${s.idea}"` : `=IDEA(RAND(), "${toolName}")`
-      case "prize": return `=PRIZE(${this.#hoursNeeded(s)} hrs)`
+      case "prize": return `=PRIZE(${this.#prizeShown()?.name ? `"${this.#prizeShown().name}"` : "?"})`
       default: {
         const idea = this.#pledgeIdea().replace(/^(a|an) /i, "")
         const date = finish ? `DATE(${finish.getMonth() + 1},${finish.getDate()})` : "DATE(?,?)"
@@ -1031,6 +1037,15 @@ export default class extends Controller {
       card.toggleAttribute("data-claimed", claimed)
       card.setAttribute("aria-pressed", claimed)
     })
+    const shown = this.#prizeShown()?.id
+    this.prizeTargetTargets.forEach(card => { card.hidden = card.dataset.prize !== shown })
+    if (this.#nameOf(s.step) === "prize") this.formulaTarget.textContent = this.#formula()
+  }
+
+  // The prize whose card shows under the shelf: the one you're pointing at, else your pick, else the first.
+  #prizeShown() {
+    const id = this.previewed ?? this.state.prize
+    return this.prizesValue.find(prize => prize.id === id) ?? this.prizesValue[0]
   }
 
   // The portal: which scene, the email field (or the one Hack Club knows) and the hold. A bad address only says so
