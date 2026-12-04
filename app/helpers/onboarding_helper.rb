@@ -6,8 +6,8 @@ module OnboardingHelper
         help: "Anything not made for making games counts. Game engines don't. You can switch later." },
       { id: "idea", label: "Project", question: "What are you building?",
         help: "You can switch it later. Just start something for now :)" },
-      { id: "prize", label: "Prize", question: "Pick your prize.",
-        help: "Start with a game someone can finish. That's a real game, and it gets you a prize. Aim higher whenever you like. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
+      { id: "prize", label: "Prize", question: "What are you aiming for first?",
+        help: "Start with a game someone can play to the end. It gets you a prize, and you can move up any time: nothing locks. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
       { id: "commit", label: "Commit", question: "Set your pace.",
         help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
@@ -146,6 +146,6 @@ module OnboardingHelper
   # A round number of hours, since it's only an estimate: exact up to 10, then to the nearest 5 (53 → 55).
   def onboarding_estimate(hours) = hours <= 10 ? hours.ceil : (hours / 5.0).round * 5
 
-  # The shelf in its tiers: "Tier 1 · Playable" up to "Tier X · It took off".
+  # The shelf in its tiers: "Tier 1 · Play to the end" up to "Tier 6 · Strangers play it".
   def onboarding_prize_tiers = onboarding_prizes.group_by { |prize| prize[:tier] }
 end

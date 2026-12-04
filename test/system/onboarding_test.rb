@@ -48,28 +48,30 @@ class OnboardingTest < ApplicationSystemTestCase
     click_on "Use this idea"
 
     # Your first goal (the gift card, a teen's real game), then the tiers past it in order, each with a target.
-    assert_selector "h2", text: "Pick your prize."
-    assert_selector ".onboarding-row[data-state=active]", text: "Start with a game someone can finish."
+    assert_selector "h2", text: "What are you aiming for first?"
+    assert_selector ".onboarding-row[data-state=active]", text: "Start with a game someone can play to the end. It gets you a prize, and you can move up any time: nothing locks."
     assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
     assert_selector ".clippy-box__line", text: "Start here. A game someone can finish is a real game, and it gets you a prize.", wait: 10
-    assert_equal [ "tier 2 · a real game", "tier 3 · fun", "tier 4 · deep", "tier x · it took off" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
-    assert_equal [ "RG35XX Pro", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
+    assert_equal [ "tier 2 · win or lose", "tier 3 · play it twice", "tier 4 · more to find", "tier 5 · keep playing", "tier 6 · strangers play it" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
+    assert_equal [ "RG35XX Pro", "Pocket Classic", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
+    assert_selector ".onboarding-prizes__more-title", text: "After your first game"
     assert_no_selector ".onboarding-prizes__more", text: /\bhrs?\b|hours/, wait: 0 # the rows show targets; the estimate is on the card
     within ".onboarding-prize-target:not([hidden])" do
-      assert_text "Your first goal · Tier 1 · Playable"
+      assert_text "Your first goal · Tier 1 · Play to the end"
       assert_text "A snail with places to be."
-      assert_text "Someone plays it for 2 minutes"
+      assert_text "Someone can play it to the end. 1 person has played it."
       assert_text "Made in desmos by a teen Hack Clubber."
       assert_button "Aim for this"
     end
     find(".onboarding-prize", text: "Analogue Pocket").hover
-    assert_selector ".onboarding-prize-target", count: 1, text: "Tier 4 · Deep"
-    assert_selector ".onboarding-prize-target", count: 1, text: "Someone plays it for 20 minutes: levels, a story, a reason to keep going."
-    assert_selector ".onboarding-prize-target", text: "Made in a spreadsheet by a teen Hack Clubber. When you ship, a real person plays yours."
+    assert_selector ".onboarding-prize-target", count: 1, text: "Tier 5 · Keep playing"
+    assert_selector ".onboarding-prize-target", count: 1, text: "It's long. People keep playing. 15 people have played it."
+    assert_selector ".onboarding-prize-target", text: "Made in the terminal by a teen Hack Clubber. When you ship, a real person plays yours."
     assert_selector ".onboarding-prize-target", text: "We estimate about 55 hrs of building. It's a guess: some games take less, some more."
     assert_selector ".formula-bar__content", exact_text: '=PRIZE("Analogue Pocket")'
     find(".onboarding-prize", text: "PS5").hover
-    assert_selector ".onboarding-prize-target", count: 1, text: "500 players: it gets posted, and people show their friends."
+    assert_selector ".onboarding-prize-target", count: 1, text: "People you've never met play it. Two ways there: a huge game that 25 strangers play, or any game that spreads to 500 players."
+    assert_selector ".onboarding-prize-target", text: "Made in a browser tab by a teen Hack Clubber."
     click_on "Analogue Pocket"
     assert_selector ".onboarding-prize[data-claimed]", text: "Analogue Pocket", visible: :all
 

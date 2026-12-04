@@ -262,7 +262,7 @@
     grid-row: 1;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px; /* seven rows have to clear Clippy's box */
   }
 
   .onboarding-prizes__more-title {
@@ -279,7 +279,7 @@
 
   .onboarding-prizes__tier-name {
     grid-row: span 3;
-    padding-block-start: 12px;
+    padding-block-start: 10px;
     font: 500 12px var(--font-chrome);
     color: var(--green-dark);
   }
@@ -287,7 +287,7 @@
   .onboarding-prize {
     position: relative;
     grid-column: 2;
-    min-block-size: 40px;
+    min-block-size: 36px;
     display: flex;
     align-items: center;
     gap: 12px;

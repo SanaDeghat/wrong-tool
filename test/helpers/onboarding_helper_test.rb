@@ -24,17 +24,19 @@ class OnboardingHelperTest < ActionView::TestCase
 
   test "the prize shelf is the hero's, each a real one in the shop, saying what a game needs and never hours" do
     prizes = onboarding_prizes
-    assert_equal %w[giftcard rg35xx chromatic pocket switch2 ps5 steamdeck], prizes.map { |prize| prize[:id] }
+    assert_equal %w[giftcard rg35xx rpclassic chromatic pocket switch2 ps5 steamdeck], prizes.map { |prize| prize[:id] }
     assert prizes.all? { |prize| Console.find(prize[:id]) }
-    assert_equal [ "Tier 1 · Playable", "Tier 2 · A real game", "Tier 3 · Fun", "Tier 4 · Deep", "Tier X · It took off" ], onboarding_prize_tiers.keys
+    assert_equal [ "Tier 1 · Play to the end", "Tier 2 · Win or lose", "Tier 3 · Play it twice", "Tier 4 · More to find", "Tier 5 · Keep playing", "Tier 6 · Strangers play it" ], onboarding_prize_tiers.keys
     pocket = prizes.find { |prize| prize[:id] == "pocket" }
-    assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "20 minutes of play", cheer: "The Analogue Pocket!",
-                   need: "Someone plays it for 20 minutes: levels, a story, a reason to keep going.",
-                   example: "The Living Realm, made in a spreadsheet", hours: 55 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
-    assert_equal [ 2, 10, 35, 55, 110, 135, 135 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
+    assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "15 players", cheer: "The Analogue Pocket!",
+                   need: "It's long. People keep playing. 15 people have played it.",
+                   example: "sudo noclip, 3D horror, made in the terminal", hours: 55 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
+    assert_equal [ 2, 10, 25, 35, 55, 110, 135, 135 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
     gift = prizes.first
     assert_equal [ "Gift cards", "for Steam, GOG or Epic", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
-    assert_equal "1,000+ players: your own game, everywhere. (ports of someone else's don't count)", prizes.last[:need]
+    assert_equal "Someone can play it to the end. 1 person has played it.", gift[:need]
+    assert_equal "People you've never met play it. Two ways there: a huge game that 25 strangers play, or any game that spreads to 500 players. " \
+                 "It has to be your own game: ports of someone else's don't count.", prizes.last[:need]
   end
 
   test "taken ideas are the rolled ones people have pledged, and how many times" do

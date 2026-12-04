@@ -1,6 +1,7 @@
 <%# A3: your first goal, then the tiers past it. The card on the left is the prize you point at (your pick, else the
-    gift card): its tier, a real game a teen made that got there, what yours needs, and our estimate of the hours.
-    The rows on the right are tiers 2 to X, in order; picking one, or Aim for this on the card, moves on to A4. %>
+    gift card): its tier, a real game a teen made, what yours needs (the game, and who has played it), and our
+    estimate of the hours. The rows on the right are tiers 2 to 6, in order, each with its players; picking one, or
+    Aim for this on the card, moves on to A4. %>
 <% first, *rest = onboarding_prizes %>
 <div class="onboarding-prizes">
   <% onboarding_prizes.each do |prize| %>
@@ -34,7 +35,7 @@
   <% end %>
 
   <div class="onboarding-prizes__more">
-    <span class="onboarding-prizes__more-title">Or keep going and aim higher</span>
+    <span class="onboarding-prizes__more-title">After your first game</span>
     <% rest.group_by { |prize| prize[:tier] }.each do |tier, prizes| %>
       <div class="onboarding-prizes__tier">
         <span class="onboarding-prizes__tier-name"><%= tier %></span>

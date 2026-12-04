@@ -49,8 +49,8 @@
 </div>
 
 <%# Your first game, beside the pitch: the smallest prize's real game, which counts on its own (tier 1). Under the
-    ticker, the tiers past it, in order, each with its target, and the card beside them says what that tier wants,
-    with a real game that got there. It walks along by itself (the first game included) until someone picks one. %>
+    ticker, the tiers past it, in order, each with how many people have to have played it, and the card beside them
+    says what a game on that tier is like, with a real one a teen made. It walks along by itself (the first game included) until someone picks one. %>
 <% first, *rest = hero_prizes %>
 <div class="hero__picker" data-controller="prize-picker" style="--picked: 0"
      data-action="mouseenter->prize-picker#hold mouseleave->prize-picker#release focusin->prize-picker#hold focusout->prize-picker#release">
@@ -62,7 +62,7 @@
     <span class="hero__first-tier"><%= first.tier %></span>
     <%= image_tag first.shot, alt: "", class: "hero__first-shot" %>
     <span class="hero__first-name"><%= first.example_title %>.</span>
-    <span class="hero__first-text">Made <%= first.example_where %> by a teen Hack Clubber. Someone plays it for 2 minutes, start to finish.</span>
+    <span class="hero__first-text">Made <%= first.example_where %> by a teen Hack Clubber. <%= first.means %></span>
     <span class="hero__first-prize">
       <% %w[steam gog epic].each do |logo| %><%= image_tag "prizes/#{logo}-logo.webp", alt: "" %><% end %>
       <span>A game this size gets you a <b>gift card</b>.</span>
@@ -70,7 +70,7 @@
   </button>
 
   <div class="cell hero__pick-head" data-formula="=KEEP(going)">
-    <span class="hero__pick-heading">keep going, if you want <span aria-hidden="true">→</span></span>
+    <span class="hero__pick-heading">keep building. every tier up is a bigger prize <span aria-hidden="true">→</span></span>
     <span class="hero__pick-nav">
       <button type="button" class="hero__pick-step" data-action="prize-picker#previous" aria-label="Smaller prize">‹</button>
       <button type="button" class="hero__pick-step" data-action="prize-picker#next" aria-label="Bigger prize">›</button>
@@ -103,8 +103,8 @@
             data: { prize_picker_target: "detail", goal: prize.goal } do %>
         <%= image_tag prize.shot, alt: prize.example_title, class: "hero__pick-shot", loading: "lazy" %>
         <span class="hero__pick-text">
-          <span class="hero__pick-tier"><%= prize.tier %> · <%= prize.label %></span>
-          <span class="hero__pick-means"><%= prize.need %></span>
+          <span class="hero__pick-tier"><%= prize.tier_number %> · <%= prize.label %></span>
+          <span class="hero__pick-means"><%= prize.means %></span>
           <span class="hero__pick-example">like <%= prize.example_sentence %></span>
         </span>
       <% end %>

@@ -12,8 +12,8 @@
   .hero__first-head       { grid-column: I / span 3;  grid-row: 2; }
   .hero__first            { grid-column: I / span 3;  grid-row: 3 / span 10; }
   .hero__pick-head        { grid-column: B / span 10; grid-row: 14; }
-  .hero__pick-shelf       { grid-column: B / span 6;  grid-row: 15 / span 4; }
-  .hero__pick-card        { grid-column: H / span 4;  grid-row: 15 / span 4; }
+  .hero__pick-shelf       { grid-column: B / span 7;  grid-row: 15 / span 4; }
+  .hero__pick-card        { grid-column: I / span 3;  grid-row: 15 / span 4; }
 
   .hero__kicker {
     font-size: 12px;
@@ -305,7 +305,7 @@
     padding: 0;
   }
 
-  /* Each tier's name over its prizes: tier X spans its three. */
+  /* Each tier's name over its prizes: tier 6 spans its three. */
   .hero__tiers {
     display: flex;
     flex: none;
@@ -391,7 +391,7 @@
   .hero__pick-fill {
     display: block;
     block-size: 100%;
-    inline-size: calc(max(var(--picked) - 0.5, 0) / 6 * 100%);
+    inline-size: calc(max(var(--picked) - 0.5, 0) / 7 * 100%);
     background: var(--green-200, #a8d5b5);
     transition: inline-size 700ms cubic-bezier(0.4, 1.1, 0.5, 1);
   }
@@ -406,7 +406,7 @@
     position: absolute;
     inset: 0 0 0 16px;
     display: flex;
-    gap: 14px;
+    gap: 12px;
     align-items: center;
     opacity: 0;
     translate: 0 6px;
@@ -422,8 +422,8 @@
 
   .hero__pick-shot {
     flex: none;
-    inline-size: 124px;
-    block-size: 70px;
+    inline-size: 110px;
+    block-size: 62px;
     border: 1px solid var(--grey-100);
     border-radius: 4px;
     object-fit: cover;
@@ -494,7 +494,7 @@
     }
 
     .hero__pick-track {
-      inline-size: 600px;
+      inline-size: 700px;
     }
 
     .hero__pick-shot {
