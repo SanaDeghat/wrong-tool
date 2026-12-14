@@ -180,31 +180,31 @@ end
 class ProjectDeadlineTest < ActiveSupport::TestCase
   test "the deadline is wrong tool's last day, extension or not" do
     project = projects(:orpheus)
-    assert_equal Date.new(2027, 1, 31), project.deadline
+    assert_equal Date.new(2027, 2, 28), project.deadline
 
     extension = project.create_extension!(reason: "exams")
-    assert_equal Date.new(2027, 1, 31), project.reload.deadline
+    assert_equal Date.new(2027, 2, 28), project.reload.deadline
     extension.update!(status: "approved")
-    assert_equal Date.new(2027, 1, 31), project.reload.deadline
+    assert_equal Date.new(2027, 2, 28), project.reload.deadline
     assert_equal Program::DATES, project.program_dates
   end
 
   test "ship closes at the end of the deadline where you are, plus two quiet days, once you've shipped" do
     project = projects(:orpheus)
     def project.shipped? = true
-    assert_equal Time.utc(2027, 2, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
+    assert_equal Time.utc(2027, 3, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
 
     users(:orpheus).update!(timezone: "America/New_York")
     project.user.reload
-    assert project.may_ship?(now: Time.utc(2027, 2, 3, 2))
-    assert_not project.may_ship?(now: Time.utc(2027, 2, 3, 6))
+    assert project.may_ship?(now: Time.utc(2027, 3, 3, 2))
+    assert_not project.may_ship?(now: Time.utc(2027, 3, 3, 6))
   end
 
   test "the first round's last call is long past, so never shipped closes with everyone else" do
     project = projects(:orpheus)
-    assert_equal Time.utc(2027, 2, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0)
+    assert_equal Time.utc(2027, 3, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0)
     assert project.may_ship?(now: round_time(10)), "open again for the holiday round"
-    assert_not project.may_ship?(now: Time.utc(2027, 2, 3, 1))
+    assert_not project.may_ship?(now: Time.utc(2027, 3, 3, 1))
   end
 
   test "nobody can ask for more time any more" do

@@ -23,7 +23,7 @@ class ExtensionNotifierTest < ActiveSupport::TestCase
   test "a decision is a DM from Clippy, with the deadline it leaves them" do
     @extension.decide!("approved", by: users(:orpheus))
     dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ANA" }
-    assert_equal "7 more days. *Pong in Figma* is due Jan 31 now. Ship it whenever it's playable.\n" \
+    assert_equal "7 more days. *Pong in Figma* is due Feb 28 now. Ship it whenever it's playable.\n" \
                  ":clippy-excited: clippy is doing a little dance. :dino-bbq:", dm[:args].second
     assert_equal [ "Open wrong tool", "https://wrong.hackclub.com/project" ], dm[:args].third["link"]
     assert_not_nil users(:ana).reload.slack_dmed_at
@@ -32,7 +32,7 @@ class ExtensionNotifierTest < ActiveSupport::TestCase
     denied = projects(:orpheus).create_extension!(reason: "busy")
     denied.decide!("denied", by: users(:ana))
     dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ORPHEUS" }
-    assert_match(/No extra days this time, so \*A rhythm game in Spreadsheet\* is still due Jan 31/, dm[:args].second)
+    assert_match(/No extra days this time, so \*A rhythm game in Spreadsheet\* is still due Feb 28/, dm[:args].second)
   end
 
   test "nothing to someone who stopped Clippy's messages, or isn't on Slack" do

@@ -2,9 +2,9 @@
 module Program
   # The first round: Oct 6, for three weeks (two, and then a week more), with last call to ship through Nov 5.
   FIRST_ROUND = Date.new(2026, 10, 6)..Date.new(2026, 10, 27)
-  # The round that's on: wrong tool's back for the holidays, through the end of January. Everyone can ship again,
+  # The round that's on: wrong tool's back for the holidays, through the end of February. Everyone can ship again,
   # another project or more of the one they had, and hours since the first round started (HACKATIME_START) still count.
-  DATES = Date.new(2026, 12, 7)..Date.new(2027, 1, 31)
+  DATES = Date.new(2026, 12, 7)..Date.new(2027, 2, 28)
   # What an extension (Extension) was: this many days past the old last day. wrong tool itself runs that long now, so
   # one moves nothing, and nobody can ask (Project#extension_requestable?).
   EXTENSION_DAYS = 7

@@ -50,7 +50,7 @@ class OnboardingTest < ApplicationSystemTestCase
     # Your first goal (the gift card, a teen's real game), then the tiers past it in order, each with a target.
     assert_selector "h2", text: "What are you aiming for first?"
     assert_selector ".onboarding-row[data-state=active]", text: "Start with a game someone can play to the end. It gets you a prize, and you can move up any time: nothing locks."
-    assert_selector ".onboarding-row[data-state=active]", text: "Ship by Jan 31."
+    assert_selector ".onboarding-row[data-state=active]", text: "Ship by Feb 28."
     assert_selector ".clippy-box__line", text: "Start here. A game someone can finish is a real game, and it gets you a prize.", wait: 10
     assert_equal [ "tier 2 · win or lose", "tier 3 · play it twice", "tier 4 · more to find", "tier 5 · keep playing", "tier 6 · strangers play it" ], all(".onboarding-prizes__tier-name").map { |tier| tier.text.downcase }
     assert_equal [ "RG35XX Pro", "Pocket Classic", "Chromatic", "Analogue Pocket", "Switch 2", "PS5", "Steam Deck" ], all(".onboarding-prize__name").map(&:text)
@@ -94,7 +94,7 @@ class OnboardingTest < ApplicationSystemTestCase
     find(".onboarding-chip", text: "45 min").click
     assert_selector ".onboarding-pledge__text", text: "I'll build 45 min every day"
     # The browser's own today: after wrong tool ends, it says so.
-    assert_selector ".onboarding-commit__finish", text: /\AAbout 55 hrs at 45 min a day: you'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Jan 31\.)?\z/
+    assert_selector ".onboarding-commit__finish", text: /\AAbout 55 hrs at 45 min a day: you'd finish by [A-Z][a-z]{2} \d+\.( That's after wrong tool ends on Feb 28\.)?\z/
     assert_selector ".onboarding-commit__sign-hint", text: "Pick a time first."
     assert_selector ".formula-bar__content", text: /\A=SHIP\("#{Regexp.escape(pledged)}","SSH",DATE\(\d+,\d+\)\)\z/
     assert_button "Sign with Hack Club", disabled: true

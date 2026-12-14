@@ -80,24 +80,24 @@ class ShipsControllerTest < ActionDispatch::IntegrationTest
     users(:orpheus).update!(timezone: "America/New_York")
     sign_in_as_orpheus
 
-    travel_to Time.utc(2027, 2, 1, 3) do # 10pm on Jan 31 in New York: the last day
+    travel_to Time.utc(2027, 3, 1, 3) do # 10pm on Feb 28 in New York: the last day
       get project_ship_path
       assert_select "form.ship__form"
       get project_path
       assert_select ".project__ship", /Ship/
     end
 
-    travel_to Time.utc(2027, 2, 3, 4) do # 11pm on Feb 2 in New York: the quiet days, still open
+    travel_to Time.utc(2027, 3, 3, 4) do # 11pm on Mar 2 in New York: the quiet days, still open
       get project_ship_path
       assert_select "form.ship__form"
     end
 
-    travel_to Time.utc(2027, 2, 3, 6) do
+    travel_to Time.utc(2027, 3, 3, 6) do
       get project_ship_path
       assert_response :success
       assert_select ".ship__done[data-state=closed] .ship__done-title", "Shipping's closed."
-      assert_select ".ship__done-text", /was Jan 31\./
-      assert_select ".ship__done-text", { text: /Feb 2/, count: 0 }, "the grace is never mentioned"
+      assert_select ".ship__done-text", /was Feb 28\./
+      assert_select ".ship__done-text", { text: /Mar 2/, count: 0 }, "the grace is never mentioned"
       assert_select "form.ship__form", 0
       assert_no_difference -> { Ship.count } do
         post project_ship_path, params: { ship: ship_params }

@@ -110,7 +110,7 @@ module Nudge::Copy
     "done" => [ "%{hours_needed} hours. you've earned a %{prize}. go claim it 🎉" ],
 
     # Program dates. "_done" is for people whose hours already cover their pick.
-    "kickoff" => [ "wrong tool's back for the holidays, through jan 31. keep going on %{title}, or start another game. your hours still count." ],
+    "kickoff" => [ "wrong tool's back for the holidays, through feb 28. keep going on %{title}, or start another game. your hours still count." ],
     "three_days_left" => [ "3 days left. %{hours_left} more hours and a %{prize} is yours." ],
     "three_days_left_done" => [ "3 days left, and you've already won. anything you build now is a bonus." ],
     "last_day" => [ "last day of wrong tool. whatever %{title} is right now, ship it." ],
