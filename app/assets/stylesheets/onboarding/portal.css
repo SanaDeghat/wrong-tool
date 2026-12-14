@@ -469,9 +469,15 @@
   }
 
   @media (width <= 720px) {
+    /* Fixed, so its top is under the app bar: the way back sits just below the bar, and the scene below that. */
     .portal {
       position: fixed;
-      padding: 56px 12px calc(var(--clippy-box-room) + 16px);
+      padding: 100px 12px calc(var(--clippy-box-room) + 16px);
+    }
+
+    .portal__close {
+      inset-block-start: 60px;
+      inset-inline-start: 12px;
     }
 
     .portal__wall {
