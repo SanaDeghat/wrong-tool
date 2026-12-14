@@ -95,7 +95,7 @@ class ManyProjectsControllerTest < ActionDispatch::IntegrationTest
     link_hackatime(@user)
     @first.update!(hackatime_projects: [ "rhythm-game" ], repo_later: true, buddy_skipped: true)
     get leaderboard_path
-    assert_select ".leaderboard__footnote", /counting every game you've linked\. Week 1 is Dec 7 to 13, week 2 is Dec 14 to 20\./
+    assert_select ".leaderboard__footnote", /counting every game you've linked\. Week 1 is Dec 14 to 20, week 2 is Dec 21 to 27\./
   end
 
   test "the shop is one balance: every game's hours, the sum written out, and Clippy's way to another" do

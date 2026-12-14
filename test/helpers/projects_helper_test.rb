@@ -49,7 +49,7 @@ class ProjectsHelperTest < ActionView::TestCase
     days = project_schedule(project, today: round_date(10))
     assert_equal [ "hit", "some", "skip", "hit", "today", nil ], days.first(6).map { _1[:state] }
     assert_equal [ "45m", "20m", "Skip", "1.5h", "Today", nil ], days.first(6).map { _1[:value] }
-    assert_equal [ "Dec 7", "8", "9", "10", "11", "12" ], days.first(6).map { _1[:date] }
+    assert_equal [ "Dec 14", "15", "16", "17", "18", "19" ], days.first(6).map { _1[:date] }
     assert_equal({ state: "goal", value: "Goal" }, days[13].slice(:state, :value))
     assert_equal({ gap: true }, days[14], "days skipped between the goal and the deadline")
     assert_equal({ date: "28", state: "due", value: "Due" }, days.last)
@@ -57,7 +57,7 @@ class ProjectsHelperTest < ActionView::TestCase
 
     user.streak_activities.create!(activity_date: round_date(10), coded_seconds: 50 * 60)
     today = project_schedule(project, today: round_date(10))[4]
-    assert_equal({ date: "11", state: "today", value: "50m", built: "hit" }, today, "today shows its time, and fills in")
+    assert_equal({ date: "18", state: "today", value: "50m", built: "hit" }, today, "today shows its time, and fills in")
 
     project.update!(pace_minutes: 60)
     days = project_schedule(project, today: round_date(10))
@@ -80,16 +80,16 @@ class ProjectsHelperTest < ActionView::TestCase
 
   test "the schedule says when your hours would be in, and that you ship any time up to the deadline" do
     project = projects(:orpheus)
-    assert_equal "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Feb 28.", project_schedule_note(project)
-    assert_equal({ label: "Done by", value: "Dec 20", note: "at this pace" }, project_goal(project).last)
+    assert_equal "14 sessions of 45 min gets you there by Dec 27. Ship any time up to Feb 28.", project_schedule_note(project)
+    assert_equal({ label: "Done by", value: "Dec 27", note: "at this pace" }, project_goal(project).last)
     assert_equal({ label: "This game", value: "0 of 10 hrs", note: "for the Miyoo Mini Plus in gray" }, project_goal(project).first)
-    assert_equal "10 hrs · 45 min a day · done by Dec 20 · Miyoo Mini Plus in gray, 64GB", project_meta(project)
+    assert_equal "10 hrs · 45 min a day · done by Dec 27 · Miyoo Mini Plus in gray, 64GB", project_meta(project)
   end
 
   test "an approved extension doesn't move the deadline on the schedule" do
     project = projects(:orpheus)
     project.create_extension!(reason: "exams", status: "approved")
-    assert_equal "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Feb 28.", project_schedule_note(project)
+    assert_equal "14 sessions of 45 min gets you there by Dec 27. Ship any time up to Feb 28.", project_schedule_note(project)
     assert_equal({ date: "28", state: "due", value: "Due" }, project_schedule(project, today: round_date(12)).last)
   end
 

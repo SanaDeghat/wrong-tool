@@ -75,7 +75,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1 .project__title", "A rhythm game in Spreadsheet"
-    assert_select ".project__meta", /done by Dec 20 · Miyoo Mini Plus in gray, 64GB$/
+    assert_select ".project__meta", /done by Dec 27 · Miyoo Mini Plus in gray, 64GB$/
     assert_select ".app-bar__new-game[href=?]", new_project_path, text: "New game"
     assert_select ".app-bar__progress", count: 0
     assert_select ".project__step[data-state=current] .project__step-title", /Link Hackatime/
@@ -115,13 +115,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select ".project__say", "1 day in a row. 20 min today keeps it going.", "the 1.5 hours yesterday count"
       assert_select ".formula-bar__content", /TRUE/
       assert_select ".project__setup-summary", "Setup done"
-      assert_equal [ "1.5 of 10 hrs", "45 min", "Dec 20" ], css_select(".project__goal-value").map(&:text)
+      assert_equal [ "1.5 of 10 hrs", "45 min", "Dec 27" ], css_select(".project__goal-value").map(&:text)
       assert_equal [ "5 hrs · shoutout", "10 hrs · Mini Plus" ], css_select(".project__track-label").map(&:text)
       assert_select ".project__day-cell[data-state=party]", 0, "no play party set for the round"
       assert_select ".project__event[data-kind=party]", 0
       assert_select ".project__event[data-kind=ship] .project__event-day", "28", "the deadline, not the day your hours would be in"
       assert_select ".project__event[data-kind=ship] .project__event-title", "Deadline"
-      assert_select ".project__schedule-note", "14 sessions of 45 min gets you there by Dec 20. Ship any time up to Feb 28."
+      assert_select ".project__schedule-note", "14 sessions of 45 min gets you there by Dec 27. Ship any time up to Feb 28."
       assert_select ".project__day-cell[data-state=goal]", /Goal/
       assert_select ".project__day-cell[data-state=due] .project__day-date", "28"
       assert_select ".project__day-cell[data-state=hit] .project__day-value", "1.5h", "yesterday's 1.5 hours fill its cell"
