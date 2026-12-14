@@ -44,14 +44,22 @@ module User::Shopper
     [ prize_name, console.extras_label(prize_options) ].compact.join(", ")
   end
 
-  # What your pick costs, as its maker charges it (Console#price_for).
-  def prize_price
-    console.price_for(prize_options)
+  # Where your prizes ship to (Region), from your address's country: what everything in the shop costs you goes by
+  # it. Without an address yet, the United States, until Hack Club shares one.
+  def region
+    fields = address.is_a?(Hash) ? address : User.address_from(address)
+    Region.for_country(fields&.dig("country"))
   end
 
-  # The hours your pick takes (Console#hours_for: a promised prize is 10 as it comes; the rest is priced).
+  # What your pick costs, delivered to where you are (Console#price_for).
+  def prize_price
+    console.price_for(prize_options, region)
+  end
+
+  # The hours your pick takes where you are (Console#hours_for: a promised prize is 10 as it comes; the rest is
+  # priced).
   def hours_needed
-    console.hours_for(prize_options)
+    console.hours_for(prize_options, region)
   end
 
   # Hours on every project of yours, since Hackatime time started counting, as of the last sync.

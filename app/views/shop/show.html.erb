@@ -2,6 +2,7 @@
 <%# Without a project it's the public shop: anyone can browse, and the first tile's the one you're looking at. %>
 <% public = @project.nil? %>
 <% picked = flash[:shop] == "picked" %>
+<% region = shop_region(@project) %>
 <% shelf = shop_shelf(@project) %>
 <% yours = shelf.find { |tile| tile[:yours] } || shelf.first %>
 <% says = public ? shop_public_says : flash[:shop_error] || shop_says(@project, picked:) %>
@@ -18,7 +19,7 @@
     counter as JSON; without JavaScript, tapping a tile picks it as it comes. On phones Clippy's docked at
     the bottom and customizing happens in the conversation. %>
 <div class="spreadsheet onboarding project shop-page" data-saved data-controller="shop"
-     data-shop-consoles-value="<%= shop_consoles_data(shelf).to_json %>"
+     data-shop-consoles-value="<%= shop_consoles_data(shelf, region).to_json %>"
      data-shop-configs-value="<%= shop_configs_data(shelf).to_json %>"
      data-shop-public-value="<%= public %>"
      data-shop-start-url-value="<%= onboarding_path %>"
@@ -75,6 +76,20 @@
 
       <div class="shop" tabindex="0" role="region" aria-label="Shop" data-shop-target="grid" data-action="keydown->shop#key">
         <h1 class="shop__title"><span class="shop__title-text">Shop</span></h1>
+        <%# G1:H2, where it all ships to: the hours on every tile are for getting it there (Region). Yours is your
+            address's country; someone just looking picks theirs, and the shelf comes back in its hours. %>
+        <div class="shop__stat shop__stat--region">
+          <span class="shop__stat-label">SHIPS TO</span>
+          <% if public %>
+            <%= form_with url: shop_path, method: :get, class: "shop__region-form" do |form| %>
+              <%= form.select :region, Region::NAMES.map { |id, name| [ name, id ] }, { selected: region },
+                    class: "shop__region-select", aria: { label: "Where it ships to" }, data: { action: "change->shop#region" } %>
+              <noscript><%= form.submit "Go" %></noscript>
+            <% end %>
+          <% else %>
+            <span class="shop__stat-value shop__stat-value--region" title="<%= current_user.needs_address? ? "Share your address through Hack Club and the hours follow where you live." : "From your address. Hours cover getting it there." %>"><%= Region.name(region) %></span>
+          <% end %>
+        </div>
         <% if public %>
           <div class="shop__stat shop__stat--logged">
             <span class="shop__stat-label">CONSOLES</span>
@@ -205,7 +220,7 @@
                     <% option.choices.each do |choice| %>
                       <button type="button" class="shop__chip" aria-pressed="<%= choice.id == yours[:choices][option.id] %>"
                               data-option="<%= option.id %>" data-choice="<%= choice.id %>" data-action="shop#pickChoice">
-                        <%= choice.name %><span class="shop__chip-more"><%= shop_choice_hours(yours[:console], yours[:choices], option, choice) %></span>
+                        <%= choice.name %><span class="shop__chip-more"><%= shop_choice_hours(yours[:console], yours[:choices], option, choice, region) %></span>
                       </button>
                     <% end %>
                   </div>

@@ -161,6 +161,38 @@
     border-inline-start: 0;
   }
 
+  /* G1:H2, where it ships to: the hours on the shelf are for there. */
+  .shop__stat--region {
+    grid-column: 7 / 9;
+    border-inline-start: 0;
+    border-inline-end: 0;
+    min-inline-size: 0;
+  }
+
+  .shop__stat-value--region {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shop__region-form {
+    display: flex;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  .shop__region-select {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 2px 4px;
+    border: 1px solid var(--border-header);
+    border-radius: 4px;
+    background: var(--white);
+    font: 600 13px var(--font-mono);
+    color: var(--text-secondary);
+  }
+
   /* Under TO SPEND: what each game got approved, summed. */
   .shop__stat-sum {
     grid-column: 11 / 13;

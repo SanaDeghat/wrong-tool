@@ -7,6 +7,11 @@ class ShopController < ApplicationController
   # Your hours, as of the last sync (a sync's queued if it's time); or, without a project, the public shop.
   def show
     @project = current_user&.project
+    # Someone just looking says where it'd ship to (SHIPS TO): kept in a cookie, and the shelf comes back in its hours.
+    if @project.nil? && Region.valid?(params[:region])
+      cookies[:region] = { value: params[:region], expires: 1.year }
+      return redirect_to shop_path
+    end
     current_user.sync_streak_if_stale! if @project
   end
 

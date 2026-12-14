@@ -1,5 +1,5 @@
 # Spending approved hours (User::Shopper#hours_to_spend, every project's) on a console, like money: one of each, as many as they cover,
-# exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for), from where (the maker's
+# exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for, for where they live: User::Shopper#region), from where (the maker's
 # store, or a seller an admin approved for it: SellerRequest), to their address as it is then. It waits until an
 # admin or shop staff orders it (Admin::OrdersController), with a link to follow it by (tracking, or the order on the
 # seller's site), and Clippy DMs them then (OrderNotifier). While they've asked for another seller for it and nobody's
@@ -81,7 +81,7 @@ class Order < ApplicationRecord
       @unknown_options = console.unknown_choices(prize_options)
       self.prize_options = console.choices_for(prize_options)
       self.prize_color = prize_color.presence || console.default_color.id
-      self.hours = console.hours_for(prize_options)
+      self.hours = console.hours_for(prize_options, user.region)
       self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url
       self.address ||= user.address
     end

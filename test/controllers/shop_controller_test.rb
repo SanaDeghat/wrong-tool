@@ -27,6 +27,39 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to onboarding_path, "picking still needs a project"
   end
 
+  test "someone just looking says where it ships to, and the shelf comes back in that region's hours" do
+    get shop_path
+    assert_select ".shop__stat--region .shop__stat-label", "SHIPS TO"
+    assert_select ".shop__region-select option[selected]", "United States"
+    assert_select "#shop-rp5 .shop__tile-cost", "43 hrs"
+
+    get shop_path, params: { region: "in" }
+    assert_redirected_to shop_path
+    follow_redirect!
+    assert_select ".shop__region-select option[selected]", "India"
+    assert_select "#shop-rp5 .shop__tile-cost", "63 hrs"
+    assert_select "#shop-rg35xx .shop__tile-cost", "10 hrs", "the two we promised are 10 hours anywhere"
+    assert_select "#shop-giftcard .shop__tile-cost", "2 hrs", "a gift card's digital"
+
+    get shop_path, params: { region: "mars" }
+    assert_response :success
+    assert_select ".shop__region-select option[selected]", "India", "not a region: nothing changes"
+  end
+
+  test "yours ships to your address's country, in its hours, and buying spends them" do
+    india = { "street_address" => "1 MG Road", "locality" => "Bengaluru", "postal_code" => "560001", "country" => "IN" }
+    sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS", address: india))
+    get shop_path
+
+    assert_select ".shop__stat--region .shop__stat-value", "India"
+    assert_select ".shop__region-select", 0, "it's your address, not a pick"
+    assert_select "#shop-rp5 .shop__tile-cost", "63 hrs"
+    assert_equal 63, JSON.parse(css_select("[data-controller=shop]").first["data-shop-consoles-value"]).find { |console| console["id"] == "rp5" }["hours"]["bag=no"]
+
+    patch shop_path, params: { project: { prize: "rp5" } }, as: :json
+    assert_equal 63, response.parsed_body["hours_needed"]
+  end
+
   test "the shop is a shelf of every console in hours, never prices, with yours flagged and Clippy at the counter" do
     users(:orpheus).update!(prize_color: "purple")
     sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))

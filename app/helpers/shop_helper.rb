@@ -15,18 +15,27 @@ module ShopHelper
   TAGS = { "unlocked" => "ship first", "ready" => "ready" }.freeze
   CLAIMED_TAGS = { "waiting" => "in the queue", "ordered" => "ordered" }.freeze
 
+  # Where the shop's hours are for (Region): where you live, by your address, or for someone just looking, the region
+  # they picked from SHIPS TO (a cookie), the United States until they do.
+  def shop_region(project = nil)
+    return project.user.region if project
+
+    Region.valid?(cookies[:region]) ? cookies[:region] : Region::DEFAULT
+  end
+
   # Without a project (the public shop, for anyone), every tile's as it comes, with nothing yours and no tag.
   def shop_shelf(project)
     return shop_public_shelf unless project
 
-    Console.by_hours.each_with_index.map do |console, index|
+    region = shop_region(project)
+    Console.by_hours(region).each_with_index.map do |console, index|
       yours = console == project.console
       order = project.order_for(console.id)
       choices = if order then order.prize_options
       elsif yours then project.prize_choices
       else console.default_choices
       end
-      hours = order ? order.hours.to_f : console.hours_for(choices)
+      hours = order ? order.hours.to_f : console.hours_for(choices, region)
       to_go = [ (hours - project.hours_unspent_logged).round(1), 0 ].max
       state = shop_state(project, order:, hours:)
       { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:,
@@ -36,9 +45,10 @@ module ShopHelper
   end
 
   def shop_public_shelf
-    Console.by_hours.each_with_index.map do |console, index|
+    region = shop_region
+    Console.by_hours(region).each_with_index.map do |console, index|
       choices = console.default_choices
-      { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices), to_go: 0, state: "locked",
+      { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices, region), to_go: 0, state: "locked",
         color: console.default_color, order: nil, tag: "" }
     end
   end
@@ -83,8 +93,8 @@ module ShopHelper
 
   # What a choice adds against the option's default, in hours, with the tile's other choices as they are: "+7.5 hrs",
   # "−2.5 hrs", or "included".
-  def shop_choice_hours(console, choices, option, choice)
-    difference = (console.hours_for(choices.merge(option.id => choice.id)) - console.hours_for(choices.merge(option.id => option.default))).round(1)
+  def shop_choice_hours(console, choices, option, choice, region = Region::DEFAULT)
+    difference = (console.hours_for(choices.merge(option.id => choice.id), region) - console.hours_for(choices.merge(option.id => option.default), region)).round(1)
     return "included" if difference.zero?
     "#{difference.positive? ? "+" : "−"}#{project_hours(difference.abs)} #{difference.abs == 1 ? "hr" : "hrs"}"
   end
@@ -196,7 +206,7 @@ module ShopHelper
   end
 
   # The shelf for shop_controller.js: each console with the hours every way of picking it takes.
-  def shop_consoles_data(shelf)
+  def shop_consoles_data(shelf, region = Region::DEFAULT)
     shelf.map do |tile|
       console = tile[:console]
       { id: console.id, name: console.full, short: console.name, maker: console.maker, kind: console.kind, prize: console.prize?, screen: console.screen,
@@ -205,7 +215,7 @@ module ShopHelper
         options: console.options.map do |option|
           { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name } } }
         end,
-        hours: console.hours_table }
+        hours: console.hours_table(region) }
     end
   end
 

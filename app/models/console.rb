@@ -32,13 +32,18 @@ class Console
 
   attr_reader :id, :maker, :name, :short, :kind, :screen, :blurb, :image, :alt, :url, :colors, :price, :vendor, :options
 
-  def initialize(id:, maker:, name:, short:, kind:, screen:, blurb:, image:, alt:, url:, colors:, price:, vendor:, options: [], prize: false)
+  # `regional` is what it costs in a region's own shops, in US dollars, where that's known (the big consoles, which
+  # are bought there and not shipped in): { "uk" => 505 }. Anywhere else it's the US price times the region's
+  # multiplier (Region).
+  def initialize(id:, maker:, name:, short:, kind:, screen:, blurb:, image:, alt:, url:, colors:, price:, vendor:, options: [], prize: false,
+                 regional: {})
     @id, @maker, @name, @short, @kind, @screen, @blurb, @image, @alt, @url = id, maker, name, short, kind, screen, blurb, image, alt, url
     @prize = prize
     @colors = colors.map { |color| Color.new(**color) }.freeze
     @price = price
     @vendor = Vendor.new(**vendor)
     @options = options.map { |option| Option.new(**option) }.freeze
+    @regional = regional.freeze
   end
 
   ANBERNIC = { name: "Anbernic's store", url: "https://anbernic.com" }.freeze
@@ -193,20 +198,27 @@ class Console
         image: "prizes/switch-2.webp", alt: "Nintendo Switch 2 with its Joy-Con attached",
         url: "https://www.nintendo.com/us/gaming-systems/switch-2/",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
-        price: 449.99, vendor: NINTENDO),
+        price: 449.99, vendor: NINTENDO,
+        # DRAFT local shop prices, in US dollars: C$629.99, £395.99, €469.99, A$699.95. Not sold in India: an import.
+        regional: { "ca" => 459.99, "uk" => 504.99, "eu" => 509.99, "au" => 459.99, "in" => 619.99 }),
     new(id: "ps5", maker: "Sony", name: "PS5", short: "PS5", kind: "console", screen: nil,
         blurb: "The PlayStation 5, with its disc drive and a DualSense controller.",
         image: "prizes/ps5.webp", alt: "PlayStation 5 console standing beside its controller",
         url: "https://direct.playstation.com/en-us/buy-consoles/playstation5-console",
         colors: [ { id: "white", name: "White", hex: "#f2f2f0" } ],
-        price: 549.99, vendor: PLAYSTATION),
+        price: 549.99, vendor: PLAYSTATION,
+        # DRAFT local shop prices, in US dollars: C$649.99, £479.99, €549.99, A$829.95, ₹54,990.
+        regional: { "ca" => 479.99, "uk" => 609.99, "eu" => 599.99, "au" => 539.99, "in" => 649.99 }),
     new(id: "steamdeck", maker: "Valve", name: "Steam Deck OLED", short: "Steam Deck", kind: "handheld", screen: "7.4″",
         blurb: "A whole gaming PC in your hands, with a 7.4-inch OLED screen and your Steam library on it.",
         image: "prizes/steam-deck.webp", alt: "Valve Steam Deck OLED handheld",
         url: "https://store.steampowered.com/steamdeck",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
         price: 549.00, vendor: VALVE,
-        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 100 } ] } ])
+        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 100 } ] } ],
+        # DRAFT local shop prices, in US dollars: C$689, £479, €569, A$899. Valve doesn't sell it in India or most of the
+        # rest of the world, so those are an import at the multiplier.
+        regional: { "ca" => 499.99, "uk" => 609.99, "eu" => 619.99, "au" => 589.99 })
   ].freeze
 
   def self.ids = ALL.map(&:id)
@@ -215,7 +227,9 @@ class Console
   def self.prizes = ALL.select(&:prize?)
 
   # The two prizes first, then the rest by the hours they take (Shop): the shop's shelf, and onboarding's first few.
-  def self.by_hours = ALL.each_with_index.sort_by { |console, order| [ console.prize? ? 0 : 1, console.hours_for, order ] }.map(&:first)
+  def self.by_hours(region = Region::DEFAULT)
+    ALL.each_with_index.sort_by { |console, order| [ console.prize? ? 0 : 1, console.hours_for({}, region), order ] }.map(&:first)
+  end
 
   def self.find(id) = ALL.find { |console| console.id == id }
 
@@ -263,26 +277,39 @@ class Console
     {}
   end
 
-  # Its price with these choices (defaults for any not made), as its maker charges it.
-  def price_for(picked = {})
-    (price + choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }).round(2)
+  def gift_card? = kind == "gift_card"
+
+  # What getting it to a region adds, as a multiplier on its maker's prices (Region). A gift card is digital, so
+  # nothing.
+  def region_multiplier(region = Region::DEFAULT)
+    gift_card? ? 1.0 : Region.multiplier(region)
   end
 
-  # The hours it takes to afford, with these choices (Shop). A prize is Program::HOURS_PER_REWARD as it comes, and
-  # an extra on it adds what the extra costs over that, through the rates (a cheaper choice takes nothing off).
-  def hours_for(picked = {})
-    return Shop.hours_for(price_for(picked)) unless prize?
+  # Its price with these choices (defaults for any not made), delivered to a region: what a shop there charges for it
+  # if we know (`regional`), or its maker's price with what shipping it there adds. Its extras come from its maker
+  # either way, so they take the region's multiplier. In the United States that's just as its maker charges it.
+  def price_for(picked = {}, region = Region::DEFAULT)
+    multiplier = region_multiplier(region)
+    extras = choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }
+    ((@regional[region.to_s] || price * multiplier) + extras * multiplier).round(2)
+  end
 
-    Shop.hours_for(Shop.dollars(Program::HOURS_PER_REWARD) + [ price_for(picked) - price_for, 0 ].max)
+  # The hours it takes to afford, with these choices, in a region (Shop). A prize is Program::HOURS_PER_REWARD as it
+  # comes, wherever it's going (that's what we promised), and an extra on it adds what the extra costs over that,
+  # through the rates (a cheaper choice takes nothing off).
+  def hours_for(picked = {}, region = Region::DEFAULT)
+    return Shop.hours_for(price_for(picked, region)) unless prize?
+
+    Shop.hours_for(Shop.dollars(Program::HOURS_PER_REWARD) + [ price_for(picked, region) - price_for({}, region), 0 ].max)
   end
 
   # Every way its options can be picked, and the hours each takes: { "bag=no|storage=64" => 12.0, ... }, keyed the
   # way shop_controller.js keys a pick, so the shop can total one without knowing what anything costs.
-  def hours_table
+  def hours_table(region = Region::DEFAULT)
     combinations = options.reduce([ {} ]) do |picks, option|
       picks.flat_map { |picked| option.choices.map { |choice| picked.merge(option.id => choice.id) } }
     end
-    combinations.to_h { |picked| [ self.class.choices_key(picked), hours_for(picked) ] }
+    combinations.to_h { |picked| [ self.class.choices_key(picked), hours_for(picked, region) ] }
   end
 
   # "bag=no|storage=64": choices in one string, options in order.

@@ -180,6 +180,14 @@ end
 
 # The shop for anyone, signed in or not: browsing, trying colours on, and a way to start building.
 class PublicShopTest < ApplicationSystemTestCase
+  test "picking where it ships to brings the shelf back in that region's hours" do
+    visit shop_path
+    assert_selector "#shop-rg28xx .shop__tile-cost", text: "8 hrs"
+    find(".shop__region-select").select("India")
+    assert_selector "#shop-rg28xx .shop__tile-cost", text: "11 hrs"
+    assert_selector ".shop__region-select option[selected]", text: "India", visible: :all
+  end
+
   test "anyone can browse the shop, try colours on without saving, and start building from it" do
     visit shop_path
     assert_selector "#shop-rg35xx[data-selected]"

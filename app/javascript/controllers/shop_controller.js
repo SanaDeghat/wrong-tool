@@ -81,6 +81,11 @@ export default class extends Controller {
     this.dotTargets.forEach((dot, index) => dot.toggleAttribute("data-on", shown[index]))
   }
 
+  // SHIPS TO, for someone just looking: the shelf comes back in that region's hours.
+  region(event) {
+    event.target.form.requestSubmit()
+  }
+
   // The keys, once you've clicked into the grid.
   key(event) {
     if (event.target.matches("input, textarea")) return
