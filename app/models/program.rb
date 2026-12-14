@@ -5,6 +5,11 @@ module Program
   # The round that's on: wrong tool's back for the holidays, through the end of February. Everyone can ship again,
   # another project or more of the one they had, and hours since the first round started (HACKATIME_START) still count.
   DATES = Date.new(2026, 12, 14)..Date.new(2027, 2, 28)
+  # Welcome back: anyone from the first round (User#returning?) who builds this many hours on a game this round and
+  # ships it by this day gets bonus hours to spend in the shop, once (User::Shopper#welcome_back_hours). Flat and
+  # one-time, so the most it can cost is everyone from the first round times the bonus. Clippy tells them, once
+  # (bin/rails relaunch:welcome_back).
+  WELCOME_BACK = { build_hours: 10, by: Date.new(2027, 1, 10), bonus_hours: 2 }.freeze
   # What an extension (Extension) was: this many days past the old last day. wrong tool itself runs that long now, so
   # one moves nothing, and nobody can ask (Project#extension_requestable?).
   EXTENSION_DAYS = 7

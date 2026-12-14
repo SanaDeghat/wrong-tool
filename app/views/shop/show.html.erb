@@ -93,7 +93,7 @@
             <span class="shop__stat-label">TO SPEND</span>
             <span class="shop__stat-value" data-tone="<%= ship_tone %>" data-shop-target="toSpend"><%= ship_status %></span>
           </div>
-          <%# With more than one game approved, the cell under TO SPEND sums them, the way a sheet would. %>
+          <%# With more than one game approved (or the welcome back bonus), the cell under TO SPEND sums them, the way a sheet would. %>
           <% if (sum = shop_games_sum(@project.user)) %>
             <span class="shop__stat-sum"><%= sum %></span>
           <% end %>

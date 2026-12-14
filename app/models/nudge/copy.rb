@@ -110,7 +110,10 @@ module Nudge::Copy
     "done" => [ "%{hours_needed} hours. you've earned a %{prize}. go claim it 🎉" ],
 
     # Program dates. "_done" is for people whose hours already cover their pick.
-    "kickoff" => [ "wrong tool's back for the holidays, through feb 28. keep going on %{title}, or start another game. your hours still count." ],
+    # Sent once, by hand, to everyone from the first round (bin/rails relaunch:welcome_back), with the bonus for
+    # coming back (Program::WELCOME_BACK).
+    "welcome_back" => [ "wrong tool is back, through %{ends_on}. keep going on %{title}, or start another game. your hours still count.\n" \
+                        "build %{build_hours} hours on a game and ship it by %{bonus_by}, and you get %{bonus_hours} bonus hours to spend in the shop." ],
     "three_days_left" => [ "3 days left. %{hours_left} more hours and a %{prize} is yours." ],
     "three_days_left_done" => [ "3 days left, and you've already won. anything you build now is a bonus." ],
     "last_day" => [ "last day of wrong tool. whatever %{title} is right now, ship it." ],
@@ -144,7 +147,7 @@ module Nudge::Copy
     "cheer_social" => "excited",
     "hackatime" => "hopeful", "lapse" => "hopeful", "plugin" => "hopeful", "hackatime_project" => "hopeful", "repo" => "hopeful",
     "first_session" => "emotional", "halfway" => "excited", "done" => "emotional",
-    "kickoff" => "excited", "three_days_left" => "hopeful", "three_days_left_done" => "proud",
+    "welcome_back" => "hopeful", "three_days_left" => "hopeful", "three_days_left_done" => "proud",
     "last_day" => "emotional", "last_day_done" => "emotional", "streak_saver" => "hopeful"
   }.freeze
 
@@ -170,7 +173,7 @@ module Nudge::Copy
     "first_session" => [ "see your progress", :project ],
     "halfway" => [ "see your progress", :project ],
     "done" => [ "claim your handheld", :project ],
-    "kickoff" => [ "open your project", :project ],
+    "welcome_back" => [ "open your project", :project ],
     "three_days_left" => [ "open your project", :project ],
     "three_days_left_done" => [ "show #wrong", :slack ],
     "last_day" => [ "ship it", :project ],

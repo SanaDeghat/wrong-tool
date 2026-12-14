@@ -42,13 +42,10 @@ class NudgeTest < ActiveSupport::TestCase
     { "start_time" => at.to_f, "end_time" => (at + minutes.minutes).to_f, "duration" => minutes * 60 }
   end
 
-  test "wrong tool's first day starts with the kickoff" do
+  test "wrong tool's first day has no kickoff of its own: Clippy's welcome back goes out by hand" do
     nudge = deliver(at_slot(6))
 
-    assert_equal [ "program", "kickoff" ], [ nudge.kind, nudge.arm ]
-    assert nudge.delivered
-    assert_equal [ "D0ORPHEUS", "1.0" ], [ nudge.slack_channel, nudge.slack_ts ]
-    assert_equal "U0ORPHEUS", @sent.sole.first
+    assert_not_equal "program", nudge&.kind
   end
 
   test "the last days go by wrong tool's last day, extension or not" do

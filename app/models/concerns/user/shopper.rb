@@ -76,13 +76,27 @@ module User::Shopper
         .values.sum.to_f
   end
 
+  # Here for the first round: YSWS eligible, with a game from before this round started. They're who Clippy tells
+  # wrong tool is back, and who the welcome back bonus is for.
+  def returning?
+    ysws_eligible? && projects.any? { |project| project.created_at < Program::DATES.begin.in_time_zone(time_zone) }
+  end
+
+  # The welcome back bonus (Program::WELCOME_BACK), in hours to spend: yours once a game you built enough of this
+  # round, and shipped in time, is approved. Once, however many games get there.
+  def welcome_back_hours
+    return 0 unless returning? && projects.any?(&:welcome_back_earned?)
+
+    Program::WELCOME_BACK[:bonus_hours]
+  end
+
   # What you've spent in the shop (orders made, not one being made), and what's left of your approved hours to spend.
   def hours_spent
     orders.select(&:persisted?).sum(&:hours).to_f
   end
 
   def hours_to_spend
-    [ (hours_approved - hours_spent).round(2), 0 ].max
+    [ (hours_approved + welcome_back_hours - hours_spent).round(2), 0 ].max
   end
 
   # The hours you've logged that haven't been spent: what's working towards the next thing.

@@ -1,10 +1,11 @@
 # Nudges that always send when they apply, so the bandit never learns from them. The first one that applies wins:
 # a program date, then a milestone, then a missing setup step, then saving a streak.
 module Nudge::Fixed
-  # wrong tool's own dates, for them: kickoff is everyone's, the last days go by their deadline (Project#deadline).
+  # wrong tool's own dates, for them: the last days go by their deadline (Project#deadline). There's no kickoff on the
+  # first day: this round, Clippy tells everyone from the first one it's back himself (bin/rails relaunch:welcome_back).
   def self.program_dates(context)
     deadline = context.project.deadline
-    { "kickoff" => Program::DATES.begin, "three_days_left" => deadline - 3, "last_day" => deadline }
+    { "three_days_left" => deadline - 3, "last_day" => deadline }
   end
 
   # Hours on Hackatime that each milestone is for, in order: your first, halfway to your pick's price, and there
@@ -24,7 +25,7 @@ module Nudge::Fixed
   def self.program_nudge(context)
     dates = program_dates(context)
     key = dates.key(context.today) or return
-    key = "#{key}_done" if key != "kickoff" && context.project.afford?
+    key = "#{key}_done" if context.project.afford?
     since = dates["three_days_left"].in_time_zone(context.user.time_zone)
     return if context.user.nudges.delivered.where(kind: "program", arm: key, sent_at: since..).exists?
     build(context, kind: "program", arm: key)

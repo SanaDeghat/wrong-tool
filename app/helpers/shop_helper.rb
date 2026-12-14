@@ -147,10 +147,15 @@ module ShopHelper
     end
   end
 
-  # "=10+4 · 2 games": the approved hours of each of your games that has some, when that's more than one.
+  # "=10+4 · 2 games": the approved hours of each of your games that has some, when that's more than one. With the
+  # welcome back bonus, it's on the end: "=12+2 · 1 game + welcome back bonus".
   def shop_games_sum(user)
     approved = user.projects.map(&:hours_approved).select(&:positive?)
-    "=#{approved.map { |hours| project_hours(hours) }.join("+")} · #{approved.size} games" if approved.many?
+    bonus = user.welcome_back_hours
+    return unless approved.many? || (bonus.positive? && approved.any?)
+
+    games = "#{approved.size} #{"game".pluralize(approved.size)}"
+    "=#{[ *approved, *(bonus if bonus.positive?) ].map { |hours| project_hours(hours) }.join("+")} · #{games}#{" + welcome back bonus" if bonus.positive?}"
   end
 
   # What Clippy says to someone just looking (the public shop).

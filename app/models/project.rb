@@ -109,6 +109,19 @@ class Project < ApplicationRecord
     ships.select(&:approved?).map { |ship| ship.approved_hours || ship.hours }.max.to_f
   end
 
+  # The welcome back bonus's ask (Program::WELCOME_BACK): an approved ship of this game, sent in this round by the
+  # bonus's last day where you are, with enough hours built on it this round by the day it shipped. Hours from the
+  # first round don't count towards it, so shipping an old game again as it was earns nothing.
+  def welcome_back_earned?
+    offer = Program::WELCOME_BACK
+    zone = user.time_zone
+    open = Program::DATES.begin.in_time_zone(zone)..offer[:by].in_time_zone(zone).end_of_day
+    ships.any? do |ship|
+      ship.approved? && open.cover?(ship.created_at) &&
+        hours_in(Program::DATES.begin..user.local_date(ship.created_at)) >= offer[:build_hours]
+    end
+  end
+
   # Where your hours come from: the Hackatime editor plugin if you're writing code, Lapse recordings otherwise.
   def tracker
     code_tool? ? "hackatime" : "lapse"
