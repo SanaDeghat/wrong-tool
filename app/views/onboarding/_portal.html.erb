@@ -1,6 +1,6 @@
 <%# Clippy's portal, for anyone not signed in yet, before they sign: a cell cracks open onto Hack Club. Three scenes
     (data-scene): real Hack Clubbers, real prizes from #treasure-cove, then what signing makes (a free Hack Club account),
-    with your email and the hold that signs. Clippy narrates in his box; the form goes to Hack Club Auth with your email
+    with your email (the one field) and the hold that signs. Clippy narrates in his box; the form goes to Hack Club Auth with your email
     as login_hint once you've held (onboarding#…, via the handoff). %>
 <div class="portal" data-onboarding-target="portal" data-scene="people" hidden>
   <button type="button" class="portal__close" data-action="onboarding#closePortal">
@@ -52,26 +52,21 @@
     <%= form_tag "/auth/hackclub", class: "portal__form", novalidate: true,
           data: { turbo: false, onboarding_target: "signInForm", action: "submit->onboarding#submitEmail" } do %>
       <%= hidden_field_tag :origin, onboarding_path, id: nil %>
-      <ol class="portal__steps">
-        <li class="portal__step">
-          <label class="portal__step-label" for="onboarding-email">1 · Your email</label>
-          <%= email_field_tag :login_hint, nil, id: "onboarding-email", class: "portal__email",
-                maxlength: 254, pattern: '[^\s@]+@[^\s@]+\.[^\s@]+', spellcheck: false, autocomplete: "email", autocapitalize: "off",
-                placeholder: "you@example.com",
-                data: { onboarding_target: "email", action: "input->onboarding#typeEmail", ph_mask: true } %>
-          <span class="portal__step-note" aria-live="polite" data-onboarding-target="emailNote">they send your code here</span>
-        </li>
-        <li class="portal__step portal__step--code" aria-label="2 · The code they email you">
-          <span class="portal__step-label">2 · The code they email you</span>
-          <span class="portal__digits" aria-hidden="true"><% 6.times do %><span class="portal__digit"></span><% end %></span>
-          <span class="portal__step-note">new? your name and birthday too (it's for teens)</span>
-        </li>
-        <li class="portal__step">
-          <span class="portal__step-label">3 · Back here</span>
-          <span class="portal__step-value">pledge signed, Day 1</span>
-          <span class="portal__step-note">keep this tab open</span>
-        </li>
-      </ol>
+      <%# Your email is the one thing to do here, so it's the one field: big, with the hold right under it. What comes
+          after (the code, then back here) is a quiet line below, not boxes that look like somewhere to type. %>
+      <div class="portal__field">
+        <label class="portal__field-label" for="onboarding-email">Your email</label>
+        <%= email_field_tag :login_hint, nil, id: "onboarding-email", class: "portal__email",
+              maxlength: 254, pattern: '[^\s@]+@[^\s@]+\.[^\s@]+', spellcheck: false, autocomplete: "email", autocapitalize: "off",
+              autocorrect: "off", inputmode: "email", enterkeyhint: "go", placeholder: "you@example.com",
+              aria: { describedby: "onboarding-email-note" },
+              data: { onboarding_target: "email", action: "input->onboarding#typeEmail", ph_mask: true } %>
+        <p class="portal__field-note" id="onboarding-email-note" aria-live="polite">
+          <span data-onboarding-target="emailNote">Hack Club emails you a 6-digit code here.</span>
+          <button type="button" class="portal__fix" hidden
+                  data-onboarding-target="emailFix" data-action="onboarding#fixEmail"></button>
+        </p>
+      </div>
 
       <button type="button" class="portal__hold" disabled
               data-onboarding-target="portalHold"
@@ -79,6 +74,12 @@
         <span class="portal__hold-fill" data-onboarding-target="portalHoldFill"></span>
         <span class="portal__hold-label" data-onboarding-target="portalHoldLabel">Hold to sign your pledge</span>
       </button>
+
+      <ol class="portal__next" aria-label="What happens next">
+        <li>Hold to sign</li>
+        <li>Type the code from your inbox <span class="portal__next-note">new? your name and birthday too (it's for teens)</span></li>
+        <li>Back here: pledge signed, Day 1 <span class="portal__next-note">keep this tab open</span></li>
+      </ol>
       <% if alert %>
         <p class="portal__error" role="alert"><%= alert %></p>
       <% end %>

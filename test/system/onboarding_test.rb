@@ -132,15 +132,28 @@ class OnboardingTest < ApplicationSystemTestCase
     2.times { find("#portal-treasure-title").click }
     assert_selector ".portal[data-scene=signup]"
 
+    # Your email is the one field, with the hold under it (waiting, till there's an address) and what's next below.
+    assert_selector ".portal__field-note", text: "Hack Club emails you a 6-digit code here."
+    assert_selector ".portal__hold[data-waiting]"
+    assert_equal [ "Hold to sign", "Type the code from your inbox", "Back here: pledge signed, Day 1" ],
+                 all(".portal__next li").map { |item| item.text.lines.first.strip }
     # Holding without an email asks for one.
     hold_sign_button(seconds: 0.3)
-    assert_selector ".portal__step-note", text: "That doesn't look like an email yet."
-    fill_in "1 · Your email", with: "heidi@example"
+    assert_selector ".portal__field-note", text: "Type your email first. That's where your code goes."
+    fill_in "Your email", with: "heidi@example"
     hold_sign_button(seconds: 0.3)
-    assert_selector ".portal__step-note", text: "That doesn't look like an email yet."
+    assert_selector ".portal__field-note", text: "That doesn't look like an email yet. It needs an @ and a dot, like you@example.com."
     assert_current_path onboarding_path
 
-    fill_in "1 · Your email", with: "heidi@example.com"
+    # A slip in the domain gets an offer to fix it.
+    fill_in "Your email", with: "heidi@gmial.com"
+    assert_no_selector ".portal__email[data-ok]"
+    click_on "heidi@gmail.com?"
+    assert_field "Your email", with: "heidi@gmail.com"
+
+    fill_in "Your email", with: "heidi@example.com"
+    assert_selector ".portal__email[data-ok]"
+    assert_no_selector ".portal__hold[data-waiting]"
     assert_equal onboarding_path, find("#onboarding-email").ancestor("form").find("input[name=origin]", visible: :all).value
 
     # Letting go early runs it back.
@@ -329,7 +342,7 @@ class OnboardingTest < ApplicationSystemTestCase
       click_on "Sign with Hack Club"
       assert_selector ".portal[data-scene=signup]"
       assert_selector ".clippy-box__line", text: "You're already in Hack Club, so this takes a second."
-      assert_field "1 · Your email", with: "heidi@hackclub.com", readonly: true
+      assert_field "Your email", with: "heidi@hackclub.com", readonly: true
 
       button = find(".portal__hold")
       page.driver.browser.action.click_and_hold(button.native).perform

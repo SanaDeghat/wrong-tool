@@ -53,7 +53,7 @@ export default class extends Controller {
     "pledgePace", "pledgeEvery", "pledgeIdea", "pledgePreposition", "pledgeTool", "pledgeDate", "accountable", "pledgeTracker", "ink",
     "signature", "saveError",
     "signIn", "holdFill", "signInLabel", "signHint",
-    "signInForm", "email", "emailNote", "nextEmail",
+    "signInForm", "email", "emailNote", "emailFix", "nextEmail",
     "portal", "portalYou", "portalHold", "portalHoldFill", "portalHoldLabel",
     "handoff", "handoffLead", "handoffStatus", "handoffFormula", "handoffCell", "shatter",
     "fileName", "progress", "nameBox", "formula", "projectTab",
@@ -402,6 +402,15 @@ export default class extends Controller {
 
   #emailOk() {
     return !!this.state.email.trim() && this.emailTarget.checkValidity()
+  }
+
+  // "Did you mean …@gmail.com?": takes the fix and goes on to the hold.
+  fixEmail() {
+    const fixed = emailFix(this.state.email)
+    if (!fixed) return
+    this.#did("email_fixed")
+    this.#set({ email: fixed, emailTried: false })
+    this.portalHoldTarget.focus()
   }
 
   // The portal: Hack Clubbers, then prizes, then signing up. Already in Hack Club (whoami knows your email), it
@@ -1098,9 +1107,18 @@ export default class extends Controller {
     this.emailTarget.readOnly = s.signing || !!this.hackClubEmail // not disabled: it still goes along as login_hint
     const bad = s.emailTried && !this.hackClubEmail && !this.#emailOk()
     this.emailTarget.setAttribute("aria-invalid", bad)
-    this.emailNoteTarget.toggleAttribute("data-bad", bad)
-    this.emailNoteTarget.textContent = bad ? "That doesn't look like an email yet."
-      : this.hackClubEmail ? "you're already in Hack Club" : "they send your code here"
+    const ok = !!this.hackClubEmail || this.#emailOk()
+    const fixed = this.hackClubEmail ? null : emailFix(s.email)
+    this.emailTarget.toggleAttribute("data-ok", ok && !fixed)
+    this.emailNoteTarget.toggleAttribute("data-bad", bad && !fixed)
+    this.emailNoteTarget.textContent = fixed ? "Did you mean"
+      : bad ? (s.email.trim() ? "That doesn't look like an email yet. It needs an @ and a dot, like you@example.com."
+                              : "Type your email first. That's where your code goes.")
+      : this.hackClubEmail ? "You're already in Hack Club, so this is the email you'll sign in with."
+      : "Hack Club emails you a 6-digit code here."
+    this.emailFixTarget.hidden = !fixed
+    this.emailFixTarget.textContent = fixed ? `${fixed}?` : ""
+    this.portalHoldTarget.toggleAttribute("data-waiting", !ok && !this.signedInValue)
     this.nextEmailTargets.forEach(target => { target.textContent = email.trim() || "your email" })
 
     const held = s.held && !this.signedInValue
@@ -1251,4 +1269,21 @@ function takeSigningFlag() {
 
 function reducedMotion() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+// Common slips in an email's domain ("gmial.com", "gmail.con"), so the code doesn't go to an inbox that isn't there.
+const EMAIL_SLIPS = {
+  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com",
+  "gnail.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com",
+  "gmaill.com": "gmail.com", "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com",
+  "outlok.com": "outlook.com", "outloook.com": "outlook.com", "outlook.con": "outlook.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.con": "yahoo.com",
+  "iclod.com": "icloud.com", "icloud.con": "icloud.com", "icould.com": "icloud.com",
+}
+
+// The address with its domain put right, or null when there's nothing to fix.
+function emailFix(email) {
+  const [ name, domain, ...rest ] = email.trim().split("@")
+  const right = !rest.length && name && EMAIL_SLIPS[domain?.toLowerCase()]
+  return right ? `${name}@${right}` : null
 }

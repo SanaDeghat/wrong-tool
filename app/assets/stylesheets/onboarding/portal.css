@@ -304,95 +304,129 @@
     color: #ec3750;
   }
 
-  /* Signing up: three cells (your email, the code, back here), then the hold. */
+  /* Signing up: one big email field, the hold right under it at the same width, then what comes next in a quiet line. */
   .portal__form {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 22px;
-    inline-size: min(980px, 100%);
-  }
-
-  .portal__steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 16px;
-    inline-size: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    inline-size: min(560px, 100%);
+    margin-block-start: 8px;
   }
 
-  .portal__step {
+  .portal__field {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px 14px;
-    border: 2px solid #fff;
-    background: #1f1f1f;
   }
 
-  .portal__step--code {
-    border-color: #ffd34d;
-  }
-
-  .portal__step-label {
-    font: 11px "IBM Plex Mono", ui-monospace, monospace;
-    text-transform: uppercase;
-    color: #9aa0a6;
-  }
-
-  .portal__email {
-    block-size: 40px;
-    box-sizing: border-box;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 3px;
-    background: #fff;
-    font: 17px Arial, Helvetica, sans-serif;
-    color: #1f1f1f;
-
-    &[aria-invalid="true"] {
-      outline: 2px solid #ff8a80;
-    }
-
-    &:read-only {
-      background: #e8eaed;
-    }
-  }
-
-  .portal__step-value {
-    font-size: 17px;
+  .portal__field-label {
+    font: 700 15px Roboto, Arial, sans-serif;
     color: #fff;
   }
 
-  .portal__step-note {
-    font: 13px/1.35 Roboto, Arial, sans-serif;
+  .portal__email {
+    block-size: 64px;
+    box-sizing: border-box;
+    padding: 0 52px 0 18px;
+    border: 2px solid #fff;
+    border-radius: 12px;
+    background: #fff no-repeat right 16px center / 24px;
+    font: 22px Arial, Helvetica, sans-serif;
+    color: #1f1f1f;
+
+    &::placeholder {
+      color: #9aa0a6;
+    }
+
+    &:focus {
+      outline: 4px solid #ffd34d;
+      outline-offset: 2px;
+    }
+
+    /* A real address gets a tick, so you know before you hold. */
+    &[data-ok] {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%231e8e3e'/%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+
+    &[aria-invalid="true"] {
+      border-color: #ff8a80;
+      animation: portal-nope 0.3s;
+    }
+
+    &:read-only {
+      background-color: #e8eaed;
+    }
+  }
+
+  @keyframes portal-nope {
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .portal__field-note {
+    min-block-size: 20px;
+    margin: 0;
+    font: 14px/1.4 Roboto, Arial, sans-serif;
     color: #c7c7c7;
 
-    &[data-bad] {
+    &:has([data-bad]) {
       color: #ff8a80;
     }
   }
 
-  .portal__digits {
-    display: flex;
-    gap: 6px;
+  .portal__fix {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: #ffd34d;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &[hidden] {
+      display: none;
+    }
   }
 
-  .portal__digit {
-    inline-size: 30px;
-    block-size: 38px;
-    border: 1px solid #ffd34d;
+  .portal__next {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 8px 0 0;
+    padding: 14px 0 0;
+    border-block-start: 1px solid rgb(255 255 255 / 20%);
+    list-style: none;
+    counter-reset: next;
+    font: 14px/1.35 Roboto, Arial, sans-serif;
+    color: #dde3ea;
+
+    li {
+      counter-increment: next;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      &::before {
+        content: counter(next);
+        font: 11px "IBM Plex Mono", ui-monospace, monospace;
+        color: #9aa0a6;
+      }
+    }
+  }
+
+  .portal__next-note {
+    font-size: 12px;
+    color: #9aa0a6;
   }
 
   .portal__hold {
     position: relative;
     overflow: hidden;
-    inline-size: min(520px, 100%);
-    block-size: 56px;
+    block-size: 64px;
     border: 0;
-    border-radius: 28px;
+    border-radius: 12px;
     background: #b8233a;
     color: #fff;
     font: 700 18px Roboto, Arial, sans-serif;
@@ -403,6 +437,12 @@
     &:disabled {
       opacity: 0.6;
       cursor: default;
+    }
+
+    /* No email yet: it waits, quieter, and pressing it sends you back to the field. */
+    &[data-waiting] {
+      background: #5c2a33;
+      color: rgb(255 255 255 / 70%);
     }
 
     &:focus-visible {
@@ -468,13 +508,20 @@
       display: none;
     }
 
-    .portal__steps {
+    .portal__email {
+      block-size: 56px;
+      font-size: 18px;
+    }
+
+    .portal__next {
       grid-template-columns: 1fr;
       gap: 8px;
     }
 
-    .portal__step--code {
-      display: none;
+    @media (prefers-reduced-motion: reduce) {
+      .portal__email[aria-invalid="true"] {
+        animation: none;
+      }
     }
   }
 }
