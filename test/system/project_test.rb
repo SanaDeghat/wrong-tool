@@ -37,10 +37,10 @@ class ProjectTest < ApplicationSystemTestCase
     assert_selector ".project__streak-checked", text: "Checked just now"
 
     assert_selector ".side-section[open][data-section=streak]"
-    find(".side-section__row", text: "Play party").click
+    # No play party's set for this round, so there's no row for one: the deadline's is the next to open.
+    assert_no_selector ".side-section__row", text: "Play party"
+    find(".side-section__row", text: "Deadline").click
     assert_no_selector ".side-section[open][data-section=streak]"
-    click_on "Add to queue"
-    assert_selector ".project__party-queued", text: "In the queue"
   end
 
   test "with nothing on Hackatime yet, a Lapse tool's project step says to record with Lapse" do

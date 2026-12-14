@@ -85,7 +85,7 @@ class ShopTest < ApplicationSystemTestCase
   end
 
   test "the shelf shows three whole tiles at a time, with a dot a tile, and scrolls on by two" do
-    assert_selector ".shop__shelf-more", text: "10 more"
+    assert_selector ".shop__shelf-more", text: "15 more"
     assert_selector ".shop__dot[data-on]", count: 3
     assert_selector "[data-shop-target=range]", exact_text: "A4:L10"
     assert_no_selector ".shop__shelf-arrow", visible: true
@@ -93,7 +93,7 @@ class ShopTest < ApplicationSystemTestCase
     assert_selector "[data-shop-target=range]", exact_text: "H4:S10", wait: 5
     assert_selector ".shop__dot[data-on]", count: 4
     assert_selector ".shop__shelf-arrow", visible: true
-    assert_selector ".shop__shelf-more", text: "7 more"
+    assert_selector ".shop__shelf-more", text: "12 more"
   end
 
   test "asking for the same console from another seller, to save on customs: a link in, for an admin to check" do
