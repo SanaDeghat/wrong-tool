@@ -1,11 +1,13 @@
-<% content_for :title, "Stats · Wrong Tool" %>
+<% legacy = @stats[:round] == "legacy" %>
+<% content_for :title, legacy ? "Legacy stats · Wrong Tool" : "Stats · Wrong Tool" %>
 <% totals, streaks = @stats[:totals], @stats[:streaks] %>
 <% day = @stats[:day].clamp(0, @stats[:days]) %>
 <% daily = @stats[:daily] %>
 <% axis_max = stat_axis_max(daily.map { |d| d[:hours] }.max) %>
 <% peak = daily.reject { |d| d[:future] || d[:hours].zero? }.max_by { |d| d[:hours] } %>
 
-<%# wrong tool in numbers (PublicStats), for anyone: exact totals, and no names. %>
+<%# wrong tool in numbers (PublicStats), for anyone: exact totals, and no names. A sheet for the round that's on, and one
+    for legacy, everything before it. %>
 <div class="spreadsheet onboarding project">
   <%= render "pages/app_bar" %>
   <%= render "onboarding/formula_bar", name_box: "A1", formula: "=SUM(hours)  →  #{stat(totals[:hours])}" %>
@@ -16,17 +18,24 @@
       <header>
         <h1 class="project__title">wrong tool in numbers</h1>
         <p class="leaderboard__note">
-          <% if day < 1 %>Starts <%= Program::DATES.begin.strftime("%b %-d") %>.<% elsif @stats[:day] > @stats[:days] %>That's a wrap.<% else %>Day <%= day %> of <%= @stats[:days] %>.<% end %>
-          Totals across everyone building.
+          <% if legacy %>
+            The first round and the weeks after it, <%= @stats[:dates].begin.strftime("%b %-d") %> to <%= @stats[:dates].end.strftime("%b %-d") %>.
+            <%= link_to "See this round", stats_path %>.
+          <% else %>
+            <% if day < 1 %>Starts <%= @stats[:dates].begin.strftime("%b %-d") %>.<% elsif @stats[:day] > @stats[:days] %>That's a wrap.<% else %>Day <%= day %> of <%= @stats[:days] %>.<% end %>
+            Everything since <%= @stats[:dates].begin.strftime("%b %-d") %>, across everyone building.
+            <%= link_to "See the first round", legacy_stats_path %>.
+          <% end %>
         </p>
       </header>
 
       <section class="stats__tiles" aria-label="Totals">
         <div class="stats__tile"><span>Builders</span><strong><%= stat(totals[:builders]) %></strong></div>
+        <% unless legacy %><div class="stats__tile"><span>Returning builders</span><strong><%= stat(totals[:returning]) %></strong></div><% end %>
         <div class="stats__tile"><span>Hours built</span><strong><%= stat(totals[:hours]) %></strong></div>
         <div class="stats__tile"><span>Games shipped</span><strong><%= stat(totals[:shipped]) %></strong></div>
         <div class="stats__tile"><span>Hours shipped</span><strong><%= stat(totals[:shipped_hours]) %></strong></div>
-        <div class="stats__tile"><span>Handhelds earned</span><strong><%= stat(totals[:handhelds]) %></strong></div>
+        <div class="stats__tile"><span>Prizes claimed</span><strong><%= stat(totals[:prizes]) %></strong></div>
       </section>
 
       <section class="stats__card" aria-labelledby="stats-daily">
@@ -37,7 +46,7 @@
               <span><%= number_with_delimiter(tick % 1 == 0 ? tick.to_i : tick) %></span>
             <% end %>
           </div>
-          <% daily.each do |d| %>
+          <% daily.each_with_index do |d, index| %>
             <% date = d[:date].strftime("%b %-d") %>
             <% tip = d[:future] ? "#{date}: still to come" : "#{date}: #{d[:hours]} hours by #{pluralize(d[:builders], "builder")}" %>
             <div class="stats__column" <%= "data-future" if d[:future] %>
@@ -45,11 +54,11 @@
               <span class="stats__column-bar" style="--value: <%= d[:hours] %>">
                 <% if d.equal?(peak) %><span class="stats__column-label"><%= d[:hours] %></span><% end %>
               </span>
-              <span class="stats__column-date" aria-hidden="true"><%= d[:date].day %></span>
+              <span class="stats__column-date" aria-hidden="true"><%= stat_day_label(d[:date], index, daily.size) %></span>
             </div>
           <% end %>
         </div>
-        <p class="stats__axis-note">October · hours</p>
+        <p class="stats__axis-note">Hours</p>
         <details class="stats__table-view">
           <summary>Show as a table</summary>
           <table class="leaderboard__table">
@@ -75,10 +84,17 @@
         <p class="leaderboard__note">
           Everyone who built <%= growth[:active_minutes] %> minutes or more that day, sorted by when they last built, after
           <a href="https://blog.duolingo.com/growth-model-duolingo/" target="_blank" rel="noopener">Duolingo's growth model</a>.
-          A day counts once it's over; today's column is how far it's got.
+          <% unless legacy %>A day counts once it's over; today's column is how far it's got.<% end %>
         </p>
 
-        <% if latest %>
+        <% if legacy && growth[:peaks] %>
+          <div class="stats__tiles stats__tiles--small stats__tiles--row">
+            <div class="stats__tile"><span>Most in a day</span><strong><%= stat(growth[:peaks][:dau]) %></strong></div>
+            <div class="stats__tile"><span>Most in a week</span><strong><%= stat(growth[:peaks][:wau]) %></strong></div>
+            <div class="stats__tile"><span>Most in a month</span><strong><%= stat(growth[:peaks][:mau]) %></strong></div>
+            <div class="stats__tile"><span>Came back the next day <abbr title="Current user retention rate">CURR</abbr>, overall</span><strong><%= stat_percent(growth[:peaks][:curr]) %></strong></div>
+          </div>
+        <% elsif latest && !legacy %>
           <div class="stats__tiles stats__tiles--small stats__tiles--row">
             <div class="stats__tile"><span>Built yesterday <abbr title="Daily active builders">DAU</abbr></span><strong><%= stat(latest[:dau]) %></strong></div>
             <div class="stats__tile"><span>Built this week <abbr title="Weekly active builders">WAU</abbr></span><strong><%= stat(latest[:wau]) %></strong></div>
@@ -95,7 +111,7 @@
               <span><%= number_with_delimiter(tick % 1 == 0 ? tick.to_i : tick) %></span>
             <% end %>
           </div>
-          <% columns.each do |row| %>
+          <% columns.each_with_index do |row, index| %>
             <% date = row[:date].strftime("%b %-d") %>
             <% parts = states.filter_map { |one| "#{row[one[:key]]} #{one[:label].downcase}" if row[one[:key]].to_i.positive? } %>
             <% tip = if row[:future] && !row[:so_far] then "#{date}: still to come"
@@ -109,7 +125,7 @@
                   <span class="stats__segment" style="--value: <%= row[one[:key]] %>; --series: var(--<%= one[:color] %>)"></span>
                 <% end %>
               </span>
-              <span class="stats__column-date" aria-hidden="true"><%= row[:date].day %></span>
+              <span class="stats__column-date" aria-hidden="true"><%= stat_day_label(row[:date], index, columns.size) %></span>
             </div>
           <% end %>
         </div>
@@ -134,7 +150,7 @@
           <div class="stats__pair stats__panels">
             <div class="stats__panel">
               <h3 class="stats__subheading">Daily, weekly and monthly</h3>
-              <p class="leaderboard__note">WAU built in the last 7 days, MAU in the last 30: so far, that's nearly everyone who's built at all.</p>
+              <p class="leaderboard__note">WAU built in the last 7 days, MAU in the last 30.</p>
               <%= render "stats/lines", rows: growth[:days], series: StatsHelper::GROWTH_AUDIENCE_SERIES %>
             </div>
             <div class="stats__panel">
@@ -144,7 +160,7 @@
             </div>
           </div>
 
-          <% projection = growth[:projections][@signups] %>
+          <% projection = growth[:projections][@signups] unless legacy %>
           <% if projection %>
             <% levers = projection[:levers] %>
             <% shown = levers.first(Growth::Simulator::PROJECTED_LEVERS) %>
@@ -198,6 +214,8 @@
                 </tbody>
               </table>
             </div>
+          <% elsif !legacy && Date.current < growth[:projects_from] %>
+            <p class="leaderboard__note">Where this round's heading shows here from <%= growth[:projects_from].strftime("%b %-d") %>, once there's a week of it to go on.</p>
           <% end %>
         <% end %>
 
@@ -222,25 +240,11 @@
         </details>
       </section>
 
-      <section class="stats__card" aria-labelledby="stats-funnel">
-        <h2 class="stats__heading" id="stats-funnel">From signing in to shipping</h2>
-        <% first = @stats[:funnel].first[:count] %>
-        <table class="stats__bars">
-          <thead class="visually-hidden"><tr><th scope="col">Step</th><th scope="col">People</th><th scope="col">Of everyone who signed in</th></tr></thead>
-          <tbody>
-            <% @stats[:funnel].each do |step| %>
-              <tr>
-                <th scope="row"><%= step[:label] %></th>
-                <td class="stats__bar-cell">
-                  <span class="stats__bar" style="--share: <%= first.positive? ? step[:count].fdiv(first) : 0 %>"></span>
-                  <span class="stats__bar-value"><%= stat(step[:count]) %></span>
-                </td>
-                <td class="stats__bar-share"><%= stat_share(step[:share]) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </section>
+      <%= render "stats/funnel", id: "stats-funnel", heading: legacy ? "From signing in to shipping" : "New this round: from signing in to shipping",
+                 steps: @stats[:funnel], of: "Of everyone who signed in" %>
+      <% if @stats[:comeback] %>
+        <%= render "stats/funnel", id: "stats-comeback", heading: "Back from the first round", steps: @stats[:comeback], of: "Of everyone from the first round" %>
+      <% end %>
 
       <div class="stats__pair">
         <section class="stats__card" aria-labelledby="stats-tools">
@@ -266,13 +270,17 @@
         <section class="stats__card" aria-labelledby="stats-streaks">
           <h2 class="stats__heading" id="stats-streaks">Streaks and buddies</h2>
           <div class="stats__tiles stats__tiles--small">
-            <div class="stats__tile"><span>On a streak</span><strong><%= stat(streaks[:on_streak]) %></strong></div>
+            <% if legacy %>
+              <div class="stats__tile"><span>A week or more</span><strong><%= stat(streaks[:week_or_more]) %></strong></div>
+            <% else %>
+              <div class="stats__tile"><span>On a streak</span><strong><%= stat(streaks[:on_streak]) %></strong></div>
+            <% end %>
             <div class="stats__tile"><span>Longest streak</span><strong><%= streaks[:longest] ? pluralize(streaks[:longest], "day") : "—" %></strong></div>
-            <div class="stats__tile"><span>Buddy pairs</span><strong><%= stat(streaks[:pairs]) %></strong></div>
+            <div class="stats__tile"><span><%= legacy ? "Buddy pairs" : "New buddy pairs" %></span><strong><%= stat(streaks[:pairs]) %></strong></div>
           </div>
           <% most = streaks[:groups].map { |g| g[:people] }.max %>
           <table class="stats__bars">
-            <thead><tr><th scope="col">Streak</th><th scope="col">People</th></tr></thead>
+            <thead><tr><th scope="col"><%= legacy ? "Longest streak" : "Streak" %></th><th scope="col">People</th></tr></thead>
             <tbody>
               <% streaks[:groups].each do |group| %>
                 <tr>
@@ -288,8 +296,17 @@
         </section>
       </div>
 
-      <p class="leaderboard__note">Updated <%= time_ago_in_words(@stats[:generated_at]) %> ago. Hours come from Hackatime and catch up through the day.</p>
+      <p class="leaderboard__note">Updated <%= time_ago_in_words(@stats[:generated_at]) %> ago. Hours come from Hackatime<%= " and catch up through the day" unless legacy %>.</p>
       <div class="stats__tooltip" data-stats-tooltip-target="tip" role="tooltip" hidden></div>
     </div>
   </main>
+
+  <nav class="sheet-tabs" aria-label="Rounds">
+    <%= link_to stats_path, class: "sheet-tab", aria: { current: ("page" unless legacy) } do %>
+      This round<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+    <% end %>
+    <%= link_to legacy_stats_path, class: "sheet-tab", aria: { current: ("page" if legacy) } do %>
+      Legacy<%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
+    <% end %>
+  </nav>
 </div>

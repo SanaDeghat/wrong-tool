@@ -64,6 +64,30 @@ class GrowthTest < ActiveSupport::TestCase
     assert_nil rates[:surr]
   end
 
+  test "someone back from the first round is resurrected, not new, and each round keeps to its own days" do
+    built("back", 60, 0)
+
+    current = Growth.new(today: DAY + 1).to_h
+    assert_equal [ 1, 0 ], current[:days].find { |row| row[:date] == DAY }.values_at(:resurrected, :new)
+    assert_equal 1, current[:peaks][:dau]
+
+    legacy = Program::HACKATIME_START..(Program::DATES.begin - 1)
+    before = Growth.new(today: legacy.end + 1, dates: legacy).to_h
+    assert_equal legacy.to_a, before[:days].map { |row| row[:date] }
+    assert_equal [ 1, 0 ], [ before[:days].sum { |row| row[:new] }, before[:days].sum { |row| row[:resurrected] } ]
+    assert before[:days].none? { |row| row[:future] }
+    assert_nil before[:projections]["flat"]
+  end
+
+  test "launch day has nothing finished of its own yet, and that's fine" do
+    built("early", 20, 19)
+
+    stats = Growth.new(today: Program::DATES.begin).to_h
+    assert_nil stats[:peaks]
+    assert_nil stats[:projections]["word_of_mouth"]
+    assert_nil stats[:latest][:curr]
+  end
+
   test "states by when someone last built" do
     dates = [ DAY - 40, DAY - 10, DAY - 3, DAY ]
 

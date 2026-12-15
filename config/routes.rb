@@ -25,8 +25,10 @@ Rails.application.routes.draw do
     # Claiming your pick with your approved hours.
     resource :order, only: :create
   end
-  # wrong tool in numbers, for anyone: totals only, never anyone on their own (PublicStats).
+  # wrong tool in numbers, for anyone: totals only, never anyone on their own (PublicStats). This round's, and legacy:
+  # everything before it.
   get "stats" => "stats#show", as: :stats
+  get "stats/legacy" => "stats#legacy", as: :legacy_stats
   # Every game that shipped, for anyone: each project's latest approved ship.
   get "gallery" => "gallery#show", as: :gallery
   resource :buddy, only: :show do

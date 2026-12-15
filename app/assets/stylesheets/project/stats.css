@@ -149,6 +149,7 @@
     position: absolute;
     inset-block-end: 0;
     font: 11px var(--font-mono);
+    white-space: nowrap;
     color: var(--text-secondary);
   }
 

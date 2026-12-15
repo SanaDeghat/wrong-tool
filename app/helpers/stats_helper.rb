@@ -74,6 +74,13 @@ module StatsHelper
     end
   end
 
+  # A day's label under its slot: the day of the month, or on a chart too long for that, the date every two weeks.
+  def stat_day_label(date, index, count)
+    return date.day if count <= 31
+
+    date.strftime("%b %-d") if (index % 14).zero?
+  end
+
   def stat(value)
     number_with_delimiter(value)
   end

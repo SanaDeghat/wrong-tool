@@ -1,0 +1,20 @@
+<%# Steps as bars, each with how many got there and their share of the first (`of` says of whom). %>
+<% first = steps.first[:count] %>
+<section class="stats__card" aria-labelledby="<%= id %>">
+  <h2 class="stats__heading" id="<%= id %>"><%= heading %></h2>
+  <table class="stats__bars">
+    <thead class="visually-hidden"><tr><th scope="col">Step</th><th scope="col">People</th><th scope="col"><%= of %></th></tr></thead>
+    <tbody>
+      <% steps.each do |step| %>
+        <tr>
+          <th scope="row"><%= step[:label] %></th>
+          <td class="stats__bar-cell">
+            <span class="stats__bar" style="--share: <%= first.positive? ? step[:count].fdiv(first) : 0 %>"></span>
+            <span class="stats__bar-value"><%= stat(step[:count]) %></span>
+          </td>
+          <td class="stats__bar-share"><%= stat_share(step[:share]) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

@@ -25,12 +25,12 @@
     <% end %>
   </div>
   <div class="stats__hits">
-    <% rows.each do |row| %>
+    <% rows.each_with_index do |row, index| %>
       <% date = row[:date].strftime("%b %-d") %>
       <% values = series.filter_map { |one| "#{one[:label]} #{format.call(row[one[:key]])}" unless row[one[:key]].nil? } %>
       <% tip = values.any? ? "#{date}: #{values.join(', ')}" : "#{date}: still to come" %>
       <div class="stats__hit" tabindex="0" data-tooltip="<%= tip %>" aria-label="<%= tip %>">
-        <span class="stats__column-date"><%= row[:date].day %></span>
+        <span class="stats__column-date"><%= stat_day_label(row[:date], index, rows.size) %></span>
       </div>
     <% end %>
   </div>

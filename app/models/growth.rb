@@ -44,16 +44,18 @@ class Growth
     end
   end
 
-  # The model up to the end of the day before `today`, over the days of wrong tool.
-  def initialize(today: Date.current)
+  # The model up to the end of the day before `today`, shown over `dates`: a round's days. Everyone's states come from
+  # every day since the first round, so someone back for this one is resurrected, not new.
+  def initialize(today: Date.current, dates: Program::DATES)
     @today = today
+    @dates = dates
   end
 
   # A Day for every finished day of wrong tool so far, oldest first.
   def days
     @days ||= begin
       previous = {}
-      (Program::HACKATIME_START..[ @today - 1, Program::DATES.end ].min).map do |date|
+      (Program::HACKATIME_START..[ @today - 1, @dates.end ].min).map do |date|
         counts = Hash.new(0)
         transitions = Hash.new { |hash, from| hash[from] = Hash.new(0) }
         active_dates_by_user.each do |user_id, active_dates|
@@ -69,11 +71,15 @@ class Growth
 
   def latest = days.last
 
-  # Each rate pooled over the RATE_WINDOW days ending that day: who left a state over the window, and where to.
+  # The finished days of the round itself.
+  def round_days = @round_days ||= days.select { |day| @dates.cover?(day.date) }
+
+  # Each rate pooled over the RATE_WINDOW days ending that day (the round's only, so its first week isn't pooled with
+  # the quiet before it): who left a state over the window, and where to.
   def pooled_rates
-    days.each_index.map do |index|
-      window = days[[ index - RATE_WINDOW + 1, 0 ].max..index]
-      RATES.keys.to_h { |rate| [ rate.to_sym, pooled_rate(window, rate) ] }.merge(date: days[index].date)
+    round_days.each_index.map do |index|
+      window = round_days[[ index - RATE_WINDOW + 1, 0 ].max..index]
+      RATES.keys.to_h { |rate| [ rate.to_sym, pooled_rate(window, rate) ] }.merge(date: round_days[index].date)
     end
   end
 
@@ -83,10 +89,12 @@ class Growth
     rates = pooled_rates
     {
       active_minutes: ACTIVE_SECONDS / 60,
-      days: Program::DATES.map { |date| row(date, days.find { |day| day.date == date }) },
-      today: (row(@today, today_so_far) if Program::DATES.cover?(@today)),
-      rates: Program::DATES.map { |date| rates.find { |row| row[:date] == date } || { date: } },
-      latest: latest && { date: latest.date, dau: latest.dau, wau: latest.wau, mau: latest.mau, curr: rates.last[:curr] },
+      days: @dates.map { |date| row(date, round_days.find { |day| day.date == date }) },
+      today: (row(@today, today_so_far) if @dates.cover?(@today)),
+      rates: @dates.map { |date| rates.find { |row| row[:date] == date } || { date: } },
+      latest: latest && { date: latest.date, dau: latest.dau, wau: latest.wau, mau: latest.mau, curr: rates.last&.fetch(:curr) },
+      peaks: peaks,
+      projects_from: @dates.begin + Simulator::WINDOW,
       projections: Simulator::SIGNUPS.to_h { |signups| [ signups, projection(signups) ] }
     }
   end
@@ -115,7 +123,7 @@ class Growth
 
     # Today as it stands, counted the same way (its transitions aren't kept: they'd move as the day fills in).
     def today_so_far
-      return unless Program::DATES.cover?(@today)
+      return unless @dates.cover?(@today)
 
       counts = Hash.new(0)
       active_dates_by_user.each_value do |active_dates|
@@ -137,17 +145,28 @@ class Growth
       window.sum { |day| day.transitions.fetch(from, {}).fetch(to, 0) }.fdiv(leaving)
     end
 
-    # DAU projected from the latest day to the end of wrong tool, with nothing changed and with each rate improved.
+    # The most who built in a day, a week and a month, and how many came back the next day, over the whole round: what's
+    # left to say once it's over.
+    def peaks
+      return if round_days.empty?
+
+      { dau: round_days.map(&:dau).max, wau: round_days.map(&:wau).max, mau: round_days.map(&:mau).max,
+        curr: pooled_rate(round_days, "curr") }
+    end
+
+    # DAU projected from the latest day to the end of the round, with nothing changed and with each rate improved.
+    # Not until the round has a week of its own to take the rates from: launch day's rush, carried on to the end, is
+    # nobody's guess.
     # Not until the rates have seen someone who'd built two days running face a third: before that, the model's
     # only guess for them is that they all leave.
     def projection(signups)
-      return if latest.nil? || latest.date >= Program::DATES.end
-      return unless days.last(Simulator::WINDOW).any? { |day| day.users_leaving("current") }
+      return if round_days.size < Simulator::WINDOW || latest.date >= @dates.end
+      return unless round_days.last(Simulator::WINDOW).any? { |day| day.users_leaving("current") }
 
-      simulator = Simulator.new(days, signups:, horizon: (Program::DATES.end - latest.date).to_i)
+      simulator = Simulator.new(round_days, signups:, horizon: (@dates.end - latest.date).to_i)
       levers = simulator.levers
       shown = levers.first(Simulator::PROJECTED_LEVERS)
-      history = days.map { |day| { date: day.date, actual: day.dau } }
+      history = round_days.map { |day| { date: day.date, actual: day.dau } }
       history.last.merge!(baseline: latest.dau, **shown.to_h { |lever| [ lever.rate.to_sym, latest.dau ] })
       future = simulator.baseline.each_index.map do |index|
         { date: latest.date + index + 1, baseline: simulator.baseline[index].round,
