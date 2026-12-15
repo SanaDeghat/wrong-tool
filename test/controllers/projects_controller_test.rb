@@ -75,7 +75,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1 .project__title", "A rhythm game in Spreadsheet"
-    assert_select ".project__meta", /done by Dec 27 · Miyoo Mini Plus in gray, 64GB$/
+    assert_select ".project__meta", /done by Dec 29 · Miyoo Mini Plus in gray, 64GB$/
     assert_select ".app-bar__new-game[href=?]", new_project_path, text: "New game"
     assert_select ".app-bar__progress", count: 0
     assert_select ".project__step[data-state=current] .project__step-title", /Link Hackatime/
@@ -115,13 +115,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select ".project__say", "1 day in a row. 20 min today keeps it going.", "the 1.5 hours yesterday count"
       assert_select ".formula-bar__content", /TRUE/
       assert_select ".project__setup-summary", "Setup done"
-      assert_equal [ "1.5 of 10 hrs", "45 min", "Dec 27" ], css_select(".project__goal-value").map(&:text)
-      assert_equal [ "5 hrs · shoutout", "10 hrs · Mini Plus" ], css_select(".project__track-label").map(&:text)
+      assert_equal [ "1.5 of 12 hrs", "45 min", "Dec 29" ], css_select(".project__goal-value").map(&:text)
+      assert_equal [ "5 hrs · shoutout", "12 hrs · Mini Plus" ], css_select(".project__track-label").map(&:text)
       assert_select ".project__day-cell[data-state=party]", 0, "no play party set for the round"
       assert_select ".project__event[data-kind=party]", 0
       assert_select ".project__event[data-kind=ship] .project__event-day", "28", "the deadline, not the day your hours would be in"
       assert_select ".project__event[data-kind=ship] .project__event-title", "Deadline"
-      assert_select ".project__schedule-note", "14 sessions of 45 min gets you there by Dec 27. Ship any time up to Feb 28."
+      assert_select ".project__schedule-note", "16 sessions of 45 min gets you there by Dec 29. Ship any time up to Feb 28."
       assert_select ".project__day-cell[data-state=goal]", /Goal/
       assert_select ".project__day-cell[data-state=due] .project__day-date", "28"
       assert_select ".project__day-cell[data-state=hit] .project__day-value", "1.5h", "yesterday's 1.5 hours fill its cell"
@@ -299,10 +299,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     with_hackatime_hours(4.6) { get hours_project_path(refresh: 1) }
     assert_response :success
-    assert_equal [ 4.6, "4.6 of 10 hrs", true ], response.parsed_body.values_at("hours", "label", "tracking")
+    assert_equal [ 4.6, "4.6 of 12 hrs", true ], response.parsed_body.values_at("hours", "label", "tracking")
 
     travel_to(round_time(7, 12)) { get project_path } # the same week, so the leaderboard's week has them
-    assert_select ".project__goal-value", "4.6 of 10 hrs", "what the refresh synced, without asking Hackatime again"
+    assert_select ".project__goal-value", "4.6 of 12 hrs", "what the refresh synced, without asking Hackatime again"
     assert_select ".project__stair[data-you] .project__stair-hours", "4.6h", "the leaderboard counts the same hours"
     assert_select ".project__length input[checked]" do |inputs|
       assert_equal "25", inputs.first["value"]

@@ -31,7 +31,7 @@ class OnboardingHelperTest < ActionView::TestCase
     assert_equal({ name: "Analogue Pocket", kind: "a handheld", goal: "15 players", cheer: "The Analogue Pocket!",
                    need: "It's long. People keep playing. 15 people have played it.",
                    example: "sudo noclip, 3D horror, made in the terminal", hours: 55 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
-    assert_equal [ 2, 10, 25, 35, 55, 110, 135, 135 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
+    assert_equal [ 2, 10, 25, 30, 55, 100, 130, 160 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
     gift = prizes.first
     assert_equal [ "Gift cards", "for Steam, GOG or Epic", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
     assert_equal "Someone can play it to the end. 1 person has played it.", gift[:need]

@@ -14,8 +14,11 @@
         <h1 class="project__title">Who's asked for another seller</h1>
         <p class="leaderboard__note">
           A link to the same console somewhere nearer them, so it gets there without customs. Approve it if it's the same
-          console with the same spec, and it ships to them; it's where theirs is ordered from if it's their pick. The
-          hours stay what they are. They get a DM from Clippy either way, and can send another link after a no.
+          console with the same spec, and it ships to them; it's where theirs is ordered from if it's their pick. Put in
+          the hours it takes from that seller (at the alt seller rate) and Clippy offers them that: they take it or keep
+          the maker's store, in the shop. Leave it blank to approve it at the shop's hours. If they've bought it
+          already and take it, they get back any hours it saves. They get a DM from Clippy either way, and can send
+          another link after a no.
         </p>
         <% if flash[:alert] %><p class="leaderboard__note" role="alert"><%= flash[:alert] %></p><% end %>
       </header>
@@ -40,8 +43,13 @@
                 <% @pending.each do |ask| %>
                   <%= render "admin/seller_requests/row", ask: do %>
                     <td class="admin__actions">
-                      <%= button_to "Approve", admin_seller_request_path(ask), method: :patch, params: { decision: "approved" },
-                            class: "admin__button", form: { data: { turbo: false } } %>
+                      <%= form_with url: admin_seller_request_path(ask), method: :patch, class: "admin__approve", data: { turbo: false } do |form| %>
+                        <%= hidden_field_tag :decision, "approved", id: nil %>
+                        <%= form.number_field :hours, min: 0.5, max: 999, step: 0.5, class: "admin__hours",
+                              placeholder: "#{project_hours(ask.console.hours_for({}, ask.user.region))} hrs",
+                              aria: { label: "Hours the #{ask.console.full} takes from #{ask.host} (blank keeps the shop's)" } %>
+                        <%= form.button "Approve", class: "admin__button" %>
+                      <% end %>
                       <%= button_to "Deny", admin_seller_request_path(ask), method: :patch, params: { decision: "denied" },
                             class: "admin__button", form: { data: { turbo: false } } %>
                     </td>
@@ -73,7 +81,7 @@
                 <% @decided.each do |ask| %>
                   <%= render "admin/seller_requests/row", ask: do %>
                     <td data-decision="<%= ask.status %>">
-                      <%= ask.status.capitalize %>
+                      <%= { "offered" => "Offered, waiting on them", "declined" => "They kept the store" }.fetch(ask.status, ask.status.capitalize) %><%= " · #{project_hours(ask.hours)} hrs" if ask.hours %>
                       <small class="admin__muted">
                         <%= ask.decided_by&.first_name.presence || "someone" %> · <%= ask.decided_at.strftime("%b %-d") %>
                       </small>

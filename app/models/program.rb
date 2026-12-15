@@ -18,7 +18,7 @@ module Program
   # Last call, after it all closed: anyone who never shipped can still ship through this day (Project#ship_cutoff), and
   # ships:last_call DMs them to.
   LAST_CALL_THROUGH = Date.new(2026, 11, 5)
-  # The first hours pay more (Shop::FIRST_RATE an hour; Shop::RATE after), and the stats count who's past them.
+  # What each promised prize takes, as it comes (Console#hours_for), and the stats count who's past it.
   HOURS_PER_REWARD = 10
   # Hackatime time from this day on counts: only projects worked on since then can be linked.
   HACKATIME_START = Date.new(2026, 10, 6)

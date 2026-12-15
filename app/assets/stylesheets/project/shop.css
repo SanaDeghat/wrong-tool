@@ -425,6 +425,68 @@
     }
   }
 
+  /* Doesn't ship here: the tile reads like a sheet's error cell. A faded, greyed photo under a light hatch, #N/A
+     stamped across it, a red triangle in the top-left corner the way a sheet flags an error, and #N/A for its value. */
+  .shop__tile-error,
+  .shop__tile-na {
+    display: none;
+  }
+
+  .shop__tile[data-state="unavailable"] {
+    .shop__tile-button {
+      background:
+        repeating-linear-gradient(135deg, transparent 0 7px, var(--grey-100) 7px 8px),
+        var(--grey-50);
+      cursor: default;
+    }
+
+    .shop__tile-image {
+      filter: grayscale(1);
+      opacity: 0.35;
+    }
+
+    .shop__tile-name {
+      color: var(--grey-600);
+    }
+
+    .shop__tile-cost {
+      color: var(--red);
+    }
+
+    .shop__tile-tag {
+      color: var(--red);
+    }
+
+    .shop__tile-error {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 0;
+      display: block;
+      border-block-start: 10px solid var(--red);
+      border-inline-end: 10px solid transparent;
+    }
+
+    .shop__tile-na {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      display: block;
+      padding: 2px 8px;
+      border: 1.5px solid var(--red);
+      background: var(--white);
+      font: 700 15px var(--font-mono);
+      letter-spacing: 0.04em;
+      color: var(--red);
+      transform: translate(-50%, -50%) rotate(-6deg);
+    }
+
+    &[data-selected] .shop__tile-button {
+      background:
+        repeating-linear-gradient(135deg, transparent 0 7px, var(--grey-200) 7px 8px),
+        var(--grey-75);
+    }
+  }
+
   /* Your pick: a red corner. */
   .shop__tile-corner {
     position: absolute;
@@ -630,7 +692,54 @@
   /* Asking for another seller: the link, and send. */
   .shop__ask {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
+  }
+
+  /* Hours offered from another seller: take them or keep the maker's store. */
+  .shop__offer {
+    display: grid;
+    gap: 8px;
+    margin-block: 8px;
+    padding: 10px 12px;
+    border: 2px solid var(--selection);
+    background: var(--surface-grid);
+  }
+
+  .shop__offer-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .shop__offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .shop__offer-button {
+    min-block-size: 32px;
+    padding: 0 12px;
+    border: 2px solid var(--selection);
+    background: transparent;
+    font: 13px var(--font-cell);
+    color: var(--text-primary);
+    cursor: pointer;
+
+    &.shop__offer-button--yes {
+      background: var(--selection);
+      color: var(--white, #fff);
+    }
+  }
+
+  /* Another seller can cost more hours: said before they send the link. */
+  .shop__ask-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-secondary, var(--text-primary));
   }
 
   .shop__ask-input {
@@ -929,6 +1038,17 @@
       text-decoration: underline;
       text-underline-offset: 2px;
     }
+  }
+
+  /* Under the seller: a grant to buy it locally if we can't get it to them. */
+  .shop__customize-note {
+    margin: 0;
+    padding: 6px 10px;
+    border-inline-end: 1px solid var(--border-grid);
+    border-block-end: 1px solid var(--border-grid);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--grey-600);
   }
 
   .shop__customize-row--hours {
