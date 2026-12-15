@@ -16,9 +16,9 @@ class ConsoleTest < ActiveSupport::TestCase
   end
 
   test "the holiday shelf goes past handhelds: a gift card, the Pocket, Switch 2, PS5 and Steam Deck" do
-    assert_equal({ "giftcard" => 2, "pocket" => 53, "switch2" => 110, "ps5" => 135, "steamdeck" => 135 },
+    assert_equal({ "giftcard" => 2, "pocket" => 53, "switch2" => 100, "ps5" => 130, "steamdeck" => 158 },
                  %w[giftcard pocket switch2 ps5 steamdeck].to_h { |id| [ id, Console.find(id).hours_for ] })
-    assert_equal 23, Console.find("giftcard").hours_for("amount" => "100")
+    assert_equal 20, Console.find("giftcard").hours_for("amount" => "100")
     assert_equal "Nintendo Switch 2", User.new(prize: "switch2").prize_name
     assert_equal "Analogue Pocket in white", User.new(prize: "pocket", prize_color: "white").prize_name
   end
@@ -41,33 +41,33 @@ class ConsoleTest < ActiveSupport::TestCase
     end
 
     sp = Console.find("rg35xxsp")
-    assert_equal 57.99, sp.price_for
-    assert_equal 97.98, sp.price_for("storage" => "128", "bag" => "yes") # $30 for the second card, $9.99 for the bag
+    assert_equal 74.89, sp.price_for
+    assert_equal 114.88, sp.price_for("storage" => "128", "bag" => "yes") # $30 for the second card, $9.99 for the bag
     assert_equal({ "storage" => "128", "bag" => "no" }, sp.choices_for("storage" => "128", "case" => "yes", "bag" => "maybe"))
     assert_equal [ "case", "bag" ], sp.unknown_choices("storage" => "128", "case" => "yes", "bag" => "maybe")
     assert_equal "64G+128G, leather bag", sp.extras_label("storage" => "128", "bag" => "yes")
     assert_nil sp.extras_label
-    assert_equal 97.98, sp.price_for('{"storage":"128","bag":"yes"}'), "the JSON they're stored as, from a stale server"
-    assert_equal 57.99, sp.price_for("not json")
-    assert_equal 12.0, sp.hours_for
-    assert_equal 22, sp.hours_for("storage" => "128", "bag" => "yes")
+    assert_equal 114.88, sp.price_for('{"storage":"128","bag":"yes"}'), "the JSON they're stored as, from a stale server"
+    assert_equal 74.89, sp.price_for("not json")
+    assert_equal 15, sp.hours_for
+    assert_equal 23, sp.hours_for("storage" => "128", "bag" => "yes")
 
-    # The two we promised are 10 hours as they come, whatever they cost; an extra adds what it costs over that, at
-    # $4 an hour, and a cheaper choice takes nothing off.
+    # The two we promised are 12 hours as they come, whatever they cost; an extra adds what it costs, in hours, and a
+    # cheaper choice takes nothing off.
     assert_equal %w[rg35xx miyoo], Console.prizes.map(&:id)
-    assert_equal 10.0, Console.find("rg35xx").hours_for
+    assert_equal 12, Console.find("rg35xx").hours_for
     assert_equal 18, Console.find("rg35xx").hours_for("storage" => "128")
-    assert_equal 13, Console.find("rg35xx").hours_for("bag" => "yes")
-    assert_equal 10.0, Console.find("miyoo").hours_for
-    assert_equal 10.0, Console.find("miyoo").hours_for("storage" => "none")
+    assert_equal 14, Console.find("rg35xx").hours_for("bag" => "yes")
+    assert_equal 12, Console.find("miyoo").hours_for
+    assert_equal 12, Console.find("miyoo").hours_for("storage" => "none")
     assert_nil Console.find("miyoo").option("bag"), "Miyoo's store doesn't sell one"
     assert_not sp.prize?
 
     # The Miyoo's default is a card you can use it with, not the cheapest listing.
     miyoo = Console.find("miyoo")
     assert_equal "64", miyoo.option("storage").default
-    assert_equal 58.99, miyoo.price_for
-    assert_equal 53.99, miyoo.price_for("storage" => "none")
+    assert_equal 79.99, miyoo.price_for
+    assert_equal 74.99, miyoo.price_for("storage" => "none")
   end
 
   test "a console knows its colours, its full name and what to call a colour in a sentence" do
@@ -85,8 +85,8 @@ class ConsoleTest < ActiveSupport::TestCase
     sp = Console.find("rg35xxsp")
     table = sp.hours_table
     assert_equal 6, table.size, "three cards by two bags"
-    assert_equal 12.0, table.fetch("bag=no|storage=64")
-    assert_equal 22, table.fetch("bag=yes|storage=128")
+    assert_equal 15, table.fetch("bag=no|storage=64")
+    assert_equal 23, table.fetch("bag=yes|storage=128")
     assert_equal "bag=yes|storage=128", Console.choices_key("storage" => "128", bag: "yes")
     assert_equal "anbernic.com", sp.site
     assert_equal "lomiyoo.com", Console.find("miyoo").site

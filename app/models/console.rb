@@ -1,8 +1,10 @@
-# The consoles you can spend your hours on (Shop): what each one is, the colours it comes in, what its maker
-# charges for it, and the extras its maker sells with it (a bigger card, a bag), each priced as the maker prices
-# it, so a pick here is exactly one thing to order. The two we promised (`prize`) are Program::HOURS_PER_REWARD as
-# they come, whatever they cost; everything else, and any extra, is its price through the shop's rates. Onboarding has you pick one (Project#prize); the shop lets you
-# change it and pick its colour (Project#prize_color) and extras (Project#prize_options).
+# The consoles you can spend your hours on (Shop): what each one is, the colours it comes in, what it costs
+# delivered to each region (DELIVERED), and the extras its maker sells with it (a bigger card, a bag), each priced
+# as the maker prices it, so a pick here is exactly one thing to order. The two we promised (`prize`) are
+# PRIZE_HOURS as they come, whatever they cost; everything else, and any extra, is its price in hours
+# (Shop.hours_for). Where its store won't ship, it isn't in the shop for you (ships_to?). Onboarding has you pick one
+# (Project#prize); the shop lets you change it and pick its colour (Project#prize_color) and extras
+# (Project#prize_options).
 class Console
   Color = Data.define(:id, :name, :hex, :clear) do
     def initialize(id:, name:, hex:, clear: false) = super
@@ -32,18 +34,52 @@ class Console
 
   attr_reader :id, :maker, :name, :short, :kind, :screen, :blurb, :image, :alt, :url, :colors, :price, :vendor, :options
 
-  # `regional` is what it costs in a region's own shops, in US dollars, where that's known (the big consoles, which
-  # are bought there and not shipped in): { "uk" => 505 }. Anywhere else it's the US price times the region's
-  # multiplier (Region).
-  def initialize(id:, maker:, name:, short:, kind:, screen:, blurb:, image:, alt:, url:, colors:, price:, vendor:, options: [], prize: false,
-                 regional: {})
+  # What each one costs delivered to a region, in US dollars, as it comes: the store's price plus its cheapest
+  # shipping there, quoted at checkout on Dec 15, 2026 (Brazil stood in for the rest of the world; import tax that
+  # comes due on delivery isn't in it, except ModRetro's, which includes it). The big consoles (Switch 2, PS5, Steam
+  # Deck) are each region's official store price instead, converted at that day's rates. A region that's missing is
+  # one its store won't ship to (or doesn't sell in): it isn't in the shop there. Sold out when checked (Mini Plus,
+  # Pocket Classic, Flip 2): the store's shipping for what it sells like it.
+  DELIVERED = {
+    "rg35xx" => { "us" => 63.99, "ca" => 63.99, "uk" => 63.99, "eu" => 63.99, "au" => 63.99, "in" => 100.99, "xx" => 63.99 },
+    "miyoo" => { "us" => 74.99, "ca" => 74.99, "uk" => 69.99, "eu" => 76.99, "au" => 64.99, "in" => 64.99, "xx" => 69.99 },
+    # Only the US warehouse has any left.
+    "rg35xxsp" => { "us" => 74.89 },
+    "rg34xxsp" => { "us" => 76.99, "ca" => 76.99, "uk" => 76.99, "eu" => 76.99, "au" => 76.99, "in" => 113.99, "xx" => 76.99 },
+    "miyooflip" => { "us" => 69.99, "ca" => 69.99, "uk" => 64.99, "eu" => 71.99, "au" => 59.99, "in" => 59.99, "xx" => 64.99 },
+    "rg28xx" => { "us" => 48.99, "ca" => 48.99, "uk" => 48.99, "eu" => 48.99, "au" => 48.99, "in" => 85.99, "xx" => 48.99 },
+    "rgdsplus" => { "us" => 109.99, "ca" => 109.99, "uk" => 109.99, "eu" => 109.99, "au" => 109.99, "in" => 152.99, "xx" => 109.99 },
+    "v90s" => { "us" => 54.99, "ca" => 49.99, "uk" => 49.99, "eu" => 49.99, "au" => 49.99, "in" => 49.99, "xx" => 69.99 },
+    "rpclassic" => { "us" => 125.00, "ca" => 124.00, "uk" => 124.00, "eu" => 124.00, "au" => 124.00, "in" => 117.00 },
+    "chromatic" => { "us" => 154.98, "ca" => 200.77, "uk" => 179.94, "eu" => 194.75, "au" => 182.98 },
+    "rpduolite" => { "us" => 175.00, "ca" => 174.00, "uk" => 174.00, "eu" => 174.00, "au" => 174.00, "in" => 167.00 },
+    "rp5" => { "us" => 205.00, "ca" => 204.00, "uk" => 204.00, "eu" => 204.00, "au" => 204.00, "in" => 197.00 },
+    "rpflip2" => { "us" => 215.00, "ca" => 214.00, "uk" => 214.00, "eu" => 214.00, "au" => 214.00, "in" => 207.00 },
+    # Digital: the same everywhere.
+    "giftcard" => { "us" => 10.00, "ca" => 10.00, "uk" => 10.00, "eu" => 10.00, "au" => 10.00, "in" => 10.00, "xx" => 10.00 },
+    "pocket" => { "us" => 264.99, "ca" => 273.98, "uk" => 285.98, "eu" => 285.98, "au" => 289.98, "in" => 280.98 },
+    # US$499.99, C$679.99, £419.99, €499.99, A$769.95. No official store in India.
+    "switch2" => { "us" => 499.99, "ca" => 471.56, "uk" => 540.66, "eu" => 537.69, "au" => 499.32 },
+    # US$649.99, C$819.99, £569.99, €649.99, A$999.95, ₹69,990.
+    "ps5" => { "us" => 649.99, "ca" => 568.65, "uk" => 733.76, "eu" => 699.00, "au" => 648.48, "in" => 759.19 },
+    # US$789, C$1,129, £649, €779, A$1,199. Valve doesn't sell it in India.
+    "steamdeck" => { "us" => 789.00, "ca" => 782.94, "uk" => 835.47, "eu" => 837.73, "au" => 777.56 }
+  }.freeze
+
+  # The two we promised, as they come: 12 hours, and 20 in India, where shipping costs most (agreed with Kartikey,
+  # Dec 15, 2026, close to their delivered price at Shop::RATE). The same in every other region, so the promise is
+  # one number.
+  PRIZE_HOURS = { "in" => 20 }.freeze
+  PRIZE_HOURS_DEFAULT = 12
+
+  def initialize(id:, maker:, name:, short:, kind:, screen:, blurb:, image:, alt:, url:, colors:, price:, vendor:, options: [], prize: false)
     @id, @maker, @name, @short, @kind, @screen, @blurb, @image, @alt, @url = id, maker, name, short, kind, screen, blurb, image, alt, url
     @prize = prize
     @colors = colors.map { |color| Color.new(**color) }.freeze
     @price = price
     @vendor = Vendor.new(**vendor)
     @options = options.map { |option| Option.new(**option) }.freeze
-    @regional = regional.freeze
+    @delivered = DELIVERED.fetch(id).freeze
   end
 
   ANBERNIC = { name: "Anbernic's store", url: "https://anbernic.com" }.freeze
@@ -76,14 +112,14 @@ class Console
         url: "https://anbernic.com/products/rg35xxpro",
         colors: [ { id: "teal", name: "Transparent Teal", hex: "#2bb5a8", clear: true }, { id: "white", name: "White", hex: "#f2f2f0" },
                   { id: "black", name: "Black", hex: "#2a2a2a" } ],
-        price: 54.99, vendor: ANBERNIC, options: [ ANBERNIC_CARDS, ANBERNIC_BAG ], prize: true),
+        price: 51.99, vendor: ANBERNIC, options: [ ANBERNIC_CARDS, ANBERNIC_BAG ], prize: true),
     new(id: "miyoo", maker: "Miyoo", name: "Mini Plus", short: "Miyoo", kind: "handheld", screen: "3.5″",
         blurb: "Vertical and pocket-sized, with a 3.5-inch screen. The one that fits in jeans.",
         image: "rewards/miyoo-mini-plus.webp", alt: "Miyoo Mini Plus handheld in gray, front and back",
         url: "https://lomiyoo.com/products/miyoo-mini-plus",
         colors: [ { id: "grey", name: "Gray", hex: "#9a9a9a" }, { id: "white", name: "White", hex: "#f2f2f0" },
                   { id: "black", name: "Black", hex: "#3a3a3a", clear: true }, { id: "purple", name: "Purple", hex: "#8a5cc9", clear: true } ],
-        price: 53.99, vendor: MIYOO, options: [ MIYOO_CARD ], prize: true),
+        price: 54.99, vendor: MIYOO, options: [ MIYOO_CARD ], prize: true),
     new(id: "rg35xxsp", maker: "ANBERNIC", name: "RG35XX SP", short: "RG35XX SP", kind: "clamshell", screen: "3.5″",
         blurb: "A clamshell the shape of a GBA SP. Shut it and it sleeps, open it and you're back in.",
         image: "rewards/rg35xx-sp.webp", alt: "ANBERNIC RG35XX SP clamshell in silver, open",
@@ -91,7 +127,7 @@ class Console
         colors: [ { id: "silver", name: "Silver", hex: "#c9cbce" }, { id: "grey", name: "Gray", hex: "#8f9094" },
                   { id: "black", name: "Black Transparent", hex: "#353535", clear: true },
                   { id: "green", name: "Green Transparent", hex: "#4caf50", clear: true } ],
-        price: 57.99, vendor: ANBERNIC,
+        price: 54.99, vendor: ANBERNIC,
         options: [ ANBERNIC_CARDS, ANBERNIC_BAG.merge(choices: [ { id: "no", name: "No bag" }, { id: "yes", name: "Leather bag", price: 9.99 } ]) ]),
     new(id: "rg34xxsp", maker: "ANBERNIC", name: "RG34XX SP", short: "RG34XX SP", kind: "clamshell", screen: "3.4″",
         blurb: "The SP shape with a wider 3:2 screen, so Game Boy Advance games fill it edge to edge.",
@@ -100,7 +136,7 @@ class Console
         colors: [ { id: "yellow", name: "Yellow", hex: "#f3c320" }, { id: "grey", name: "Gray", hex: "#8f9094" },
                   { id: "black", name: "Black", hex: "#2a2a2a" }, { id: "indigo", name: "Indigo", hex: "#3f3d8f" },
                   { id: "blue", name: "Metallic Blue", hex: "#3a6fb0" } ],
-        price: 67.99, vendor: ANBERNIC, options: [ ANBERNIC_CARDS, ANBERNIC_BAG ]),
+        price: 64.99, vendor: ANBERNIC, options: [ ANBERNIC_CARDS, ANBERNIC_BAG ]),
     new(id: "miyooflip", maker: "Miyoo", name: "Mini Flip", short: "Miyoo Flip", kind: "clamshell", screen: "2.8″",
         blurb: "The Mini, folded in half. A 2.8-inch screen you'll forget is in your pocket.",
         image: "rewards/miyoo-mini-flip.webp", alt: "Miyoo Mini Flip clamshell in pink, open",
@@ -176,7 +212,7 @@ class Console
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" }, { id: "gc", name: "GC", hex: "#5b5bc4" } ],
         price: 189.00, vendor: RETROID, options: [ RETROID_CASE ]),
     # The holiday round's shelf, past the handhelds (PagesHelper#hero_prizes): a gift card for the smallest games, up
-    # to what a game that goes viral gets. Priced like everything else, so the hours come from the shop's rates.
+    # to what a game that goes viral gets. Priced like everything else: its hours are its price in hours (Shop).
     new(id: "giftcard", maker: "Steam, GOG or Epic", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
         blurb: "A digital gift card for Steam, GOG or the Epic Games Store, sent to your email. Spend it on any game.",
         image: "prizes/steam-logo.webp", alt: "The Steam logo",
@@ -192,38 +228,31 @@ class Console
         image: "prizes/analogue-pocket.webp", alt: "Analogue Pocket handheld in black",
         url: "https://www.analogue.co/pocket",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" }, { id: "white", name: "White", hex: "#f2f2f0" } ],
-        price: 219.99, vendor: ANALOGUE),
+        price: 239.99, vendor: ANALOGUE),
     new(id: "switch2", maker: "Nintendo", name: "Switch 2", short: "Switch 2", kind: "console", screen: "7.9″",
         blurb: "Nintendo's new one: a 7.9-inch screen in your hands, or on the TV in its dock.",
         image: "prizes/switch-2.webp", alt: "Nintendo Switch 2 with its Joy-Con attached",
         url: "https://www.nintendo.com/us/gaming-systems/switch-2/",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
-        price: 449.99, vendor: NINTENDO,
-        # DRAFT local shop prices, in US dollars: C$629.99, £395.99, €469.99, A$699.95. Not sold in India: an import.
-        regional: { "ca" => 459.99, "uk" => 504.99, "eu" => 509.99, "au" => 459.99, "in" => 619.99 }),
+        price: 499.99, vendor: NINTENDO),
     new(id: "ps5", maker: "Sony", name: "PS5", short: "PS5", kind: "console", screen: nil,
         blurb: "The PlayStation 5, with its disc drive and a DualSense controller.",
         image: "prizes/ps5.webp", alt: "PlayStation 5 console standing beside its controller",
         url: "https://direct.playstation.com/en-us/buy-consoles/playstation5-console",
         colors: [ { id: "white", name: "White", hex: "#f2f2f0" } ],
-        price: 549.99, vendor: PLAYSTATION,
-        # DRAFT local shop prices, in US dollars: C$649.99, £479.99, €549.99, A$829.95, ₹54,990.
-        regional: { "ca" => 479.99, "uk" => 609.99, "eu" => 599.99, "au" => 539.99, "in" => 649.99 }),
+        price: 649.99, vendor: PLAYSTATION),
     new(id: "steamdeck", maker: "Valve", name: "Steam Deck OLED", short: "Steam Deck", kind: "handheld", screen: "7.4″",
         blurb: "A whole gaming PC in your hands, with a 7.4-inch OLED screen and your Steam library on it.",
         image: "prizes/steam-deck.webp", alt: "Valve Steam Deck OLED handheld",
         url: "https://store.steampowered.com/steamdeck",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
-        price: 549.00, vendor: VALVE,
-        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 100 } ] } ],
-        # DRAFT local shop prices, in US dollars: C$689, £479, €569, A$899. Valve doesn't sell it in India or most of the
-        # rest of the world, so those are an import at the multiplier.
-        regional: { "ca" => 499.99, "uk" => 609.99, "eu" => 619.99, "au" => 589.99 })
+        price: 789.00, vendor: VALVE,
+        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 160 } ] } ])
   ].freeze
 
   def self.ids = ALL.map(&:id)
 
-  # The two we promised, at Program::HOURS_PER_REWARD.
+  # The two we promised, at PRIZE_HOURS.
   def self.prizes = ALL.select(&:prize?)
 
   # The two prizes first, then the rest by the hours they take (Shop): the shop's shelf, and onboarding's first few.
@@ -279,28 +308,23 @@ class Console
 
   def gift_card? = kind == "gift_card"
 
-  # What getting it to a region adds, as a multiplier on its maker's prices (Region). A gift card is digital, so
-  # nothing.
-  def region_multiplier(region = Region::DEFAULT)
-    gift_card? ? 1.0 : Region.multiplier(region)
-  end
+  # Its store ships it to that region (DELIVERED): if not, it isn't in the shop there, to pick or buy.
+  def ships_to?(region = Region::DEFAULT) = @delivered.key?(region.to_s)
 
-  # Its price with these choices (defaults for any not made), delivered to a region: what a shop there charges for it
-  # if we know (`regional`), or its maker's price with what shipping it there adds. Its extras come from its maker
-  # either way, so they take the region's multiplier. In the United States that's just as its maker charges it.
+  # Its price with these choices (defaults for any not made), delivered to a region (DELIVERED), with its extras at
+  # what its maker charges for them. Somewhere it doesn't ship, the United States' price, so it still shows hours.
   def price_for(picked = {}, region = Region::DEFAULT)
-    multiplier = region_multiplier(region)
     extras = choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }
-    ((@regional[region.to_s] || price * multiplier) + extras * multiplier).round(2)
+    ((@delivered[region.to_s] || @delivered.fetch(Region::DEFAULT)) + extras).round(2)
   end
 
-  # The hours it takes to afford, with these choices, in a region (Shop). A prize is Program::HOURS_PER_REWARD as it
-  # comes, wherever it's going (that's what we promised), and an extra on it adds what the extra costs over that,
-  # through the rates (a cheaper choice takes nothing off).
+  # The hours it takes to afford, with these choices, in a region: its price in hours (Shop.hours_for). A prize is
+  # PRIZE_HOURS as it comes (that's what we promised), and an extra on it adds what the extra costs, in hours (a
+  # cheaper choice takes nothing off).
   def hours_for(picked = {}, region = Region::DEFAULT)
     return Shop.hours_for(price_for(picked, region)) unless prize?
 
-    Shop.hours_for(Shop.dollars(Program::HOURS_PER_REWARD) + [ price_for(picked, region) - price_for({}, region), 0 ].max)
+    PRIZE_HOURS.fetch(region.to_s, PRIZE_HOURS_DEFAULT) + Shop.hours_for([ price_for(picked, region) - price_for({}, region), 0 ].max)
   end
 
   # Every way its options can be picked, and the hours each takes: { "bag=no|storage=64" => 12.0, ... }, keyed the

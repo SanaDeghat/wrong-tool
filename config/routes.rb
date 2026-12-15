@@ -21,7 +21,7 @@ Rails.application.routes.draw do
   # The consoles you can build for: changing which one's yours, and its colour, and asking for one from another
   # seller (to save on customs).
   resource :shop, only: %i[show update], controller: "shop" do
-    resources :seller_requests, only: :create
+    resources :seller_requests, only: %i[create update]
     # Claiming your pick with your approved hours.
     resource :order, only: :create
   end

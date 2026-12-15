@@ -11,8 +11,10 @@ class Admin::SellerRequestsController < Admin::BaseController
 
   def update
     ask = SellerRequest.find(params[:id])
-    decided = ask.decide!(params[:decision].to_s, by: current_user)
     back = params[:from] == "orders" ? admin_orders_path : admin_seller_requests_path
+    decided = ask.decide!(params[:decision].to_s, by: current_user, hours: params[:hours])
     redirect_to back, alert: ("That one's been decided already." unless decided)
+  rescue ActiveRecord::RecordInvalid => invalid
+    redirect_to back, alert: "Hours #{invalid.record.errors[:hours].first || "aren't right"}."
   end
 end

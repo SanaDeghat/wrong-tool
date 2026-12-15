@@ -51,7 +51,7 @@ class ManyProjectsTest < ActiveSupport::TestCase
     order = @user.orders.create!(prize: "rpflip2", project: @second)
     assert_equal order.hours, @user.hours_spent
     assert_equal 45 - order.hours, @user.hours_to_spend
-    assert_equal @user.hours_to_spend, @first.hours_to_spend, "the same balance from either project"
+    assert_equal @user.hours_to_spend, @first.reload.hours_to_spend, "the same balance from either project"
   end
 
   test "the console you're working towards is yours, whichever project you're on" do

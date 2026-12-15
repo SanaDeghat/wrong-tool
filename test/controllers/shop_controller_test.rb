@@ -7,7 +7,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".shop__tile", Console::ALL.size
     assert_select ".shop__tile[data-yours]", 0
     assert_select "#shop-rg35xx[data-selected]"
-    assert_select "#shop-rg28xx .shop__tile-cost", "8 hrs"
+    assert_select "#shop-rg28xx .shop__tile-cost", "10 hrs"
     assert_select ".shop__tile-tag", text: /\S/, count: 0
     assert_select ".shop__stat--logged .shop__stat-label", "CONSOLES"
     assert_select ".shop__stat--logged .shop__stat-value", Console::ALL.size.to_s
@@ -31,15 +31,17 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select ".shop__stat--region .shop__stat-label", "SHIPS TO"
     assert_select ".shop__region-select option[selected]", "United States"
-    assert_select "#shop-rp5 .shop__tile-cost", "43 hrs"
+    assert_select "#shop-rp5 .shop__tile-cost", "41 hrs"
 
     get shop_path, params: { region: "in" }
     assert_redirected_to shop_path
     follow_redirect!
     assert_select ".shop__region-select option[selected]", "India"
-    assert_select "#shop-rp5 .shop__tile-cost", "63 hrs"
-    assert_select "#shop-rg35xx .shop__tile-cost", "10 hrs", "the two we promised are 10 hours anywhere"
+    assert_select "#shop-rp5 .shop__tile-cost", "40 hrs"
+    assert_select "#shop-rg35xx .shop__tile-cost", "20 hrs", "the two we promised are 12 hours, and 20 in India"
     assert_select "#shop-giftcard .shop__tile-cost", "2 hrs", "a gift card's digital"
+    assert_select "#shop-switch2[data-state=unavailable] .shop__tile-cost", "#N/A", "Nintendo has no store in India"
+    assert_select "#shop-switch2 .shop__tile-tag", "doesn't ship there"
 
     get shop_path, params: { region: "mars" }
     assert_response :success
@@ -53,11 +55,23 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".shop__stat--region .shop__stat-value", "India"
     assert_select ".shop__region-select", 0, "it's your address, not a pick"
-    assert_select "#shop-rp5 .shop__tile-cost", "63 hrs"
-    assert_equal 63, JSON.parse(css_select("[data-controller=shop]").first["data-shop-consoles-value"]).find { |console| console["id"] == "rp5" }["hours"]["bag=no"]
+    assert_select "#shop-rp5 .shop__tile-cost", "40 hrs"
+    consoles = JSON.parse(css_select("[data-controller=shop]").first["data-shop-consoles-value"])
+    assert_equal 40, consoles.find { |console| console["id"] == "rp5" }["hours"]["bag=no"]
+    assert_equal [ true, false ], consoles.select { |console| %w[rp5 switch2].include?(console["id"]) }.map { |console| console["available"] }
 
     patch shop_path, params: { project: { prize: "rp5" } }, as: :json
-    assert_equal 63, response.parsed_body["hours_needed"]
+    assert_equal 40, response.parsed_body["hours_needed"]
+
+    # One whose store won't ship to India: an error cell on the shelf, and no picking it.
+    get shop_path
+    assert_select "#shop-steamdeck[data-state=unavailable] .shop__tile-tag", "doesn't ship to you"
+    assert_select "#shop-steamdeck .shop__tile-na", "#N/A"
+    assert_select "#shop-rp5 .shop__tile-na", 0
+    patch shop_path, params: { project: { prize: "steamdeck" } }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal "The Steam Deck OLED doesn't ship to India, so it isn't in the shop for you", response.parsed_body["error"]
+    assert_equal "rp5", projects(:orpheus).reload.prize
   end
 
   test "the shop is a shelf of every console in hours, never prices, with yours flagged and Clippy at the counter" do
@@ -82,10 +96,10 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".formula-bar__name", "D4"
     assert_equal %w[D E F], css_select(".shop__column-header[data-selected]").map(&:text)
     assert_equal %w[4 5 6 7 8 9 10], css_select(".shop__row-header[data-selected]").map(&:text)
-    assert_select "#shop-miyoo .shop__tile-cost", "10 hrs"
-    assert_select "#shop-miyoo .shop__tile-tag", "10 to go"
-    assert_select "#shop-rg35xx .shop__tile-cost", "10 hrs"
-    assert_select "#shop-rg28xx .shop__tile-cost", "8 hrs"
+    assert_select "#shop-miyoo .shop__tile-cost", "12 hrs"
+    assert_select "#shop-miyoo .shop__tile-tag", "12 to go"
+    assert_select "#shop-rg35xx .shop__tile-cost", "12 hrs"
+    assert_select "#shop-rg28xx .shop__tile-cost", "10 hrs"
     assert_select ".shop__stat--logged .shop__stat-value", "0 hrs"
     assert_select ".shop__stat--ship .shop__stat-value[data-tone=none]", "not yet"
     # The Customize panel starts on yours: the colour you picked, and the extras it comes with, in hours.
@@ -94,11 +108,11 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".shop__swatch[aria-pressed=true][data-color=purple]"
     assert_select ".shop__chip[aria-pressed=true][data-option=storage][data-choice='64']"
     assert_equal [ "included", "included" ], css_select(".shop__chip-more").map(&:text), "a card or none, as Miyoo sells it, and no bag"
-    assert_select ".shop__customize-cost", "10 hrs"
+    assert_select ".shop__customize-cost", "12 hrs"
     assert_select ".shop__say [data-shop-target=typed]", "link hackatime on your sheet and your hours will show up here."
     assert_select "a.shop__customize-value[href='https://lomiyoo.com/products/miyoo-mini-plus']", "Miyoo's store"
     assert_select ".sheet-tab[aria-current=page]", "Shop"
-    assert_select ".sheet-tabs__sum", "Mini Plus · 10 hrs to go"
+    assert_select ".sheet-tabs__sum", "Mini Plus · 12 hrs to go"
     assert_no_match(/\$\d/, css_select("main").to_s, "no prices anywhere on the sheet")
     assert_no_match(/\$\d|price/i, css_select("[data-controller=shop]").first["data-shop-consoles-value"], "the shelf's data is hours, not prices")
   end
@@ -107,13 +121,13 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     link_hackatime(users(:orpheus))
     projects(:orpheus).update!(hackatime_projects: [ "rhythm-game" ])
     sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
-    with_hackatime_hours(8) do
+    with_hackatime_hours(10) do
       get shop_path
-      assert_select ".shop__say [data-shop-target=typed]", "8 hours so far, 2 to go for the Mini Plus in gray."
-      assert_select ".shop__stat--logged .shop__stat-value", "8 hrs"
+      assert_select ".shop__say [data-shop-target=typed]", "10 hours so far, 2 to go for the Mini Plus in gray."
+      assert_select ".shop__stat--logged .shop__stat-value", "10 hrs"
       assert_select "#shop-rg28xx[data-state=unlocked] .shop__tile-tag", "ship first"
       assert_select "#shop-rg35xx[data-state=locked] .shop__tile-tag", "2 to go"
-      assert_select ".formula-bar__content", /=PICK\("miyoo", "grey"\)\s+→\s+8 of 10 hrs/
+      assert_select ".formula-bar__content", /=PICK\("miyoo", "grey"\)\s+→\s+10 of 12 hrs/
 
       patch shop_path, params: { project: { prize: "rg28xx", prize_color: "black" } }
       follow_redirect!
@@ -122,7 +136,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
       assert_select ".shop__say img.emote[src='/emotes/yay.gif'][alt=':yay:']"
       assert_equal({ "yay" => "/emotes/yay.gif" }, JSON.parse(css_select("[data-controller=shop]").first["data-shop-emotes-value"]))
       assert_select "#shop-rg28xx[data-yours][data-state=unlocked] .shop__tile-tag", "ship first"
-      assert_select ".shop__tile-stamp", 0, "nothing stamped across the tiles"
+      assert_select ".shop__tile-na", 0, "nothing stamped across the tiles: it all ships to the US"
       assert_select ".sheet-tabs__sum", "RG28XX · hours in"
     end
   end
@@ -134,7 +148,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to shop_path
     assert_equal [ "rg35xxsp", "green" ], projects(:orpheus).reload.values_at(:prize, :prize_color)
     follow_redirect!
-    assert_select ".shop__say [data-shop-target=typed]", "RG35XX SP in green transparent. 12 hours to go."
+    assert_select ".shop__say [data-shop-target=typed]", "RG35XX SP in green transparent. 15 hours to go."
     assert_select "#shop-rg35xxsp[data-yours][data-selected]"
 
     # From the counter: JSON back, with what Clippy says.
@@ -142,13 +156,13 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     state = response.parsed_body
     assert_equal({ "storage" => "128", "bag" => "yes" }, projects(:orpheus).reload.prize_options)
-    assert_equal 97.98, projects(:orpheus).prize_price
+    assert_equal 114.88, projects(:orpheus).prize_price
     assert_equal "rg35xxsp", state["prize"]
     assert_equal "green", state["prize_color"]
     assert_equal({ "storage" => "128", "bag" => "yes" }, state["prize_options"])
-    assert_equal 22, state["hours_needed"]
-    assert_equal "RG35XX SP in green transparent. 22 hours to go.", state["says"]
-    assert_equal "RG35XX SP · 22 hrs to go", state["sum"]
+    assert_equal 23, state["hours_needed"]
+    assert_equal "RG35XX SP in green transparent. 23 hours to go.", state["says"]
+    assert_equal "RG35XX SP · 23 hrs to go", state["sum"]
     assert_match(/=PICK\("rg35xxsp", "green"\)/, state["formula"])
     assert_nil state["price"], "no prices for the page"
 
@@ -180,38 +194,38 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "an approved ship's hours are spent like money: buy anything they cover, one of each, till they're gone" do
-    approve_ship(hours: 20)
+    approve_ship(hours: 25)
     sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
 
     get shop_path
-    assert_select ".shop__say [data-shop-target=typed]", "20 hours to spend. that covers the Mini Plus in gray, so it's yours to buy."
+    assert_select ".shop__say [data-shop-target=typed]", "25 hours to spend. that covers the Mini Plus in gray, so it's yours to buy."
     assert_select "#shop-miyoo[data-state=ready] .shop__tile-tag", "ready"
-    assert_select "#shop-rg35xxsp[data-state=ready] .shop__tile-tag", "ready", "12 hrs, and 20 to spend"
-    assert_select "#shop-rgdsplus[data-state=locked]"
+    assert_select "#shop-rg35xxsp[data-state=ready] .shop__tile-tag", "ready", "15 hrs, and 25 to spend"
+    assert_select "#shop-rp5[data-state=locked]"
     assert_select ".shop__stat--ship .shop__stat-label", "TO SPEND"
-    assert_select ".shop__stat--ship .shop__stat-value[data-tone=done]", "20 hrs"
+    assert_select ".shop__stat--ship .shop__stat-value[data-tone=done]", "25 hrs"
     assert_select ".sheet-tabs__sum", "Mini Plus · ready"
-    assert_select "[data-controller=shop][data-shop-to-spend-value='20.0'][data-shop-orders-value='{}']"
+    assert_select "[data-controller=shop][data-shop-to-spend-value='25.0'][data-shop-orders-value='{}']"
 
     # Something that isn't your pick, as it's set up on its tile.
     post shop_order_path, params: { order: { prize: "rg35xxsp", prize_color: "green", prize_options: { storage: "64", bag: "no" } } }, as: :json
     assert_response :success
-    assert_equal({ "prize" => "rg35xxsp", "order" => "waiting", "hours_to_spend" => 8.0, "hours_spent" => 12.0 }, response.parsed_body.except("sum", "formula"))
-    assert_match(/=BUY\("rg35xxsp", "green"\)\s+→\s+8 hrs left/, response.parsed_body["formula"])
-    assert_equal [ "green", 12 ], users(:orpheus).orders.sole.values_at(:prize_color, :hours)
+    assert_equal({ "prize" => "rg35xxsp", "order" => "waiting", "hours_to_spend" => 10.0, "hours_spent" => 15.0 }, response.parsed_body.except("sum", "formula"))
+    assert_match(/=BUY\("rg35xxsp", "green"\)\s+→\s+10 hrs left/, response.parsed_body["formula"])
+    assert_equal [ "green", 15 ], users(:orpheus).orders.sole.values_at(:prize_color, :hours)
 
     get shop_path
     assert_select "#shop-rg35xxsp[data-state=shipping] .shop__tile-tag", "in the queue"
-    assert_select "#shop-rg28xx[data-state=ready]", 1, "8 hrs, and 8 left"
-    assert_select "#shop-miyoo[data-state=locked]", 1, "10 hrs, and 8 left"
-    assert_select ".shop__stat--ship .shop__stat-value", "8 hrs"
+    assert_select "#shop-rg28xx[data-state=ready]", 1, "10 hrs, and 10 left"
+    assert_select "#shop-rpclassic[data-state=locked]", 1, "25 hrs, and 10 left"
+    assert_select ".shop__stat--ship .shop__stat-value", "10 hrs"
     assert_select "[data-controller=shop][data-shop-orders-value=?]", { rg35xxsp: "waiting" }.to_json
 
     post shop_order_path, params: { order: { prize: "rg35xxsp" } }, as: :json
     assert_response :unprocessable_entity
     assert_equal "RG35XX SP is one you've bought already", response.parsed_body["error"]
-    post shop_order_path, params: { order: { prize: "miyoo" } }, as: :json
-    assert_equal "That's 10 hours, and you've 8 approved to spend.", response.parsed_body["error"]
+    post shop_order_path, params: { order: { prize: "rp5" } }, as: :json
+    assert_equal "That's 41 hours, and you've 10 approved to spend.", response.parsed_body["error"]
 
     # Your pick changes whenever: it's what you're working towards.
     patch shop_path, params: { project: { prize: "rg28xx", prize_color: "black" } }
@@ -248,11 +262,11 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
       get shop_path
       assert_select ".shop__say [data-shop-target=typed]", "8 hours to spend. ship again so the rest count for the Mini Plus in gray."
       assert_select "#shop-miyoo[data-state=unlocked] .shop__tile-tag", "ship again"
-      assert_select "#shop-rg28xx[data-state=ready]", 1, "8 hrs, and 8 approved"
+      assert_select "#shop-giftcard[data-state=ready]", 1, "2 hrs, and 8 approved"
 
       post shop_order_path, params: { order: { prize: "miyoo" } }, as: :json
       assert_response :unprocessable_entity
-      assert_equal "That's 10 hours, and you've 8 approved to spend.", response.parsed_body["error"]
+      assert_equal "That's 12 hours, and you've 8 approved to spend.", response.parsed_body["error"]
       assert_empty users(:orpheus).orders
     end
   end

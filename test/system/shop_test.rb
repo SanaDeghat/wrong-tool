@@ -30,8 +30,8 @@ class ShopTest < ApplicationSystemTestCase
     assert_no_selector "#shop-miyoo[data-selected]"
     assert_selector "#shop-miyoo[data-yours]"
     assert_selector ".formula-bar__name", exact_text: "A4"
-    assert_selector ".formula-bar__content", text: '=HANDHELD("rg35xx") → 10 hrs'
-    assert_selector ".shop__say", text: "RG35XX Pro: 10 hours. you've logged 0.", wait: 5
+    assert_selector ".formula-bar__content", text: '=HANDHELD("rg35xx") → 12 hrs'
+    assert_selector ".shop__say", text: "RG35XX Pro: 12 hours. you've logged 0.", wait: 5
     assert_selector "[data-shop-target=customizeName]", exact_text: "RG35XX Pro"
     assert_selector ".shop__choice", text: "pick this one"
 
@@ -61,25 +61,25 @@ class ShopTest < ApplicationSystemTestCase
 
     # An extra, from the Customize panel, as Miyoo's store sells it: without a card, which takes nothing off a prize.
     find(".shop__chip", text: "No Card").click
-    assert_selector ".shop__say", text: "no Card. that makes it 10 hours. saved.", wait: 5
-    assert_selector "#shop-miyoo .shop__tile-cost", exact_text: "10 hrs"
+    assert_selector ".shop__say", text: "no Card. that makes it 12 hours. saved.", wait: 5
+    assert_selector "#shop-miyoo .shop__tile-cost", exact_text: "12 hrs"
     assert_equal({ "storage" => "none" }, projects(:orpheus).reload.prize_options) # every option, as the counter sends them
   end
 
   test "making another tile your pick, as you've set it up" do
     assert_selector ".shop__say", text: "link hackatime", wait: 5
     find("#shop-rg35xxsp .shop__tile-button").click
-    assert_selector ".shop__say", text: "RG35XX SP: 12 hours", wait: 5
+    assert_selector ".shop__say", text: "RG35XX SP: 15 hours", wait: 5
     find(".shop__swatch[data-color=green]").click
     assert_selector ".shop__say", text: "green transparent. pick it and it comes like that.", wait: 5
     assert_equal "miyoo", projects(:orpheus).reload.prize
 
     find(".shop__choice", text: "pick this one").click
-    assert_selector ".shop__say", text: "RG35XX SP in green transparent. 12 hours to go.", wait: 5
+    assert_selector ".shop__say", text: "RG35XX SP in green transparent. 15 hours to go.", wait: 5
     assert_selector "#shop-rg35xxsp[data-yours][data-selected]"
     assert_no_selector "#shop-miyoo[data-yours]"
-    assert_selector ".formula-bar__content", text: '=PICK("rg35xxsp", "green") → 0 of 12 hrs'
-    assert_selector ".sheet-tabs__sum", exact_text: "RG35XX SP · 12 hrs to go"
+    assert_selector ".formula-bar__content", text: '=PICK("rg35xxsp", "green") → 0 of 15 hrs'
+    assert_selector ".sheet-tabs__sum", exact_text: "RG35XX SP · 15 hrs to go"
     assert_no_selector ".shop__choice", text: "pick this one"
     assert_equal [ "rg35xxsp", "green" ], projects(:orpheus).reload.values_at(:prize, :prize_color)
   end
@@ -130,33 +130,33 @@ class ShopTest < ApplicationSystemTestCase
 
   test "spending approved hours like money: Clippy says what it costs first, then it's in the queue, and the rest's still to spend" do
     projects(:orpheus).ships.create!(title: "Beat Sheet", description: "A rhythm game where every cell is a drum pad, built in Sheets.",
-                                     repo_url: "https://github.com/orpheus/beat-sheet", demo_url: "https://beat.sheet", hours: 20,
+                                     repo_url: "https://github.com/orpheus/beat-sheet", demo_url: "https://beat.sheet", hours: 24,
                                      screenshot: Rack::Test::UploadedFile.new(file_fixture("screenshot.png"), "image/png"), screenshot_shows_game: true)
                       .tap { |ship| ship.update!(status: "approved") }
     visit shop_path
-    assert_selector ".shop__say", text: "20 hours to spend. that covers the Mini Plus in gray, so it's yours to buy.", wait: 5
+    assert_selector ".shop__say", text: "24 hours to spend. that covers the Mini Plus in gray, so it's yours to buy.", wait: 5
     assert_selector "#shop-miyoo[data-state=ready] .shop__tile-tag", exact_text: "ready"
 
     find(".shop__choice", text: "ship it to me").click
-    assert_selector ".shop__say", text: "this isn't checkout. it's 10 of your 20 approved hours on the Mini Plus in gray, from Miyoo's store.", wait: 5
+    assert_selector ".shop__say", text: "this isn't checkout. it's 12 of your 24 approved hours on the Mini Plus in gray, from Miyoo's store.", wait: 5
     assert_empty users(:orpheus).orders
     find(".shop__choice", text: "yes, ship it to me").click
 
-    assert_selector ".shop__say", text: "Mini Plus is bought. someone will order it soon. 10 hours left to spend.", wait: 5
+    assert_selector ".shop__say", text: "Mini Plus is bought. someone will order it soon. 12 hours left to spend.", wait: 5
     assert_selector "#shop-miyoo[data-state=shipping] .shop__tile-tag", exact_text: "in the queue"
-    assert_selector ".shop__stat--ship .shop__stat-value", exact_text: "10 hrs"
+    assert_selector ".shop__stat--ship .shop__stat-value", exact_text: "12 hrs"
     assert_selector "#shop-rg35xx[data-state=ready]"
     assert_selector "#shop-rg35xxsp[data-state=locked]", visible: :all
 
-    # And something that isn't the pick, with the 10 left.
+    # And something that isn't the pick, with the 12 left.
     find("#shop-rg28xx .shop__tile-button").click
     find(".shop__swatch[data-color=black]").click
     find(".shop__choice", text: "ship it to me").click
-    assert_selector ".shop__say", text: "it's 8 of your 10 approved hours on the RG28XX in black transparent, from Anbernic's store.", wait: 5
+    assert_selector ".shop__say", text: "it's 10 of your 12 approved hours on the RG28XX in black transparent, from Anbernic's store.", wait: 5
     find(".shop__choice", text: "yes, ship it to me").click
     assert_selector ".shop__say", text: "RG28XX is bought. someone will order it soon. 2 hours left to spend.", wait: 5
     assert_selector "#shop-rg28xx[data-state=shipping]"
-    assert_equal [ [ "miyoo", "grey", 10 ], [ "rg28xx", "black", 8 ] ],
+    assert_equal [ [ "miyoo", "grey", 12 ], [ "rg28xx", "black", 10 ] ],
                  users(:orpheus).orders.order(:created_at).pluck(:prize, :prize_color, :hours).map { |prize, color, hours| [ prize, color, hours.to_i ] }
   end
 
@@ -182,9 +182,10 @@ end
 class PublicShopTest < ApplicationSystemTestCase
   test "picking where it ships to brings the shelf back in that region's hours" do
     visit shop_path
-    assert_selector "#shop-rg28xx .shop__tile-cost", text: "8 hrs"
+    assert_selector "#shop-rg28xx .shop__tile-cost", text: "10 hrs"
     find(".shop__region-select").select("India")
-    assert_selector "#shop-rg28xx .shop__tile-cost", text: "11 hrs"
+    assert_selector "#shop-rg28xx .shop__tile-cost", text: "18 hrs"
+    assert_selector "#shop-switch2[data-state=unavailable] .shop__tile-cost", text: "#N/A"
     assert_selector ".shop__region-select option[selected]", text: "India", visible: :all
   end
 
@@ -197,7 +198,7 @@ class PublicShopTest < ApplicationSystemTestCase
     assert_selector ".shop__choice", text: "pick this one", count: 0
 
     find("#shop-miyoo .shop__tile-button").click
-    assert_selector ".shop__say", text: "Mini Plus: 10 hours of building.", wait: 5
+    assert_selector ".shop__say", text: "Mini Plus: 12 hours of building.", wait: 5
     find(".shop__swatch[data-color=purple]").click
     assert_selector ".shop__say", text: "purple. it comes like that too.", wait: 5
     assert_selector ".shop__color-name", text: "Purple"

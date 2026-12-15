@@ -20,6 +20,18 @@ class SellerRequestsController < ApplicationController
     end
   end
 
+  # Their yes or no to the hours an admin offered from that seller (SellerRequest#respond!), from the shop's offer
+  # card. Back to the shop, with Clippy saying what happened.
+  def update
+    ask = current_user.seller_requests.find(params[:id])
+    accept = params[:answer] == "accept"
+    flash[:shop_say] = if !ask.respond!(accept) then "that one's been answered already."
+    elsif accept then "done. the #{ask.console.name} is #{helpers.project_hours(ask.hours)} hours from #{ask.host} now. :yay:"
+    else "ok, the #{ask.console.name} stays with #{ask.console.vendor.name}. you can send another link any time."
+    end
+    redirect_to shop_path
+  end
+
   private
     def require_project
       @project = current_user&.project

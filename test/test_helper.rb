@@ -170,15 +170,15 @@ module LapseHelpers
 end
 
 module ShopHelpers
-  # As if every pick took this many hours (Shop.hours_for), for the schedule tests, whose arithmetic is about days,
-  # not prices.
+  # As if every pick took this many hours (Console#hours_for, the promised prizes too), for the schedule tests, whose
+  # arithmetic is about days, not prices.
   def with_hours_needed(hours)
-    Shop.singleton_class.alias_method(:hours_for_without_test, :hours_for)
-    Shop.define_singleton_method(:hours_for) { |_dollars| hours }
+    Console.alias_method(:hours_for_without_test, :hours_for)
+    Console.define_method(:hours_for) { |*| hours }
     yield
   ensure
-    Shop.singleton_class.alias_method(:hours_for, :hours_for_without_test)
-    Shop.singleton_class.remove_method(:hours_for_without_test)
+    Console.alias_method(:hours_for, :hours_for_without_test)
+    Console.remove_method(:hours_for_without_test)
   end
 end
 

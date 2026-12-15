@@ -39,6 +39,7 @@ class ProjectsController < ApplicationController
     # The console you pledge for is yours (User::Shopper), whichever project you're on.
     pledge = pledge_params
     current_user.prize = pledge[:prize] if pledge.key?(:prize)
+    current_user.pledging = true
     project = current_user.projects.build(pledge.except(:prize).merge(signed_on: Date.current))
     valid = [ current_user.valid?, project.valid? ].all?
     current_user.errors.each { |error| project.errors.add(error.attribute, error.message) }

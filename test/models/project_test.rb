@@ -26,7 +26,7 @@ class ProjectTest < ActiveSupport::TestCase
       assert_equal Program::DATES.begin, project.build_days.first
       assert_equal Program::DATES.begin + 13, project.finish_on
     end
-    assert_equal 14, project.build_days.size, "the Miyoo, one of the two we promised, is 10 hours as it comes"
+    assert_equal 16, project.build_days.size, "the Miyoo, one of the two we promised, is 12 hours as it comes"
   end
 
   test "signing after wrong tool starts counts from that day" do
@@ -146,17 +146,17 @@ class ProjectTest < ActiveSupport::TestCase
   test "your pick's extras are ones its maker offers, price it as the maker does, and set the hours it takes" do
     project = projects(:orpheus)
     assert_equal({ "storage" => "64" }, project.prize_choices)
-    assert_equal 58.99, project.prize_price
-    assert_equal 10.0, project.hours_needed
+    assert_equal 79.99, project.prize_price
+    assert_equal 12, project.hours_needed
     assert_equal "Miyoo Mini Plus in gray, 64GB", project.prize_configuration
     assert_not project.afford?
-    assert project.afford?(10)
-    assert_equal 14, project.build_days.size # 10 hours at 45 minutes
+    assert project.afford?(12)
+    assert_equal 16, project.build_days.size # 12 hours at 45 minutes
 
     project.user.prize_options = { storage: "none" }
     assert project.user.valid?
-    assert_equal 53.99, project.prize_price
-    assert_equal 10.0, project.hours_needed # a cheaper choice takes nothing off a promised prize
+    assert_equal 74.99, project.prize_price
+    assert_equal 12, project.hours_needed # a cheaper choice takes nothing off a promised prize
     assert_equal "Miyoo Mini Plus in gray", project.prize_configuration
 
     project.user.prize_options = { storage: "512", bag: "yes" } # Miyoo sells no bags
@@ -171,9 +171,9 @@ class ProjectTest < ActiveSupport::TestCase
     project.user.update!(prize_options: { storage: "128", bag: "yes" })
     project.user.update!(prize: "rg34xxsp")
     assert_equal({ "storage" => "128", "bag" => "yes" }, project.prize_options)
-    assert_equal 107.98, project.prize_price
+    assert_equal 116.98, project.prize_price
 
-    assert_equal 25, project.hours_needed # not a promised prize: 10 + 57.98 / 4, up to a whole hour
+    assert_equal 24, project.hours_needed # not a promised prize: $116.98 / 5, up to a whole hour
   end
 end
 

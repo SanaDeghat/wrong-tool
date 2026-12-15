@@ -23,7 +23,7 @@ class Order < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :prize, inclusion: { in: Console.ids }
   validates :prize, uniqueness: { scope: :user_id, message: "is one you've bought already" }
-  validate :as_its_maker_sells_it, :covered_by_approved_hours, :addressed, on: :create
+  validate :as_its_maker_sells_it, :ships_where_they_live, :covered_by_approved_hours, :addressed, on: :create
 
   scope :waiting, -> { where(status: "waiting") }
   scope :ordered, -> { where(status: "ordered") }
@@ -50,9 +50,10 @@ class Order < ApplicationRecord
     error&.attribute == :prize ? "#{console&.name || "That"} #{error.message}" : error&.message
   end
 
-  # The ask for another seller for it that nobody's decided yet, if there is one.
+  # The ask for another seller for it that isn't settled yet (waiting on an admin, or on them to say yes to the hours
+  # they were offered), if there is one.
   def pending_seller_request
-    user.seller_requests.pending.find_by(prize:)
+    user.seller_requests.unsettled.find_by(prize:)
   end
 
   # Ordered, once, with the link to follow it by. Why not, if it can't be: Clippy's line for the queue.
@@ -60,6 +61,7 @@ class Order < ApplicationRecord
     tracking_url = tracking_url.to_s.strip
     return "That one's been ordered already." unless waiting?
     if (ask = pending_seller_request)
+      return "They've been offered #{ask.host} at #{ask.hours.to_f.round(1).to_s.delete_suffix(".0")} hours and haven't answered yet." if ask.offered?
       return "They've asked for it from #{ask.host}. Approve or deny that first, so it's ordered from the right place."
     end
     return "Paste the tracking link or the order's link first." unless tracking_url.match?(SellerRequest::URL_FORMAT)
@@ -81,7 +83,7 @@ class Order < ApplicationRecord
       @unknown_options = console.unknown_choices(prize_options)
       self.prize_options = console.choices_for(prize_options)
       self.prize_color = prize_color.presence || console.default_color.id
-      self.hours = console.hours_for(prize_options, user.region)
+      self.hours = user.hours_for(console, prize_options)
       self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url
       self.address ||= user.address
     end
@@ -91,6 +93,12 @@ class Order < ApplicationRecord
 
       errors.add(:base, "That colour isn't one the #{console.name} comes in.") unless color
       errors.add(:base, "The #{console.name} doesn't come with that.") if @unknown_options.present?
+    end
+
+    def ships_where_they_live
+      return unless console && user && errors.empty? && !user.ships_here?(console)
+
+      errors.add(:base, "The #{console.name} doesn't ship to #{Region.name(user.region)}, so it can't be bought there.")
     end
 
     def covered_by_approved_hours

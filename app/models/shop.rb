@@ -1,24 +1,12 @@
-# The shop's money: hours you log turn into dollars to spend on a console. FIRST_RATE an hour for your first
-# FIRST_HOURS, RATE an hour after that. A console costs what its maker charges (Console#price, plus any extras you
-# add), so the hours it takes are its price run back through the rates. The rates and prices stay here: the shop
-# only ever shows hours.
+# The shop's money: a console costs what it takes to get it to you, in US dollars (Console#price_for: its store's
+# price and shipping where you live, plus any extras you add), and the hours it takes are that, a RATE dollars an
+# hour. The prices stay here: the shop only ever shows hours.
 module Shop
-  FIRST_HOURS = Program::HOURS_PER_REWARD
-  FIRST_RATE = 5
-  RATE = 4
+  RATE = 5
 
-  # Dollars for hours logged, to the cent.
-  def self.dollars(hours)
-    hours = hours.to_f
-    ([ hours, FIRST_HOURS ].min * FIRST_RATE + [ hours - FIRST_HOURS, 0 ].max * RATE).round(2)
-  end
-
-  # Hours that earn these dollars: always a whole number, always rounded up, so nothing's ever 7.4 hours and a
-  # part hour is a whole one of building. (Rounded to a thousandth first, so 12.000000001 is 12, not 13.)
+  # Hours for these dollars: always a whole number, always rounded up, so nothing's ever 7.4 hours and a part hour is
+  # a whole one of building. (Rounded to a thousandth first, so 12.000000001 is 12, not 13.)
   def self.hours_for(dollars)
-    dollars = dollars.to_f
-    first = FIRST_HOURS * FIRST_RATE
-    hours = dollars <= first ? dollars / FIRST_RATE : FIRST_HOURS + (dollars - first) / RATE
-    hours.round(3).ceil
+    (dollars.to_f / RATE).round(3).ceil
   end
 end

@@ -158,7 +158,7 @@ class ProjectTest < ApplicationSystemTestCase
       assert_selector ".focus__label", text: "LOCKED IN · ROUND 1"
       assert_selector ".focus__clock", text: /\A(15:00|14:5\d)\z/
       assert_selector ".focus__title", text: "A rhythm game in Spreadsheet"
-      assert_selector ".focus__tracked", text: "1.5 of 10 hrs"
+      assert_selector ".focus__tracked", text: "1.5 of 12 hrs"
       assert_selector ".focus__synced", text: "just now"
       assert_no_selector ".focus__note-text"
       assert_selector ".focus__track-name", text: "Morning Coffee"

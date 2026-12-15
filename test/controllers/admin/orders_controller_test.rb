@@ -23,6 +23,11 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr##{dom_id(@order)}", text: /Ana Lovelace.*ana@hackclub\.com.*Miyoo Mini Plus in purple, 64GB.*amazon\.de.*a seller we approved.*10 hrs/m
     assert_select "tr##{dom_id(@order)} a[href='https://www.amazon.de/dp/B0MIYOO']", "amazon.de"
     assert_select "tr##{dom_id(@order)} .admin__address", /15 Falls Rd\s+Shelburne, VT 05482\s+US/
+    assert_select "tr##{dom_id(@order)} .admin__phone", /No phone: look it up on Hack Club Auth/
+
+    @order.user.update!(phone_number: "+1 (802) 555-0142")
+    get admin_orders_path
+    assert_select "tr##{dom_id(@order)} .admin__phone a[href='tel:+18025550142']", "+1 (802) 555-0142"
 
     patch admin_order_path(@order), params: { tracking_url: "" }
     assert @order.reload.waiting?, "not without a link to follow it by"
