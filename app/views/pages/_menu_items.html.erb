@@ -6,7 +6,7 @@
       <div class="menu-bar__separator" role="separator"></div>
     <% else %>
       <% disabled = (true if item[:disabled]) %>
-      <% external = item[:href] && !item[:href].start_with?("#") %>
+      <% external = item[:href]&.start_with?("http") %>
       <% content = capture do %>
         <span class="menu-bar__check" aria-hidden="true">
           <svg class="icon" viewBox="0 -960 960 960"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>

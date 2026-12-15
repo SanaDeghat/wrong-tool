@@ -3,7 +3,6 @@ orpheus:
   tool: spreadsheet
   tool_name: Spreadsheet
   idea: a rhythm game
-  prize: miyoo
   pace_minutes: 45
   build_time: evening
   signed_on: 2026-09-30
@@ -13,7 +12,6 @@ ana:
   tool: figma
   tool_name: Figma
   idea: pong
-  prize: rg35xx
   pace_minutes: 20
   build_time: after school
   signed_on: 2026-09-30

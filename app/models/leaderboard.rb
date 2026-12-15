@@ -22,9 +22,13 @@ module Leaderboard
     end
   end
 
-  # Set-up projects in order, with their users (and screenshots, for the board).
+  # Set-up projects in order, with their users (and screenshots, for the board). Someone with a few is there once, as
+  # the one they're on (User#project): hours and streaks are theirs, not a project's.
   def self.ranked(sort: "week", projects: Project.includes(:user, screenshot_attachment: :blob))
     key = sort == "streak" ? :streak : :hours_this_week
+    projects = projects.group_by(&:user_id).values.map do |theirs|
+      theirs.find { |project| project.id == project.user.current_project_id } || theirs.max_by { |project| [ project.created_at, project.id ] }
+    end
     projects.select(&:set_up?).sort_by { |project| [ -project.public_send(key), project.id ] }
   end
 
@@ -36,7 +40,7 @@ module Leaderboard
 
   # Your place this week, or nil until you're set up.
   def self.place_of(project)
-    places.find { |place| place.project == project }
+    places.find { |place| place.project.user_id == project.user_id }
   end
 
   # Note everyone's week rank as of now (see Project#week_rank).

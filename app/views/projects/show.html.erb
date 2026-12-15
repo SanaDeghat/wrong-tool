@@ -32,17 +32,21 @@
                   <%= @project.ship_in_review ? "In review" : "Ship" %>
                 <% end %>
               <% end %>
+              <%# Back from the first round: what it got approved is still yours, whatever this round's hours say. %>
+              <% if (kept = project_first_round_hours(@project)) %>
+                <span class="project__kept">
+                  <%= inline_svg_tag "icons/onboarding/check-circle-filled.svg", class: "icon", aria_hidden: true %>Round 1: <%= kept %> approved, safe in the shop
+                </span>
+              <% end %>
             </div>
             <%= render "projects/title", project: @project %>
-            <div class="project__header-links">
-              <%= link_to "Change your tool", project_path(edit: ("tool" unless @editing_tool)),
-                    class: "onboarding-text-button project__change-tool", aria: { expanded: @editing_tool },
-                    data: { capture: ("change_tool_clicked" unless @editing_tool), capture_location: "project" } %>
-              <%# Which handheld you're building for, its colour and extras: the shop. %>
-              <%= link_to "Change your handheld", shop_path, class: "onboarding-text-button project__change-tool",
-                    data: { capture: "shop_clicked", capture_location: "project" } %>
-            </div>
-            <% if @editing_tool %><%= render "projects/tools", project: @project %><% end %>
+            <%# Changing this game's tool (from the pencil's menu): the tools, and putting them away. %>
+            <% if @editing_tool %>
+              <%= render "projects/tools", project: @project %>
+              <div class="project__header-links">
+                <%= link_to "Never mind", project_path, class: "onboarding-text-button project__change-tool" %>
+              </div>
+            <% end %>
             <% unless set_up %><p class="project__meta"><%= project_meta(@project) %></p><% end %>
           </div>
           <% if set_up %><%= render "projects/screenshot", project: @project %><% end %>
@@ -207,7 +211,20 @@
                   <path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
               <% end %>
             </div>
-            <p class="project__say" role="status"><%= project_clippy_says(@project) %></p>
+            <% if (moment = project_new_game_moment(@project)) %>
+              <%# Asking if you'd start a new game, with the button right in what he says. %>
+              <div class="project__say project__say--moment" role="status">
+                <p><%= moment.last %></p>
+                <%= link_to new_project_path(from: moment.first), class: "project__say-new-game",
+                      data: { capture: "new_game_clicked", capture_location: "clippy", turbo_prefetch: false } do %>
+                  <%= inline_svg_tag "icons/add.svg", class: "icon", aria_hidden: true %>Start a new game
+                <% end %>
+                <%= button_to "Not now", project_moment_path, method: :delete, params: { key: moment.first },
+                      class: "project__say-dismiss", form: { class: "project__say-dismiss-form" } %>
+              </div>
+            <% else %>
+              <p class="project__say" role="status"><%= project_clippy_says(@project) %></p>
+            <% end %>
           </div>
           <%# The rest, one card open at a time: the others fold into a row each, with what's in them at a glance. %>
           <% sections = project_side_sections(@project) %>
@@ -259,11 +276,12 @@
             <%= render layout: "projects/side_section", locals: sections[:events] do %>
             <section class="project__card project__events" aria-labelledby="project-events-title">
               <h2 class="project__card-title" id="project-events-title">Events</h2>
+              <% if (party = Program.play_party) %>
               <div class="project__event" data-kind="party">
-                <span class="project__event-date"><%= project_event_date(Program::PLAY_PARTY_ON) %></span>
+                <span class="project__event-date"><%= project_event_date(party) %></span>
                 <div class="project__event-text">
                   <h3 class="project__event-title">Play party</h3>
-                  <p class="project__event-note"><%= Program::PLAY_PARTY_ON.strftime("%A") %> at 7pm · on stream</p>
+                  <p class="project__event-note"><%= party.strftime("%A") %> at 7pm · on stream</p>
                   <p class="project__event-note">
                     <%= @project.party_queued? ? "We'll play your game live." : "We play everyone's game live. Have something running by then." %>
                   </p>
@@ -277,6 +295,7 @@
                   <% end %>
                 </div>
               </div>
+              <% end %>
               <div class="project__event" data-kind="ship">
                 <span class="project__event-date"><%= project_event_date(@project.deadline) %></span>
                 <div class="project__event-text">

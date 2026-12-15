@@ -16,7 +16,7 @@ class SellerRequestsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal({ "url" => "https://www.amazon.de/dp/B0MIYOO", "host" => "amazon.de", "status" => "pending", "label" => "in review" }, response.parsed_body)
-    ask = projects(:orpheus).seller_requests.sole
+    ask = users(:orpheus).seller_requests.sole
     assert_equal [ "miyoo", "pending" ], [ ask.prize, ask.status ]
     assert_equal [ "U0KARTIKEY" ], enqueued_jobs.select { |job| job[:job] == SlackMessageJob }.map { |job| job[:args].first }
 
@@ -33,8 +33,40 @@ class SellerRequestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "offered hours: the shop shows the offer, and they take it or keep the store" do
+    ask = users(:orpheus).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
+    ask.decide!("approved", by: users(:ana), hours: "7.5")
+    sign_in_as(users(:orpheus))
+
+    get shop_path
+    assert_select ".shop__offer", text: /amazon\.de.*7\.5 hrs/m
+    assert_select ".shop__offer form[action=?]", shop_seller_request_path(ask), 2
+
+    patch shop_seller_request_path(ask), params: { answer: "accept" }
+    assert_redirected_to shop_path
+    assert ask.reload.approved?
+    assert_match(/7\.5 hours from amazon\.de now/, flash[:shop_say])
+    follow_redirect!
+    assert_select ".shop__offer", 0
+
+    patch shop_seller_request_path(ask), params: { answer: "decline" }
+    assert ask.reload.approved?, "answered once"
+
+    other = users(:orpheus).seller_requests.create!(prize: "rg35xx", url: "https://shop.example/rg35xx")
+    other.decide!("approved", by: users(:ana), hours: "40")
+    patch shop_seller_request_path(other), params: { answer: "decline" }
+    assert other.reload.declined?
+    assert_nil User.find(users(:orpheus).id).seller_hours["rg35xx"]
+
+    anas = users(:ana).seller_requests.create!(prize: "miyoo", url: "https://shop.example/anas")
+    anas.decide!("approved", by: users(:orpheus), hours: "5")
+    patch shop_seller_request_path(anas), params: { answer: "accept" }
+    assert_response :not_found
+    assert anas.reload.offered?, "only theirs to answer"
+  end
+
   test "after a no, the shop's back to the store, and another link can go in" do
-    ask = projects(:orpheus).seller_requests.create!(prize: "miyoo", url: "https://shop.example/miyoo")
+    ask = users(:orpheus).seller_requests.create!(prize: "miyoo", url: "https://shop.example/miyoo")
     ask.decide!("denied", by: users(:ana))
     sign_in_as(users(:orpheus))
 

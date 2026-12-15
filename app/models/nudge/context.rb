@@ -143,7 +143,7 @@ class Nudge::Context
   # People on the same tool who built today (or on the day a cheer's for).
   def peers
     @peers ||= StreakActivity.where(activity_date: built_on || user.streak_today_date, coded_seconds: 1..).where.not(user_id: user.id)
-                             .joins(user: :project).where(projects: { tool: project.tool }).count
+                             .where(user_id: Project.where(tool: project.tool).select(:user_id)).count
   end
 
   # What copy can fill in. Anything missing or not worth saying (a 0 streak, 1 peer) is left out, and copy that

@@ -1,7 +1,7 @@
 require "test_helper"
 
 class GrowthTest < ActiveSupport::TestCase
-  DAY = Date.new(2026, 10, 15)
+  DAY = Program::DATES.begin + 9 # the round's tenth day
 
   test "sorts each builder into one state and records yesterday-to-today moves" do
     built("new", 0)
@@ -46,7 +46,7 @@ class GrowthTest < ActiveSupport::TestCase
     assert_nil stats[:projections]["word_of_mouth"], "nobody's been current a day yet, so there's nothing to project from"
     built("regular", 2, 1, 0)
     assert_equal Program::DATES.end - DAY, Growth.new(today: DAY + 1).to_h[:projections]["word_of_mouth"][:horizon_days]
-    assert_nil Growth.new(today: Program::DATES.begin).latest, "nothing's finished on the first day"
+    assert_nil Growth.new(today: Program::HACKATIME_START).latest, "nothing's finished on the first day hours count"
     assert_nil Growth.new(today: Program::DATES.end + 1).to_h[:projections]["flat"], "nothing left to project"
   end
 

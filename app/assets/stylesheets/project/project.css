@@ -62,9 +62,74 @@
     }
   }
 
-  .project__title-edit {
+  /* The name, then the pencil: its menu has what changes this game. */
+  .project__title-heading:has(> .project__edit) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .project__title-heading:has(> .project__title-button[hidden]) {
+    display: none;
+  }
+
+  .project__edit {
+    position: relative;
     flex: none;
+  }
+
+  .project__edit-button {
+    --icon-size: 20px;
+
+    inline-size: 36px;
+    block-size: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
     color: var(--grey-500);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover,
+    [open] > & {
+      background: #f1f4f9;
+      color: var(--grey-700);
+    }
+  }
+
+  .project__edit-menu {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 10;
+    min-inline-size: 220px;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0;
+    border-radius: 4px;
+    background: var(--white);
+    box-shadow: 0 1px 2px 0 rgb(60 64 67 / 30%), 0 2px 6px 2px rgb(60 64 67 / 15%);
+  }
+
+  .project__edit-item {
+    block-size: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font: 400 14px var(--font-chrome);
+    color: var(--text-primary);
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: #f1f3f4;
+      color: var(--text-primary);
+    }
   }
 
   .project__title-input {
@@ -443,6 +508,20 @@
     padding: 11px 14px;
     cursor: pointer;
 
+    /* On another of your games: there, not here. */
+    &[data-taken] {
+      color: var(--grey-500);
+      cursor: default;
+
+      &:hover {
+        background: none;
+      }
+
+      .project__picker-note {
+        color: var(--grey-500);
+      }
+    }
+
     & + & {
       border-block-start: 1px solid var(--border-grid);
     }
@@ -781,6 +860,82 @@
     color: var(--text-secondary);
   }
 
+  /* Another project (projects/new): a short form under the title. */
+  /* Starting another game, on onboarding's sheet (projects/new): the tiles are labels for the platform's radios, a
+     picked one outlined like onboarding's. */
+  .new-game__tool {
+    cursor: pointer;
+
+    &:has(:checked) {
+      outline: 2px solid var(--selection);
+      outline-offset: -1px;
+    }
+
+    &:has(:focus-visible) {
+      box-shadow: 0 0 0 3px var(--blue-100);
+    }
+
+    &:not(:has(:checked)) .onboarding-tool__picked,
+    &:has(:checked) .onboarding-tool__go {
+      display: none;
+    }
+
+    .onboarding-tool__picked {
+      display: block;
+    }
+  }
+
+  .new-game__tools {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .new-game__other-game {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .new-game__stage {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-inline-size: 560px;
+  }
+
+  .new-game__field {
+    inline-size: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .new-game__label {
+    font: 500 13px var(--font-chrome);
+    color: var(--text-secondary);
+  }
+
+  .new-game__input {
+    inline-size: 100%;
+  }
+
+  .new-game__form:not(:has(input[value="other"]:checked)) .new-game__other {
+    display: none;
+  }
+
+  .new-game__actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .new-game__carried-note {
+    font: 12px var(--font-chrome);
+    color: var(--grey-600);
+  }
+
   .project__pace {
     block-size: 32px;
     padding: 0 14px;
@@ -1111,6 +1266,66 @@
     align-items: center;
     gap: 12px;
     padding-block-start: 4px;
+  }
+
+  /* Clippy asking if you'd start a new game: the button's in what he says, and Not now under it. */
+  .project__say--moment {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .project__say-new-game {
+    --icon-size: 18px;
+
+    block-size: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 16px;
+    background: var(--sky-200);
+    font: 500 14px var(--font-chrome);
+    text-decoration: none;
+
+    &,
+    &:hover {
+      color: var(--navy-900);
+    }
+
+    &:hover {
+      background: var(--sky-250);
+    }
+  }
+
+  .project__say-dismiss-form {
+    display: flex;
+    justify-content: center;
+  }
+
+  .project__say-dismiss {
+    padding: 2px 8px;
+    font: 500 13px var(--font-chrome);
+    color: var(--blue-700);
+  }
+
+  /* Back from the first round: its approved hours are still yours. */
+  .project__kept {
+    --icon-size: 16px;
+
+    block-size: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border-radius: 13px;
+    background: var(--green-50);
+    color: var(--green);
+    font: 500 13px var(--font-chrome);
   }
 
   .project__say {

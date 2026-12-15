@@ -2,16 +2,46 @@ module OnboardingHelper
   # The four questions, one per cell down column A.
   def onboarding_steps
     [
-      { label: "Platform", question: "Pick your platform.",
+      { id: "tool", label: "Platform", question: "Pick your platform.",
         help: "Anything not made for making games counts. Game engines don't. You can switch later." },
-      { label: "Project", question: "What are you building?",
+      { id: "idea", label: "Project", question: "What are you building?",
         help: "You can switch it later. Just start something for now :)" },
-      { label: "Prize", question: "Pick your handheld.",
-        help: "Each takes about the hours it says. Pick the one you'd play; colours, extras and changing your mind come later." },
-      { label: "Commit", question: "Set your pace.",
-        help: "Pick a pace and a time, then sign your pledge." }
+      { id: "prize", label: "Prize", question: "What are you aiming for first?",
+        help: "Start with a game someone can play to the end. It gets you a prize, and you can move up any time: nothing locks. Ship by #{Program::DATES.end.strftime("%b %-d")}." },
+      { id: "commit", label: "Commit", question: "Set your pace.",
+        help: "45 minutes a day is where most people start. Pick when you build, then sign your pledge." }
     ]
   end
+
+  # Before signing, someone not signed in yet goes through Clippy's portal (onboarding/_portal): real Hack Clubbers,
+  # real prizes from #treasure-cove, then their email and the hold that signs. Photos are from Hack Club events.
+  PORTAL_PEOPLE = [
+    [ "01.jpg", "Everyone at a Hack Club hackathon" ], [ "02.jpg", "Teenagers hacking at a hackathon" ],
+    [ "03.jpg", "Friends in propeller hats" ], [ "04.jpg", "On the beach after a hackathon" ],
+    [ "05.jpg", "A whole hackathon" ], [ "09.jpg", "A team photo" ]
+  ].map { |file, alt| { image: "portal/people/#{file}", alt: } }.freeze
+
+  PORTAL_PRIZES = [
+    [ "01-macbook", "MacBook!!", "stardance" ], [ "02-console", "handheld console", "wrong" ], [ "03-hackpad", "hackpad kit", "stardance" ],
+    [ "04-goggles", "FPV goggles", "forge" ], [ "05-tamagotchi", "tamagotchi :)", "milkyway" ], [ "06-controller", "first controller", "embassy" ]
+  ].map { |file, what, from| { image: "portal/treasure/#{file}.jpg", what:, from: } }.freeze
+
+  def portal_people = PORTAL_PEOPLE
+
+  # The three facts among the photos in "This is Hack Club.", each a cell of its own.
+  PORTAL_FACTS = [
+    { big: "100k+", small: "high schoolers who make things", tone: "red" },
+    { big: "Free", small: "a nonprofit. You never pay.", tone: "blue" },
+    { big: "Every day", small: "in the group chat (Slack), and at hackathons", tone: "yellow" }
+  ].freeze
+
+  # The wall, in order: photos with the facts among them, and your game in the middle of the second row.
+  def portal_wall
+    people, facts = PORTAL_PEOPLE, PORTAL_FACTS
+    [ people[0], people[1], facts[0], people[2], people[3],
+      facts[1], people[4], :you, people[5], facts[2] ]
+  end
+  def portal_prizes = PORTAL_PRIZES
 
   # Each wrong tool, the endings the idea slot machine rolls for it, and how its hours are tracked (Lapse recordings,
   # or the Hackatime editor plugin for code; Other decides by the name you give it).
@@ -98,16 +128,24 @@ module OnboardingHelper
     noun.match?(/\A[aeiou]/i) ? "an" : "a"
   end
 
-  # How many consoles onboarding offers: few enough that each card has room for its photo. The rest wait in the shop.
-  ONBOARDING_PRIZE_COUNT = 3
-
-  # The consoles to pick from: the shelf's first few (Console.by_hours, the two prizes then the quickest), as the
-  # prize cards show them, with about how many hours of building each is (Shop). The colour and extras are picked
-  # on your handheld sheet later.
+  # The prizes to aim for: the hero's shelf (PrizeTarget), a gift card up to a Steam Deck, each with what a game needs
+  # for it, a real game that got there, and our estimate of the hours it takes (onboarding_estimate), which the pace
+  # step's finish date counts from too. The colour and extras are picked in the shop later.
   def onboarding_prizes
-    Console.by_hours.first(ONBOARDING_PRIZE_COUNT).map do |console|
-      { id: console.id, maker: console.maker, name: console.name, full: console.full, kind: console.kind_label,
-        image: console.image, alt: console.alt, hours: console.hours_for }
+    PrizeTarget::ALL.map do |target|
+      console = target.console
+      { id: console.id, name: target.label, full: console.full, tier: target.tier, goal: target.goal, need: target.need,
+        example: target.example_sentence, example_title: target.example_title, example_where: target.example_where,
+        shot: target.shot, image: target.image, alt: console.alt,
+        kind: target.gift_card? ? "for Steam, GOG or Epic" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
+        cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!",
+        delivery: target.gift_card? ? "sends it to your email" : "mails it to you", hours: onboarding_estimate(console.hours_for) }
     end
   end
+
+  # A round number of hours, since it's only an estimate: exact up to 10, then to the nearest 5 (53 → 55).
+  def onboarding_estimate(hours) = hours <= 10 ? hours.ceil : (hours / 5.0).round * 5
+
+  # The shelf in its tiers: "Tier 1 · Play to the end" up to "Tier 6 · Strangers play it".
+  def onboarding_prize_tiers = onboarding_prizes.group_by { |prize| prize[:tier] }
 end

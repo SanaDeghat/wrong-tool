@@ -54,7 +54,7 @@ class Nudge < ApplicationRecord
   # Everyone whose slot it is (with a timezone, on Slack, and not muted), one at a time so one person's trouble
   # doesn't stop the rest.
   def self.deliver_due(now = Time.current)
-    User.joins(:project).includes(:project).where.not(timezone: nil).where.not(slack_id: [ nil, "" ])
+    User.where(id: Project.select(:user_id)).includes(:projects).where.not(timezone: nil).where.not(slack_id: [ nil, "" ])
         .where(slack_muted_at: nil, slack_dm_failed_at: nil).find_each do |user|
       deliver_to(user, now)
     rescue => error
@@ -138,12 +138,12 @@ class Nudge < ApplicationRecord
     false
   end
 
-  # Time on their linked Hackatime projects in the window. Nothing linked, or Hackatime not linked any more, is none.
+  # Time on their linked Hackatime projects (every project's) in the window. Nothing linked, or Hackatime not linked
+  # any more, is none.
   def built_seconds
-    project = user.project
-    return 0 unless project&.tracking?
+    return 0 unless user.tracking?
 
-    Hackatime.seconds_between(user, project.hackatime_projects, window)
+    Hackatime.seconds_between(user, user.projects.flat_map(&:hackatime_projects), window)
   rescue Hackatime::NotLinked, Hackatime::Expired
     0
   end

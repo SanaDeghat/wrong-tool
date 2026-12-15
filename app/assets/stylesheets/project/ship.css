@@ -373,8 +373,9 @@
   /* The Ship button on your project, by the day */
   .project__day-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
   }
 
   .project__ship {

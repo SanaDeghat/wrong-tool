@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { boxOf, cellSize } from "sheet/grid"
+import { setMuted } from "sfx"
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform ?? navigator.platform)
 const MODIFIERS = { Ctrl: "⌘", Alt: "⌥", Shift: "⇧" }
@@ -287,6 +288,7 @@ export default class extends Controller {
       case "rename": return this.dispatch("rename")
       case "gridlines": return this.#toggle(entry, document.querySelector(".sheet__cells"), "sheet__cells--no-gridlines")
       case "formulaBar": return this.#toggleHidden(entry, document.querySelector(".formula-bar"))
+      case "sounds": return setMuted(entry.getAttribute("aria-checked") === "true")
       case "fullScreen": return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()
       case "shortcuts": return this.#showShortcuts()
       case "prompt": return this.#ask(entry.dataset.title, command)

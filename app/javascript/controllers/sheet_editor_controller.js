@@ -124,7 +124,7 @@ export default class extends Controller {
     if (this.editable && !this.editing && this.box) this.#open(this.#raw(this.#activeKey), { typing: false })
   }
 
-  // Keys pressed in the editor stay there, so space types a space rather than flapping.
+  // Keys pressed in the editor stay there, so they type rather than move the selection.
   // Arrows move the caret, unless the cell was opened by typing over it: then, as in
   // Sheets, they save and move on.
   type(event) {

@@ -4,7 +4,7 @@ class OrdersController < ApplicationController
   before_action :require_project
 
   def create
-    order = @project.orders.build(order_params)
+    order = current_user.orders.build(order_params.merge(project: @project))
     unless order.save
       return render json: { error: order.problem }, status: :unprocessable_entity
     end

@@ -6,7 +6,7 @@ class Admin::SellerRequestsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @admins = Rails.configuration.x.admin_slack_ids
     Rails.configuration.x.admin_slack_ids = [ "U0ORPHEUS" ]
-    @ask = projects(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
+    @ask = users(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
   end
 
   teardown { Rails.configuration.x.admin_slack_ids = @admins }

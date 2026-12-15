@@ -8,9 +8,9 @@ class LeaderboardTest < ActiveSupport::TestCase
     @orpheus.project.update!(hackatime_projects: [ "rhythm-game" ])
     @ana.project.update!(hackatime_projects: [ "heidis-game" ])
     # Day two of week one: Orpheus built 1.5 hours, Ana 2.
-    at = Time.utc(2026, 10, 7, 15)
+    at = round_time(7, 15)
     Hackatime.stubbed_spans = { "1001" => [ hackatime_span(at, 90) ], "1002" => [ hackatime_span(at, 120) ] }
-    travel_to(Time.utc(2026, 10, 8, 12))
+    travel_to(round_time(8, 12))
     [ @orpheus, @ana ].each { |user| StreakActivity.sync_for_user!(user) }
   end
 
@@ -36,12 +36,12 @@ class LeaderboardTest < ActiveSupport::TestCase
   end
 
   test "a snapshot notes where everyone was, and the board shows how far they've moved since" do
-    Leaderboard.snapshot!(Date.new(2026, 10, 7))
-    assert_equal [ 1, Date.new(2026, 10, 7) ], [ @ana.project.reload.week_rank, @ana.project.week_rank_on ]
+    Leaderboard.snapshot!(round_date(7))
+    assert_equal [ 1, round_date(7) ], [ @ana.project.reload.week_rank, @ana.project.week_rank_on ]
     assert_equal 2, @orpheus.project.reload.week_rank
 
     # Orpheus builds another hour and passes Ana.
-    Hackatime.stubbed_spans["1001"] << hackatime_span(Time.utc(2026, 10, 8, 9), 60)
+    Hackatime.stubbed_spans["1001"] << hackatime_span(round_time(8, 9), 60)
     StreakActivity.sync_for_user!(@orpheus.reload)
 
     orpheus, ana = Leaderboard.places
@@ -50,8 +50,8 @@ class LeaderboardTest < ActiveSupport::TestCase
   end
 
   test "a snapshot from another week says nothing: week hours start over" do
-    Leaderboard.snapshot!(Date.new(2026, 10, 7))
-    travel_to(Time.utc(2026, 10, 13, 12))
+    Leaderboard.snapshot!(round_date(7))
+    travel_to(round_time(13, 12))
     assert_nil Leaderboard.place_of(@orpheus.project).change
   end
 end

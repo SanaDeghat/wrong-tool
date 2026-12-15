@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,7 +163,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   end
 
   create_table "orders", force: :cascade do |t|
-    t.bigint "project_id", null: false
+    t.bigint "project_id"
     t.string "prize", null: false
     t.string "prize_color", null: false
     t.json "prize_options", default: {}, null: false
@@ -176,8 +176,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.datetime "updated_at", null: false
     t.text "address"
     t.string "tracking_url"
+    t.bigint "user_id", null: false
     t.index ["ordered_by_id"], name: "index_orders_on_ordered_by_id"
-    t.index ["project_id", "prize"], name: "index_orders_on_project_id_and_prize", unique: true
+    t.index ["user_id", "prize"], name: "index_orders_on_user_id_and_prize", unique: true
+    t.index ["user_id"], name: "index_orders_on_user_id"
   end
 
   create_table "pairs", force: :cascade do |t|
@@ -195,7 +197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.string "tool", null: false
     t.string "tool_name", null: false
     t.string "idea", null: false
-    t.string "prize", null: false
+    t.string "prize"
     t.integer "pace_minutes", null: false
     t.string "build_time", null: false
     t.date "signed_on", null: false
@@ -217,7 +219,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.json "prize_options", default: {}, null: false
     t.datetime "last_call_dmed_at"
     t.index ["buddy_code"], name: "index_projects_on_buddy_code", unique: true
-    t.index ["user_id"], name: "index_projects_on_user_id", unique: true
+    t.index ["user_id"], name: "index_projects_on_user_id"
   end
 
   create_table "review_claims", force: :cascade do |t|
@@ -263,7 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   end
 
   create_table "seller_requests", force: :cascade do |t|
-    t.bigint "project_id", null: false
+    t.bigint "project_id"
     t.string "prize", null: false
     t.string "url", null: false
     t.string "status", default: "pending", null: false
@@ -271,9 +273,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.datetime "decided_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.decimal "hours", precision: 6, scale: 2
     t.index ["decided_by_id"], name: "index_seller_requests_on_decided_by_id"
     t.index ["project_id", "prize"], name: "index_seller_requests_on_project_id_and_prize"
     t.index ["project_id"], name: "index_seller_requests_on_project_id"
+    t.index ["user_id", "prize"], name: "index_seller_requests_on_user_id_and_prize"
+    t.index ["user_id"], name: "index_seller_requests_on_user_id"
   end
 
   create_table "ship_evidences", force: :cascade do |t|
@@ -506,6 +512,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.integer "coded_seconds", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "project_seconds", default: {}, null: false
     t.index ["user_id", "activity_date"], name: "index_streak_activities_on_user_id_and_activity_date", unique: true
     t.index ["user_id"], name: "index_streak_activities_on_user_id"
   end
@@ -537,6 +544,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.string "review_roles", default: [], null: false, array: true
     t.string "hackatime_trust_level"
     t.datetime "hackatime_trust_checked_at"
+    t.bigint "current_project_id"
+    t.string "prize"
+    t.string "prize_color"
+    t.json "prize_options", default: {}, null: false
+    t.json "new_game_prompts_seen", default: [], null: false
     t.index ["hackatime_uid"], name: "index_users_on_hackatime_uid", unique: true
     t.index ["hca_id"], name: "index_users_on_hca_id", unique: true
   end
@@ -549,6 +561,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   add_foreign_key "extensions", "users", column: "decided_by_id"
   add_foreign_key "nudges", "users"
   add_foreign_key "orders", "projects"
+  add_foreign_key "orders", "users"
   add_foreign_key "orders", "users", column: "ordered_by_id"
   add_foreign_key "pairs", "projects", column: "first_project_id"
   add_foreign_key "pairs", "projects", column: "second_project_id"
@@ -560,6 +573,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   add_foreign_key "rewards", "pairs"
   add_foreign_key "rewards", "users"
   add_foreign_key "seller_requests", "projects"
+  add_foreign_key "seller_requests", "users"
   add_foreign_key "seller_requests", "users", column: "decided_by_id"
   add_foreign_key "ship_evidences", "ships"
   add_foreign_key "ship_flags", "ships"

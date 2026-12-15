@@ -41,12 +41,12 @@ class PublicStats
 
     # Whose hours cover the console they picked.
     def picks_afforded
-      Project.all.count { |project| project.afford?((seconds_by_user.fetch(project.user_id, 0) / 3600.0).round(1)) }
+      User.where.not(prize: nil).includes(:orders).count { |user| user.afford?((seconds_by_user.fetch(user.id, 0) / 3600.0).round(1)) }
     end
 
     # Signed in to shipped, each step with how many got there.
     def funnel
-      linked = User.joins(:project).where.not(hackatime_uid: nil).where.not(hackatime_access_token: nil)
+      linked = User.joins(:projects).distinct.where.not(hackatime_uid: nil).where.not(hackatime_access_token: nil)
       steps = {
         "Signed in" => User.count,
         "Pledged" => Project.count,
@@ -75,7 +75,11 @@ class PublicStats
     # How many people are building in each wrong tool, and how long they've built.
     def tools
       counts = Project.group(:tool).count
-      seconds = StreakActivity.where(activity_date: Program::HACKATIME_START..).joins(user: :project).group("projects.tool").sum(:coded_seconds)
+      # Each project's own time (StreakActivity#project_seconds), so someone on two tools counts towards each.
+      seconds = StreakActivity.where(activity_date: Program::HACKATIME_START..)
+                              .joins("CROSS JOIN LATERAL json_each_text(streak_activities.project_seconds) AS spent(project_id, seconds)")
+                              .joins("JOIN projects ON projects.id = spent.project_id::bigint")
+                              .group("projects.tool").sum("spent.seconds::integer")
       TOOL_LABELS.map do |tool, label|
         { label:, builders: counts.fetch(tool, 0), hours: (seconds.fetch(tool, 0) / 3600.0).round(1) }
       end

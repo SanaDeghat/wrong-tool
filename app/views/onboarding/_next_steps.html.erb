@@ -1,0 +1,24 @@
+<%# What signing in with Hack Club takes, as three cells, in the handoff, where they light up one after another. The controller fills in your email (data-onboarding-target="nextEmail"). %>
+<ol class="onboarding-next <%= local_assigns[:class_name] %>" aria-label="What happens next">
+  <li class="onboarding-next__step">
+    <span class="onboarding-next__number">1</span>
+    <span class="onboarding-next__text">
+      <b>Hack Club emails you a code.</b>
+      <span>Six digits, sent to <span class="onboarding-next__email" data-onboarding-target="nextEmail" data-ph-mask>your email</span>.</span>
+    </span>
+  </li>
+  <li class="onboarding-next__step">
+    <span class="onboarding-next__number">2</span>
+    <span class="onboarding-next__text">
+      <b>Type it in on their page.</b>
+      <span>New to Hack Club? They'll ask your name and birthday too.</span>
+    </span>
+  </li>
+  <li class="onboarding-next__step">
+    <span class="onboarding-next__number">3</span>
+    <span class="onboarding-next__text">
+      <b>You're back here, pledge signed.</b>
+      <span>Keep this tab open. Your answers wait for you.</span>
+    </span>
+  </li>
+</ol>

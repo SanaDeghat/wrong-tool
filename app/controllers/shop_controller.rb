@@ -7,13 +7,18 @@ class ShopController < ApplicationController
   # Your hours, as of the last sync (a sync's queued if it's time); or, without a project, the public shop.
   def show
     @project = current_user&.project
+    # Someone just looking says where it'd ship to (SHIPS TO): kept in a cookie, and the shelf comes back in its hours.
+    if @project.nil? && Region.valid?(params[:region])
+      cookies[:region] = { value: params[:region], expires: 1.year }
+      return redirect_to shop_path
+    end
     current_user.sync_streak_if_stale! if @project
   end
 
-  # Picking a console, or a colour or extra on the one you have. From the counter that's JSON, and the
-  # page carries on; without it, the page comes back and Clippy says what it takes.
+  # Picking a console, or a colour or extra on the one you have (yours, whichever project you're on). From the counter
+  # that's JSON, and the page carries on; without it, the page comes back and Clippy says what it takes.
   def update
-    if @project.update(shop_params)
+    if current_user.update(shop_params)
       PostHog.capture(
         distinct_id: current_user.posthog_distinct_id,
         event: "prize_changed",
@@ -26,9 +31,9 @@ class ShopController < ApplicationController
         format.json { render json: helpers.shop_state_data(@project) }
       end
     else
-      error = @project.errors.full_messages.first
+      error = current_user.errors.full_messages.first
       # The shop as it was, with why it didn't change.
-      @project.restore_attributes(%w[prize prize_color prize_options])
+      current_user.restore_attributes(%w[prize prize_color prize_options])
       respond_to do |format|
         format.html { flash.now[:shop_error] = error; render :show, status: :unprocessable_entity }
         format.json { render json: { error: }, status: :unprocessable_entity }

@@ -6,7 +6,7 @@ class SellerRequestNotifierTest < ActiveSupport::TestCase
   setup do
     @admins = Rails.configuration.x.admin_slack_ids
     Rails.configuration.x.admin_slack_ids = [ "U0ORPHEUS", "U0KARTIKEY" ]
-    @ask = projects(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
+    @ask = users(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO")
   end
 
   teardown { Rails.configuration.x.admin_slack_ids = @admins }
@@ -29,10 +29,18 @@ class SellerRequestNotifierTest < ActiveSupport::TestCase
     assert_not_nil users(:ana).reload.slack_dmed_at
 
     clear_enqueued_jobs
-    denied = projects(:orpheus).seller_requests.create!(prize: "rg35xx", url: "https://shop.example/rg35xx")
+    denied = users(:orpheus).seller_requests.create!(prize: "rg35xx", url: "https://shop.example/rg35xx")
     denied.decide!("denied", by: users(:ana))
     dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ORPHEUS" }
     assert_match(/\AWe can't use shop\.example for the ANBERNIC RG35XX Pro, so it'll come from Anbernic's store\. You can send another link\./, dm[:args].second)
+  end
+
+  test "approved with hours, Clippy DMs the offer, with a button to the shop to take it or not" do
+    shop = Console.find("miyoo").hours_for({}, users(:ana).region)
+    @ask.decide!("approved", by: users(:orpheus), hours: "7.5")
+    dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ANA" }
+    assert_match(/amazon\.de has its own rate, so from there it's 7\.5 hours \(#{shop} from Miyoo's store\)/, dm[:args].second)
+    assert_equal [ "Take it or keep Miyoo's store", "https://wrong.hackclub.com/shop" ], dm[:args].third["link"]
   end
 
   test "nothing to someone who stopped Clippy's messages" do

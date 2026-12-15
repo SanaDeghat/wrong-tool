@@ -1,0 +1,129 @@
+<% content_for :title, "New game · Wrong Tool" %>
+<%# Starting another game, from + New game: onboarding's own sheet, down column A. A1 is the platform (its tiles),
+    A2 the game, and A3 what carries over from the game you're on (your pace and when you build) and what's yours
+    across them (your handheld). Its hours are its own, and every game's approved hours go into the one balance you
+    spend in the shop. Picking a tile folds A1 and opens A2, as in onboarding (new_game_controller.js). %>
+<% project = @new_project %>
+<% tools = onboarding_tools %>
+<% picked = tools.find { |tool| tool[:id] == project.tool } %>
+<div class="spreadsheet onboarding new-game" data-controller="new-game">
+  <%= render "pages/app_bar", onboarding: true, file_name: "untitled_wrong_game", progress: "Step #{picked ? 2 : 1} of 2",
+        user: current_user, new_game: false %>
+  <%= render "pages/toolbar" %>
+  <%= render "onboarding/formula_bar", name_box: picked ? "A2" : "A1", formula: "=NEW(game, platform)" %>
+
+  <%= form_with model: project, url: projects_path, method: :post, class: "onboarding__sheet new-game__form" do |form| %>
+    <div class="onboarding__column-headers" aria-hidden="true">
+      <span class="onboarding__corner"></span>
+      <% ("A".."Z").each do |letter| %>
+        <%= tag.span letter, class: [ "onboarding__column-header", ("onboarding__column-header--selected" if letter == "A") ] %>
+      <% end %>
+    </div>
+
+    <div class="onboarding__rows">
+      <%# A1: the platform. %>
+      <section class="onboarding-row" aria-labelledby="new-game-platform" data-new-game-target="platformRow"
+               data-state="<%= picked ? "done" : "active" %>">
+        <span class="onboarding-row__header">1</span>
+        <button type="button" class="onboarding-row__summary" <%= "disabled" unless picked %>
+                data-new-game-target="summary" data-action="new-game#reopen">
+          <span class="onboarding-row__label">
+            <span class="onboarding-row__cell">A1</span>
+            <span class="onboarding-row__name">Platform</span>
+          </span>
+          <span class="onboarding-row__answer">
+            <span class="onboarding-row__value" data-new-game-target="value"><%= picked&.fetch(:name) %></span>
+            <span class="onboarding-row__change"><%= inline_svg_tag "icons/onboarding/edit.svg", class: "icon", aria_hidden: true %>Change</span>
+          </span>
+        </button>
+        <div class="onboarding-row__question">
+          <h2 class="onboarding-row__title" id="new-game-platform" tabindex="-1">Pick your platform.</h2>
+          <p class="onboarding-row__help">
+            For your next game. It keeps its own hours, and what it gets approved adds to the same shop balance as
+            <strong class="new-game__other-game"><%= @project.title %></strong>.
+          </p>
+        </div>
+        <div class="onboarding-row__stage">
+          <fieldset class="onboarding-tools new-game__tools">
+            <legend class="visually-hidden">Your wrong tool</legend>
+            <% tools.each do |tool| %>
+              <label class="onboarding-tool new-game__tool" data-tool="<%= tool[:id] %>">
+                <%= form.radio_button :tool, tool[:id], checked: project.tool == tool[:id], required: true, class: "visually-hidden",
+                      data: { name: tool[:name], action: "new-game#pick" } %>
+                <span class="onboarding-tool__button">
+                  <%= render "onboarding/tool_preview", tool: tool[:id] %>
+                  <span class="onboarding-tool__strip">
+                    <span class="onboarding-tool__label">
+                      <span class="onboarding-tool__name"><%= tool[:name] %></span>
+                      <span class="onboarding-tool__tracker"><%= tool[:tracker_label] %></span>
+                    </span>
+                    <%= inline_svg_tag "icons/onboarding/chevron-right.svg", class: "icon onboarding-tool__go", aria_hidden: true %>
+                    <%= inline_svg_tag "icons/onboarding/check-circle.svg", class: "icon onboarding-tool__picked", aria_hidden: true %>
+                  </span>
+                </span>
+              </label>
+            <% end %>
+          </fieldset>
+        </div>
+      </section>
+
+      <%# A2: the game (and under Other, which tool). %>
+      <section class="onboarding-row" aria-labelledby="new-game-game" data-new-game-target="gameRow"
+               data-state="<%= picked ? "active" : "locked" %>">
+        <span class="onboarding-row__header">2</span>
+        <span class="onboarding-row__summary">
+          <span class="onboarding-row__label">
+            <span class="onboarding-row__cell">A2</span>
+            <span class="onboarding-row__name">Game</span>
+          </span>
+        </span>
+        <div class="onboarding-row__question">
+          <h2 class="onboarding-row__title" id="new-game-game" tabindex="-1">What's the game?</h2>
+          <p class="onboarding-row__help">A line is plenty. You can change it later.</p>
+        </div>
+        <div class="onboarding-row__stage new-game__stage">
+          <div class="new-game__field new-game__other">
+            <%= form.label :tool_name, "Which tool?", class: "new-game__label" %>
+            <%= form.text_field :tool_name, value: (project.tool_name if project.tool == "other"), placeholder: "e.g. Google Slides",
+                  maxlength: 28, autocomplete: "off", spellcheck: false, class: "onboarding-idea__input new-game__input",
+                  aria: { invalid: project.errors[:tool_name].any? } %>
+          </div>
+          <div class="new-game__field">
+            <%= form.label :idea, "The game", class: "new-game__label" %>
+            <%= form.text_field :idea, placeholder: "e.g. a racing game", maxlength: 60, autocomplete: "off", required: true,
+                  class: "onboarding-idea__input new-game__input", aria: { invalid: project.errors[:idea].any? },
+                  data: { new_game_target: "idea" } %>
+          </div>
+
+          <% if project.errors.any? %>
+            <p class="project__title-error" role="alert"><%= project.errors.full_messages.first %></p>
+          <% end %>
+
+          <div class="new-game__actions">
+            <%= form.button class: "onboarding-button onboarding-button--primary" do %>
+              Start it<%= inline_svg_tag "icons/onboarding/arrow-forward.svg", class: "icon", aria_hidden: true %>
+            <% end %>
+            <%= link_to "Never mind", project_path, class: "onboarding-text-button onboarding-text-button--quiet" %>
+          </div>
+        </div>
+      </section>
+
+      <%# A3: the same as before. %>
+      <section class="onboarding-row" aria-label="Same as before" data-state="done">
+        <span class="onboarding-row__header">3</span>
+        <span class="onboarding-row__summary new-game__carried">
+          <span class="onboarding-row__label">
+            <span class="onboarding-row__cell">A3</span>
+            <span class="onboarding-row__name">Same as before</span>
+          </span>
+          <span class="onboarding-row__answer">
+            <span class="onboarding-row__value"><%= "#{project_pace_label(project.pace_minutes)} a day, #{ProjectsHelper::BUILD_TIME_LABELS.fetch(project.build_time)} · #{current_user.console ? current_user.prize_name : "no handheld picked yet"}" %></span>
+            <span class="new-game__carried-note">Change them on its page</span>
+          </span>
+        </span>
+      </section>
+    </div>
+  <% end %>
+
+  <%= render "onboarding/tabs", current: :new_project, project_open: true %>
+</div>

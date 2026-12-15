@@ -1,0 +1,10 @@
+<%# Clippy's box: he asks each question and reacts to your answers here (onboarding#… through mascot/story.js).
+    His line types out; a click finishes it. Choices, when he has some, are buttons under it. %>
+<div class="clippy-box" data-onboarding-target="storyBox" hidden>
+  <div class="clippy-box__mascot"><%= clippy_sprite_tag(data: { onboarding_target: "storySprite" }) %></div>
+  <section class="clippy-box__card" aria-live="polite" aria-label="Clippy">
+    <span class="clippy-box__tag">Clippy</span>
+    <p class="clippy-box__line" data-onboarding-target="storyLine"></p>
+    <div class="clippy-box__choices" data-onboarding-target="storyChoices" hidden></div>
+  </section>
+</div>

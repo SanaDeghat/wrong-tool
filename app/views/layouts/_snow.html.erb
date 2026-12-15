@@ -1,0 +1,10 @@
+<%# Light snowfall over the page for the holidays: dots and a few flakes, each at its own place, size and speed (the
+    same on every page, so it doesn't jump when you move between them). It never takes a click. %>
+<% random = Random.new(1225) %>
+<div class="holiday-snow" aria-hidden="true">
+  <% 36.times do |i| %>
+    <% size = random.rand(5..13) %>
+    <% flake = (i % 5).zero? %>
+    <%= tag.i class: ("flake" if flake), style: "left: #{random.rand(0.0..100.0).round(2)}%; inline-size: #{flake ? size + 4 : size / 2 + 3}px; block-size: #{flake ? size + 4 : size / 2 + 3}px; opacity: #{random.rand(0.55..0.9).round(2)}; animation-duration: #{random.rand(9.0..20.0).round(1)}s; animation-delay: -#{random.rand(0.0..20.0).round(1)}s" %>
+  <% end %>
+</div>

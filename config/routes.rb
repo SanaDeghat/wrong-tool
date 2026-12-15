@@ -11,11 +11,17 @@ Rails.application.routes.draw do
     get :hours
     resource :streak, only: :update
   end
+  # Another project (the + on the sheet tabs), and opening one of yours: it becomes the one /project shows.
+  get "projects/new" => "projects#new", as: :new_project
+  post "projects" => "projects#add", as: :projects
+  get "projects/:id" => "projects#open", as: :open_project
+  # "Not now" to one of Clippy's asks to start a new game.
+  delete "project/moment" => "projects#dismiss_moment", as: :project_moment
   resource :leaderboard, only: :show
   # The consoles you can build for: changing which one's yours, and its colour, and asking for one from another
   # seller (to save on customs).
   resource :shop, only: %i[show update], controller: "shop" do
-    resources :seller_requests, only: :create
+    resources :seller_requests, only: %i[create update]
     # Claiming your pick with your approved hours.
     resource :order, only: :create
   end

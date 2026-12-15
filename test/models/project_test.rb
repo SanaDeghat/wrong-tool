@@ -23,17 +23,17 @@ class ProjectTest < ActiveSupport::TestCase
 
     with_hours_needed(10.0) do # a pick that takes 10 hours
       assert_equal 14, project.build_days.size
-      assert_equal Date.new(2026, 10, 6), project.build_days.first
-      assert_equal Date.new(2026, 10, 19), project.finish_on
+      assert_equal Program::DATES.begin, project.build_days.first
+      assert_equal Program::DATES.begin + 13, project.finish_on
     end
-    assert_equal 14, project.build_days.size, "the Miyoo, one of the two we promised, is 10 hours as it comes"
+    assert_equal 16, project.build_days.size, "the Miyoo, one of the two we promised, is 12 hours as it comes"
   end
 
   test "signing after wrong tool starts counts from that day" do
     project = projects(:orpheus)
-    project.signed_on = Date.new(2026, 10, 8)
+    project.signed_on = round_date(8)
 
-    assert_equal Date.new(2026, 10, 8), project.build_days.first
+    assert_equal round_date(8), project.build_days.first
   end
 
   test "building on weekends only counts Saturdays and Sundays" do
@@ -41,7 +41,9 @@ class ProjectTest < ActiveSupport::TestCase
     project.assign_attributes(build_time: "weekends", pace_minutes: 180)
 
     with_hours_needed(10.0) do
-      assert_equal [ Date.new(2026, 10, 10), Date.new(2026, 10, 11), Date.new(2026, 10, 17), Date.new(2026, 10, 18) ], project.build_days
+      weekends = (Program::DATES.begin..).lazy.select(&:on_weekend?).first(4)
+      assert_equal weekends, project.build_days
+      assert(weekends.all? { |day| day.saturday? || day.sunday? })
     end
   end
 
@@ -111,11 +113,11 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "only takes the answers onboarding offers" do
     project = projects(:orpheus)
-    project.assign_attributes(tool: "notepad", prize: "switch", pace_minutes: 5, build_time: "never",
+    project.assign_attributes(tool: "notepad", pace_minutes: 5, build_time: "never",
                               repo_url: "my repo")
 
     assert_not project.valid?
-    assert_equal %i[tool prize pace_minutes build_time repo_url].sort, project.errors.attribute_names.sort
+    assert_equal %i[tool pace_minutes build_time repo_url].sort, project.errors.attribute_names.sort
   end
 
   test "your console's colour is one it comes in, or the first one, and goes with the console" do
@@ -123,92 +125,92 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "Miyoo Mini Plus in gray", project.prize_name
     assert_equal "grey", project.console_color.id
 
-    project.prize_color = "purple"
-    assert project.valid?
+    project.user.prize_color = "purple"
+    assert project.user.valid?
     assert_equal "Miyoo Mini Plus in purple", project.prize_name
 
-    project.prize_color = "plaid"
-    assert_not project.valid?
-    assert_equal [ :prize_color ], project.errors.attribute_names
+    project.user.prize_color = "plaid"
+    assert_not project.user.valid?
+    assert_equal [ :prize_color ], project.user.errors.attribute_names
 
     # Grey's a colour the SP comes in too, so it stays; teal isn't one the Miyoo comes in.
-    project.update!(prize: "rg35xxsp", prize_color: "grey")
+    project.user.update!(prize: "rg35xxsp", prize_color: "grey")
     assert_equal "grey", project.prize_color
-    project.update!(prize: "miyoo", prize_color: "teal")
+    project.user.update!(prize: "miyoo", prize_color: "teal")
     assert_nil project.prize_color
     assert_equal "Gray", project.console_color.name
 
-    assert_empty project.orders, "nothing bought"
+    assert_empty project.user.orders, "nothing bought"
   end
 
   test "your pick's extras are ones its maker offers, price it as the maker does, and set the hours it takes" do
     project = projects(:orpheus)
     assert_equal({ "storage" => "64" }, project.prize_choices)
-    assert_equal 58.99, project.prize_price
-    assert_equal 10.0, project.hours_needed
+    assert_equal 79.99, project.prize_price
+    assert_equal 12, project.hours_needed
     assert_equal "Miyoo Mini Plus in gray, 64GB", project.prize_configuration
     assert_not project.afford?
-    assert project.afford?(10)
-    assert_equal 14, project.build_days.size # 10 hours at 45 minutes
+    assert project.afford?(12)
+    assert_equal 16, project.build_days.size # 12 hours at 45 minutes
 
-    project.prize_options = { storage: "none" }
-    assert project.valid?
-    assert_equal 53.99, project.prize_price
-    assert_equal 10.0, project.hours_needed # a cheaper choice takes nothing off a promised prize
+    project.user.prize_options = { storage: "none" }
+    assert project.user.valid?
+    assert_equal 74.99, project.prize_price
+    assert_equal 12, project.hours_needed # a cheaper choice takes nothing off a promised prize
     assert_equal "Miyoo Mini Plus in gray", project.prize_configuration
 
-    project.prize_options = { storage: "512", bag: "yes" } # Miyoo sells no bags
-    assert_not project.valid?
-    assert_equal [ :prize_options ], project.errors.attribute_names
+    project.user.prize_options = { storage: "512", bag: "yes" } # Miyoo sells no bags
+    assert_not project.user.valid?
+    assert_equal [ :prize_options ], project.user.errors.attribute_names
 
     # A 64 GB card is something the SP sells too, so it carries over; "no card" isn't, so it wouldn't.
-    project.update!(prize_options: { storage: "64" })
-    project.update!(prize: "rg35xxsp")
+    project.user.update!(prize_options: { storage: "64" })
+    project.user.update!(prize: "rg35xxsp")
     assert_equal({ "storage" => "64" }, project.prize_options)
     # And a bigger card and a bag on the SP carry over to the RG34XX SP, which Anbernic sells them for too.
-    project.update!(prize_options: { storage: "128", bag: "yes" })
-    project.update!(prize: "rg34xxsp")
+    project.user.update!(prize_options: { storage: "128", bag: "yes" })
+    project.user.update!(prize: "rg34xxsp")
     assert_equal({ "storage" => "128", "bag" => "yes" }, project.prize_options)
-    assert_equal 107.98, project.prize_price
+    assert_equal 116.98, project.prize_price
 
-    assert_equal 25, project.hours_needed # not a promised prize: 10 + 57.98 / 4, up to a whole hour
+    assert_equal 24, project.hours_needed # not a promised prize: $116.98 / 5, up to a whole hour
   end
 end
 
 class ProjectDeadlineTest < ActiveSupport::TestCase
   test "the deadline is wrong tool's last day, extension or not" do
     project = projects(:orpheus)
-    assert_equal Date.new(2026, 10, 27), project.deadline
+    assert_equal Date.new(2027, 2, 28), project.deadline
 
     extension = project.create_extension!(reason: "exams")
-    assert_equal Date.new(2026, 10, 27), project.reload.deadline
+    assert_equal Date.new(2027, 2, 28), project.reload.deadline
     extension.update!(status: "approved")
-    assert_equal Date.new(2026, 10, 27), project.reload.deadline
-    assert_equal Date.new(2026, 10, 6)..Date.new(2026, 10, 27), project.program_dates
+    assert_equal Date.new(2027, 2, 28), project.reload.deadline
+    assert_equal Program::DATES, project.program_dates
   end
 
   test "ship closes at the end of the deadline where you are, plus two quiet days, once you've shipped" do
     project = projects(:orpheus)
     def project.shipped? = true
-    assert_equal Time.utc(2026, 10, 29, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
+    assert_equal Time.utc(2027, 3, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0), "UTC until they've said where they are"
 
     users(:orpheus).update!(timezone: "America/New_York")
     project.user.reload
-    assert project.may_ship?(now: Time.utc(2026, 10, 30, 2))
-    assert_not project.may_ship?(now: Time.utc(2026, 10, 30, 4))
+    assert project.may_ship?(now: Time.utc(2027, 3, 3, 2))
+    assert_not project.may_ship?(now: Time.utc(2027, 3, 3, 6))
   end
 
-  test "never shipped, ship stays open through last call" do
+  test "the first round's last call is long past, so never shipped closes with everyone else" do
     project = projects(:orpheus)
-    assert_equal Time.utc(2026, 11, 5, 23, 59, 59), project.ship_cutoff.change(usec: 0)
-    assert project.may_ship?(now: Time.utc(2026, 11, 2, 12))
-    assert_not project.may_ship?(now: Time.utc(2026, 11, 6, 1))
+    assert_equal Time.utc(2027, 3, 2, 23, 59, 59), project.ship_cutoff.change(usec: 0)
+    assert project.may_ship?(now: round_time(10)), "open again for the holiday round"
+    assert_not project.may_ship?(now: Time.utc(2027, 3, 3, 1))
   end
 
   test "nobody can ask for more time any more" do
     project = projects(:orpheus)
     link_hackatime(users(:orpheus))
     project.update!(hackatime_projects: [ "rhythm-game" ], repo_later: true, buddy_skipped: true)
-    assert_not project.reload.extension_requestable?(now: Time.utc(2026, 10, 12, 12)), "set up, unshipped, and early"
+    assert_not project.reload.extension_requestable?(now: round_time(12)), "set up, unshipped, and early"
   end
 end

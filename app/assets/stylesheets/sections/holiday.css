@@ -1,0 +1,165 @@
+/* The holiday layer (body.holiday, Holiday::SEASON): decorations laid on top of the app, which otherwise looks
+   exactly as it does the rest of the year. Cream chrome, string lights under the formula bar, Santa hats on Clippy
+   and the logo, snow caps on cards, bows on the shop's tiles, a candy-cane edge on the tab you're on, and snow. */
+@layer sections {
+  .holiday {
+    --holly-red: #e23a4e;
+    --holly-cream: #fffaf2;
+
+    .app-bar,
+    .toolbar-shelf,
+    .sheet-tabs {
+      background-color: var(--holly-cream);
+    }
+
+    /* The logo's hat, tipped onto its corner. */
+    .app-bar::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 25px;
+      inset-block-start: 1px;
+      inline-size: 32px;
+      block-size: 26px;
+      background: url("/holiday/hat.svg") center / contain no-repeat;
+      transform: rotate(14deg);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* A string of lights hanging under the formula bar. */
+    .formula-bar {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: calc(100% - 4px);
+        block-size: 28px;
+        background: url("/holiday/lights.svg") 0 0 / 368px 28px repeat-x;
+        pointer-events: none;
+        z-index: 5;
+      }
+    }
+
+    /* Clippy's hat, on his head wherever he is (it's on his sprite, so it moves with him). */
+    .onboarding-mascot__sprite {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: 29%;
+        inset-block-start: -12%;
+        inline-size: 37%;
+        block-size: 41%;
+        background: url("/holiday/hat.svg") center / contain no-repeat;
+        transform: rotate(-16deg);
+        pointer-events: none;
+      }
+    }
+
+    /* Snow on the cards. */
+    .project__shot-slot,
+    .side-section,
+    .new-game__tool {
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline: -2px;
+        inset-block-start: -7px;
+        block-size: 14px;
+        background: url("/holiday/cap.svg") 0 0 / 100% 100% no-repeat;
+        pointer-events: none;
+        z-index: 2;
+      }
+    }
+
+    /* A bow on each of the shop's tiles. */
+    .shop__tile::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 6px;
+      inset-block-start: -6px;
+      inline-size: 30px;
+      block-size: 23px;
+      background: url("/holiday/bow.svg") center / contain no-repeat;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .sheet-tab[aria-current="page"] {
+      background-image: repeating-linear-gradient(-45deg, var(--holly-red) 0 6px, #fff 6px 12px);
+      background-size: 100% 4px;
+      background-repeat: no-repeat;
+      background-position: center bottom;
+    }
+  }
+
+  .holiday-snow-toggle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 28px;
+    padding: 0 10px 0 8px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font: 13px var(--font-chrome);
+    color: var(--text-secondary);
+    cursor: pointer;
+
+    svg {
+      inline-size: 16px;
+      block-size: 16px;
+    }
+
+    &:hover {
+      background: var(--hover-toolbar);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--border-header);
+      background: var(--white);
+      color: var(--text-primary);
+    }
+  }
+
+  .holiday-snow {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 40;
+
+    .holiday--no-snow & {
+      display: none;
+    }
+
+    i {
+      position: absolute;
+      inset-block-start: -12px;
+      border-radius: 50%;
+      background: #c9dcef;
+      animation: holiday-fall linear infinite;
+    }
+
+    i.flake {
+      border-radius: 0;
+      background: url("/holiday/flake.svg") center / contain no-repeat;
+    }
+
+    /* Still for anyone who'd rather nothing moved: no falling, so no snow. */
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
+  }
+
+  @keyframes holiday-fall {
+    0% { transform: translate3d(0, -12px, 0); }
+    50% { transform: translate3d(18px, 50vh, 0); }
+    100% { transform: translate3d(-8px, 102vh, 0); }
+  }
+}

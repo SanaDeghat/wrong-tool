@@ -23,7 +23,7 @@ class NudgeCheerTest < ActiveSupport::TestCase
   end
 
   def at(day = 8, hour: 20, min: 0)
-    Time.find_zone("America/New_York").local(2026, 10, day, hour, min)
+    round_time(day, hour, min, zone: "America/New_York")
   end
 
   def span(at, minutes)
@@ -36,18 +36,18 @@ class NudgeCheerTest < ActiveSupport::TestCase
     travel_to(now) { StreakActivity.sync_for_user!(@user.reload) }
   end
 
-  def cheer(built_on = Date.new(2026, 10, 8), now = at)
+  def cheer(built_on = round_date(8), now = at)
     travel_to(now) { NudgeCheerJob.perform_now(@user.id, built_on) }
     @user.nudges.cheers.last
   end
 
   test "crossing the day's 20 minutes queues a cheer, and only the once" do
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ]) { built!(8, minutes: 20) }
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ]) { built!(8, minutes: 20) }
     assert_no_enqueued_jobs(only: NudgeCheerJob) { built!(8, minutes: 50) }
   end
 
   test "a first sync that finds yesterday and today both done cheers once, for today" do
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ]) { built!(7, 8) }
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ]) { built!(7, 8) }
     assert_equal 1, enqueued_jobs.count { |job| job[:job] == NudgeCheerJob }
   end
 
@@ -57,12 +57,12 @@ class NudgeCheerTest < ActiveSupport::TestCase
     assert travel_to(slot) { Nudge.deliver_to(@user.reload, slot) }.delivered
 
     built!(8, now: at(8, hour: 19, min: 40))
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ], at: slot + 1.hour) do
-      cheer(Date.new(2026, 10, 8), at(8, hour: 19, min: 40))
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ], at: slot + 1.hour) do
+      cheer(round_date(8), at(8, hour: 19, min: 40))
     end
     assert_equal 1, @sent.size
 
-    assert cheer(Date.new(2026, 10, 8), slot + 1.hour).delivered
+    assert cheer(round_date(8), slot + 1.hour).delivered
     assert_equal 2, @sent.size
   end
 
@@ -71,9 +71,9 @@ class NudgeCheerTest < ActiveSupport::TestCase
     assert @user.rewards.exists?(key: "gold_star")
     assert_equal at, @user.reload.slack_dmed_at
 
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ], at: at + 1.hour) { cheer }
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ], at: at + 1.hour) { cheer }
     assert_empty @sent
-    assert cheer(Date.new(2026, 10, 8), at + 1.hour).delivered
+    assert cheer(round_date(8), at + 1.hour).delivered
   end
 
   test "a project linking itself at your slot is the day's message: no nudge, one cheer, an hour on" do
@@ -82,7 +82,7 @@ class NudgeCheerTest < ActiveSupport::TestCase
     slot = at(8, hour: 19, min: 5)
 
     nudge = nil
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ]) do
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ]) do
       nudge = travel_to(slot) { Nudge.deliver_to(@user.reload, slot) }
     end
     assert_nil nudge
@@ -91,18 +91,18 @@ class NudgeCheerTest < ActiveSupport::TestCase
     assert_equal 1, enqueued_jobs.count { |job| job[:job] == NudgeCheerJob }, "one cheer, not one for each day"
     assert_equal 1, enqueued_jobs.count { |job| job[:job] == SlackMessageJob }
 
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ], at: slot + 1.hour) { cheer(Date.new(2026, 10, 8), slot) }
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ], at: slot + 1.hour) { cheer(round_date(8), slot) }
     assert_empty @sent
 
-    assert cheer(Date.new(2026, 10, 8), slot + 1.hour).delivered
-    cheer(Date.new(2026, 10, 7), slot + 2.hours)
+    assert cheer(round_date(8), slot + 1.hour).delivered
+    cheer(round_date(7), slot + 2.hours)
     assert_equal 1, @sent.size, "yesterday's cheer never goes after today's"
   end
 
   test "a cheer that's stopped being owed isn't held around" do
     built!(8)
     cheer
-    assert_no_enqueued_jobs(only: NudgeCheerJob) { cheer(Date.new(2026, 10, 8), at(8, hour: 20, min: 30)) }
+    assert_no_enqueued_jobs(only: NudgeCheerJob) { cheer(round_date(8), at(8, hour: 20, min: 30)) }
   end
 
   test "a day under 20 minutes gets no cheer, and nor does one from before yesterday" do
@@ -115,7 +115,7 @@ class NudgeCheerTest < ActiveSupport::TestCase
     nudge = cheer
 
     assert nudge.delivered
-    assert_equal [ "cheer", "cheer", Date.new(2026, 10, 8) ], [ nudge.kind, nudge.bucket, nudge.built_on ]
+    assert_equal [ "cheer", "cheer", round_date(8) ], [ nudge.kind, nudge.bucket, nudge.built_on ]
     assert_includes Nudge::Bandit::ARMS["cheer"], nudge.arm
     assert_equal({ minutes: 25, day: "today", next_day: "tomorrow" }, Nudge::Context.new(@user, at, built_on: nudge.built_on).vars.slice(:minutes, :day, :next_day))
     assert_equal Nudge::Copy.mood_for(nudge.arm), nudge.mood
@@ -125,24 +125,24 @@ class NudgeCheerTest < ActiveSupport::TestCase
   test "one cheer per day, and none once Clippy's stopped" do
     built!(8)
     cheer
-    cheer(Date.new(2026, 10, 8), at(8, hour: 21))
+    cheer(round_date(8), at(8, hour: 21))
     assert_equal 1, @user.nudges.cheers.delivered.count
     assert_equal 1, @sent.size
 
     @user.update!(slack_muted_at: Time.current)
     built!(8, 9, now: at(9))
-    cheer(Date.new(2026, 10, 9), at(9))
+    cheer(round_date(9), at(9))
     assert_equal 1, @sent.size
   end
 
   test "a late night's cheer waits for the morning, and says yesterday" do
     built!(8, now: at(8, hour: 23))
-    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, Date.new(2026, 10, 8) ], at: at(9, hour: 8)) do
-      cheer(Date.new(2026, 10, 8), at(8, hour: 23))
+    assert_enqueued_with(job: NudgeCheerJob, args: [ @user.id, round_date(8) ], at: at(9, hour: 8)) do
+      cheer(round_date(8), at(8, hour: 23))
     end
     assert_empty @sent
 
-    nudge = cheer(Date.new(2026, 10, 8), at(9, hour: 8))
+    nudge = cheer(round_date(8), at(9, hour: 8))
     assert nudge.delivered
     assert_equal({ day: "yesterday", next_day: "today" }, Nudge::Context.new(@user, at(9, hour: 8), built_on: nudge.built_on).vars.slice(:day, :next_day))
     assert_not_includes nudge.text, "tomorrow"
@@ -152,7 +152,7 @@ class NudgeCheerTest < ActiveSupport::TestCase
     built!(8)
     worked = cheer
     built!(8, 9, now: at(9, hour: 18))
-    other = @user.nudges.create!(kind: "cheer", arm: "cheer_done", bucket: "cheer", built_on: Date.new(2026, 10, 9),
+    other = @user.nudges.create!(kind: "cheer", arm: "cheer_done", bucket: "cheer", built_on: round_date(9),
                                  delivered: true, sent_at: at(9, hour: 18))
 
     travel_to(at(10, hour: 1)) { Nudge.score_due }
@@ -172,7 +172,7 @@ class NudgeCheerTest < ActiveSupport::TestCase
     assert slot.delivered
 
     built!(8, now: at(8, hour: 21))
-    assert cheer(Date.new(2026, 10, 8), at(8, hour: 21)).delivered
+    assert cheer(round_date(8), at(8, hour: 21)).delivered
 
     5.times { |i| @user.nudges.create!(kind: "cheer", arm: "cheer_done", bucket: "cheer", built_on: at(7).to_date - i, delivered: true, sent_at: at(7) - i.days) }
     Hackatime.stubbed_spans = {}

@@ -71,7 +71,7 @@ class ShipTest < ActiveSupport::TestCase
     capture_io { Rake::Task["ships:remind"].execute }
     dms = enqueued_jobs.select { |job| job[:job] == SlackMessageJob }
     assert_equal [ "U0ANA" ], dms.map { |job| job[:args].first }
-    assert_equal "wrong tool ends Oct 27, and *Pong in Figma* hasn't shipped yet. If it's playable, ship it, finished or not.\n" \
+    assert_equal "wrong tool ends Feb 28, and *Pong in Figma* hasn't shipped yet. If it's playable, ship it, finished or not.\n" \
                  ":clippy-hopeful: clippy is holding the door open for you. :blob-wiggle:", dms.first[:args].second
     assert_equal [ "Ship it", "https://wrong.hackclub.com/ship" ], dms.first[:args].third["link"]
   end

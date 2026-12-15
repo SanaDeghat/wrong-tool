@@ -37,10 +37,10 @@ class ProjectTest < ApplicationSystemTestCase
     assert_selector ".project__streak-checked", text: "Checked just now"
 
     assert_selector ".side-section[open][data-section=streak]"
-    find(".side-section__row", text: "Play party").click
+    # No play party's set for this round, so there's no row for one: the deadline's is the next to open.
+    assert_no_selector ".side-section__row", text: "Play party"
+    find(".side-section__row", text: "Deadline").click
     assert_no_selector ".side-section[open][data-section=streak]"
-    click_on "Add to queue"
-    assert_selector ".project__party-queued", text: "In the queue"
   end
 
   test "with nothing on Hackatime yet, a Lapse tool's project step says to record with Lapse" do
@@ -158,7 +158,7 @@ class ProjectTest < ApplicationSystemTestCase
       assert_selector ".focus__label", text: "LOCKED IN · ROUND 1"
       assert_selector ".focus__clock", text: /\A(15:00|14:5\d)\z/
       assert_selector ".focus__title", text: "A rhythm game in Spreadsheet"
-      assert_selector ".focus__tracked", text: "1.5 of 10 hrs"
+      assert_selector ".focus__tracked", text: "1.5 of 12 hrs"
       assert_selector ".focus__synced", text: "just now"
       assert_no_selector ".focus__note-text"
       assert_selector ".focus__track-name", text: "Morning Coffee"
@@ -241,7 +241,7 @@ class ProjectTest < ApplicationSystemTestCase
   test "once you're done with onboarding, its tab goes" do
     sign_in_and_open_project
     assert_no_selector ".sheet-tab", text: "Onboarding"
-    assert_equal [ "My project", "Buddy", "Leaderboard", "Shop", "Gallery" ], all(".sheet-tab").map(&:text)
+    assert_equal [ "A rhythm game in Spreadsheet", "Buddy", "Leaderboard", "Shop", "Gallery" ], all(".sheet-tab").map(&:text)
 
     visit onboarding_path
     assert_selector ".sheet-tab[aria-current=page]", text: "Onboarding"

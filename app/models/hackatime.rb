@@ -100,7 +100,10 @@ module Hackatime
   # { "start_time" =>, "end_time" =>, "duration" => } with times in epoch seconds. For streaks.
   def self.heartbeat_spans(user, project_names, start_date:, end_date:)
     raise NotLinked unless user.hackatime_linked?
-    return stubbed_spans.fetch(user.hackatime_uid, []) if stubbed_spans
+    # A stubbed span can say which project it's on ("project"), for telling projects' time apart in tests.
+    if stubbed_spans
+      return stubbed_spans.fetch(user.hackatime_uid, []).select { |span| span["project"].nil? || project_names.include?(span["project"]) }
+    end
 
     path = spans_path(project_names, start_date:, end_date:)
     response = get(path, bearer: api_key(user))

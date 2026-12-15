@@ -21,6 +21,10 @@ module ApplicationHelper
   end
 
   # Clippy: one frame of his sprite sheet, which mascot/clippy.js moves through.
+  # The holiday layer is on (Holiday::SEASON), and whether it snows: on unless you turned it off.
+  def holiday? = Holiday.on?
+  def holiday_snow? = holiday? && cookies[:snow] != "off"
+
   def clippy_sprite_tag(class_name = nil, data: {})
     tag.span(class: [ "onboarding-mascot__sprite", class_name ], aria: { hidden: true }, data:,
              style: "background-image: url(#{image_path("mascot/clippy.webp")})")

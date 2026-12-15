@@ -6,13 +6,15 @@ module ProjectsHelper
   BUILD_TIME_SOON = { "after school" => "after school", "evening" => "this evening", "late night" => "tonight",
                       "weekends" => "today" }.freeze
 
-  # "ANBERNIC RG35XX Pro"
+  # "ANBERNIC RG35XX Pro", or that they've not picked one.
   def project_prize_name(project)
-    project.console.full
+    project.console&.full || "None picked"
   end
 
-  # "1.5 of 12 hrs": the hours your pick takes (Project#hours_needed).
+  # "1.5 of 12 hrs": the hours your pick takes (Project#hours_needed). "1.5 hrs" with no pick.
   def project_hours_label(project, hours = project.hours_logged)
+    return "#{project_hours(hours)} hrs" unless project.console
+
     "#{project_hours(hours)} of #{project_hours(project.hours_needed)} hrs"
   end
 
@@ -72,9 +74,17 @@ module ProjectsHelper
   def project_hackatime_choices(project, refresh: false)
     projects = Hackatime.projects(project.user, refresh:)
     missing = project.hackatime_projects - projects.map(&:name)
+    # Ones on another of your games count there (Project#hackatime_projects_not_on_another_of_yours): they're shown
+    # greyed out, saying which game, so nobody wonders where theirs went.
+    taken = project.user.projects.reject { |other| other.id == project.id }
+                   .flat_map { |other| other.hackatime_projects.map { |name| [ name, other.title ] } }.to_h
     choices = missing.map { |name| { name:, note: "not on Hackatime now", linked: true } } +
-      projects.map { |hackatime| { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) } }
-    { projects: choices }
+      projects.map do |hackatime|
+        if (game = taken[hackatime.name]) then { name: hackatime.name, note: "on #{game}", linked: false, taken: true }
+        else { name: hackatime.name, note: "#{hackatime.hours.to_s.delete_suffix(".0")} hrs", linked: project.hackatime_projects.include?(hackatime.name) }
+        end
+      end
+    { projects: choices.sort_by { |choice| choice[:taken] ? 1 : 0 } }
   rescue Hackatime::NotLinked, Hackatime::Expired
     { projects: [], problem: "Your Hackatime link expired.", relink: true }
   rescue Hackatime::Unavailable
@@ -114,6 +124,34 @@ module ProjectsHelper
     end
   end
 
+  # When Clippy asks whether you'd start a new game, with the button in what he says: your newest ship approved, or in
+  # review, this round; or the first visit back for the holidays, with a game from the first round. Each one shows until
+  # you answer it (start a game, or not now): [key, what he says], or nil.
+  def project_new_game_moment(project, user = current_user)
+    ship = project.latest_ship
+    ship = nil unless ship && ship.created_at.to_date >= Program::DATES.begin
+    key, line =
+      if ship&.approved? then [ "approved:#{ship.id}", "Approved: #{project_hours(ship.approved_hours || ship.hours)} hrs in the shop. Another game gets you closer to the big stuff." ]
+      elsif ship&.in_review? then [ "shipped:#{ship.id}", "Shipped. While it's reviewed, you could start a new game." ]
+      elsif project_from_first_round?(project) && user.projects.one? && Date.current >= Program::DATES.begin
+        [ "relaunch", "Back for the holidays. Keep going on this one, or start a new game." ]
+      end
+    [ key, line ] if key && user.new_game_prompts_seen.exclude?(key)
+  end
+
+  NEW_GAME_MOMENT = /\A(relaunch|shipped:\d+|approved:\d+)\z/
+
+  # "10 hrs", for a game from the first round with hours approved: they're safe in the shop, whatever this round's
+  # "0 of 10" says.
+  def project_first_round_hours(project)
+    hours = project.hours_approved
+    "#{project_hours(hours)} hrs" if project_from_first_round?(project) && hours.positive?
+  end
+
+  def project_from_first_round?(project)
+    project.created_at.to_date <= Program::FIRST_ROUND.end
+  end
+
   # How Clippy feels about where you're at (a mood in mascot/clippy.js).
   def project_clippy_mood(project)
     if !project.hackatime_linked? then "attention"
@@ -134,7 +172,7 @@ module ProjectsHelper
   # deadline, on the Events card: this is the day your hours would be in.)
   def project_goal(project)
     [
-      { label: "Logged", value: project_hours_label(project), note: "for the #{project.prize_name}" },
+      { label: "This game", value: project_hours_label(project), note: "for the #{project.prize_name}" },
       { label: "Daily pace", value: project_pace_label(project.pace_minutes), note: BUILD_TIME_LABELS.fetch(project.build_time),
         pace: true },
       { label: "Done by", value: project_date(project.finish_on), note: "at this pace" }
@@ -186,7 +224,7 @@ module ProjectsHelper
         elsif day < today then [ how, built.zero? ? "0" : project_day_time(built) ]
         elsif day == deadline then [ "due", "Due" ]
         elsif index == days.size - 1 then [ "goal", "Goal" ]
-        elsif day == Program::PLAY_PARTY_ON then [ "party", "Party" ]
+        elsif day == Program.play_party then [ "party", "Party" ]
         end
       { date: label, state:, value:, built: (how if day == today && !built.zero?) }
     end
@@ -243,12 +281,13 @@ module ProjectsHelper
   # buddy, and the week board shows how far you've moved since yesterday's snapshot.
   def leaderboard(you, sort: "week")
     places = Leaderboard.places(sort:)
+    games = Project.group(:user_id).count
     places << Leaderboard::Place.new(project: you, rank: places.size + 1, above: nil) unless you.set_up?
     places.map do |place|
       project = place.project
       mine = project == you
       { rank: place.rank, you: mine, name: mine ? "You" : project.user.public_name,
-        user: project.user, building: project.title, off: !project.set_up?,
+        user: project.user, building: project.title, more: games.fetch(project.user_id, 1) - 1, off: !project.set_up?,
         screenshot: (project.screenshot if project.screenshot.attached? && project.screenshot.blob.persisted?),
         hours: project.hours_this_week, streak: project.streak, change: (place.change if sort == "week" && project.set_up?),
         flame: project.streak >= Reward.definition("flame")[:days], buddy: leaderboard_buddy(project) }
@@ -280,7 +319,11 @@ module ProjectsHelper
       buddy: { icon: "group", label: buddy ? "You + #{buddy_name(buddy)}" : "Buddy",
                value: buddy ? pluralize(project.pair.pair_weeks, "pair week") : project.buddy_invited? ? "Pending" : "Invite",
                tone: buddy ? nil : project.buddy_invited? ? "pending" : "link", dot: buddy_waiting },
-      events: { icon: "event", label: "Play party", value: project_date(Program::PLAY_PARTY_ON), tone: "party" },
+      events: (if (party = Program.play_party)
+                 { icon: "event", label: "Play party", value: project_date(party), tone: "party" }
+               else
+                 { icon: "event", label: "Deadline", value: project_date(project.deadline) }
+               end),
       leaderboard: { icon: "leaderboard", label: "Leaderboard", value: "##{rank}" }
     }
     sections[buddy_waiting ? :buddy : :streak][:open] = true

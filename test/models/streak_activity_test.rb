@@ -81,13 +81,13 @@ class StreakActivityTest < ActiveSupport::TestCase
     spans = Hackatime.method(:heartbeat_spans)
     Hackatime.define_singleton_method(:heartbeat_spans) { |user, names, start_date:, end_date:| asked = [ start_date, end_date ]; spans.call(user, names, start_date:, end_date:) }
 
-    # 8pm on the 11th in Los Angeles: already the 12th by Hackatime's clock.
-    travel_to Time.utc(2026, 10, 12, 3, 30) do
-      Hackatime.stubbed_spans = { "1001" => [ span(Time.utc(2026, 10, 12, 3), 30) ] }
+    # 8pm on the round's sixth day in Los Angeles: already its seventh by Hackatime's clock.
+    travel_to round_time(12, 3, 30) do
+      Hackatime.stubbed_spans = { "1001" => [ span(round_time(12, 3), 30) ] }
       StreakActivity.sync_for_user!(@user)
 
-      assert_equal [ Date.new(2026, 10, 5), Date.new(2026, 10, 13) ], asked, "a day either side of the streak days"
-      assert_equal 30 * 60, @user.streak_activities.find_by(activity_date: Date.new(2026, 10, 11)).coded_seconds
+      assert_equal [ Program::HACKATIME_START - 1, round_date(13) ], asked, "a day either side of the streak days"
+      assert_equal 30 * 60, @user.streak_activities.find_by(activity_date: round_date(11)).coded_seconds
       assert_equal 0.5, @user.project.hours_logged
       assert_equal 0.5, @user.project.hours_this_week
     end

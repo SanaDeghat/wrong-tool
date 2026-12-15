@@ -81,6 +81,11 @@ export default class extends Controller {
     this.dotTargets.forEach((dot, index) => dot.toggleAttribute("data-on", shown[index]))
   }
 
+  // SHIPS TO, for someone just looking: the shelf comes back in that region's hours.
+  region(event) {
+    event.target.form.requestSubmit()
+  }
+
   // The keys, once you've clicked into the grid.
   key(event) {
     if (event.target.matches("input, textarea")) return
@@ -155,7 +160,7 @@ export default class extends Controller {
   // The tile's ask for another seller, while it's in review or approved (ShopHelper#shop_seller).
   #liveAsk(id) {
     const ask = this.asks[id]
-    return ask && ask.status !== "denied" ? ask : null
+    return ask && ![ "denied", "declined" ].includes(ask.status) ? ask : null
   }
 
   #tileWidth() {
@@ -195,12 +200,20 @@ export default class extends Controller {
   // (what's left of your approved hours covers it: buy it) and shipping (bought). ShopHelper#shop_state.
   #stateOf(id) {
     if (this.ordersValue[id]) return "shipping"
+    if (!this.#available(id)) return "unavailable"
     if (this.toSpendValue + 1e-6 >= this.#hoursOf(id)) return "ready"
     if (this.#unspent() + 1e-6 >= this.#hoursOf(id)) return "unlocked"
     return "locked"
   }
 
+  // Its store ships it to where you live (or, just looking, where you picked): if not, it can't be picked or bought.
+  // ShopHelper::TAGS["unavailable"].
+  #available(id) {
+    return this.#console(id)?.available !== false
+  }
+
   #tagOf(id) {
+    if (this.#stateOf(id) === "unavailable") return this.publicValue ? "doesn't ship there" : "doesn't ship to you"
     if (this.publicValue) return ""
     const state = this.#stateOf(id)
     if (state === "locked") return `${hrs(this.#toGo(id))} to go`
@@ -246,7 +259,7 @@ export default class extends Controller {
     this.counterTarget.toggleAttribute("data-customizing", false)
     this.#render()
     this.tileTargets.find((tile) => tile.dataset.console === id)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
-    this.#fx(`=HANDHELD("${id}")  →  ${hrs(this.#hoursOf(id))} hrs`)
+    this.#fx(`=HANDHELD("${id}")  →  ${this.#available(id) ? `${hrs(this.#hoursOf(id))} hrs` : "#N/A"}`)
     if (say) this.#say(this.#lineFor(id))
   }
 
@@ -278,6 +291,11 @@ export default class extends Controller {
     const console = this.#console(id)
     const state = this.#stateOf(id)
     const cost = `${hrs(this.#hoursOf(id))} hours`
+    if (state === "unavailable") {
+      const where = this.publicValue ? "there" : "to you"
+      return `the ${console.short}'s store doesn't ship ${where}, so it's not in the shop${this.publicValue ? " for that region" : " for you"}. ` +
+             "if we can't get a prize to you, you'll get a grant to buy it locally."
+    }
     if (this.publicValue) return `${console.short}: ${cost} of building.`
     if (state === "shipping") {
       return this.ordersValue[id] === "ordered" ? `${console.short}: yours, and it's ordered. :yay:` : `${console.short}: yours. someone will order it soon.`
@@ -327,6 +345,7 @@ export default class extends Controller {
     console.options.forEach((option) => {
       list.push({ icon: ICON_FOR[option.id] ?? "extra", label: lower(this.#choiceOf(id, option).name), run: () => this.#talkTo(`option:${option.id}`) })
     })
+    if (this.#stateOf(id) === "unavailable") return list
     if (this.publicValue) {
       list.push({ icon: "flag", tone: "pick", label: "start building", run: () => window.Turbo ? window.Turbo.visit(this.startUrlValue) : window.location.assign(this.startUrlValue) })
       return list
@@ -342,6 +361,7 @@ export default class extends Controller {
   // no changing it after.
   #confirmClaim() {
     const id = this.selected
+    if (!this.#available(id)) return
     const console = this.#console(id)
     const ask = this.#liveAsk(id)
     const from = ask?.status === "approved" ? ask.host : console.vendor
@@ -392,13 +412,17 @@ export default class extends Controller {
       this.#say(`your link to ${ask.host}'s in review. we'll let you know on slack.`)
       return
     }
+    if (ask?.status === "offered") {
+      this.#say(`${ask.host} checks out, at ${hrs(ask.hours)} hours from there. take it or keep ${console.vendor}, just above.`)
+      return
+    }
     if (ask?.status === "approved") {
       this.#say(`${ask.host} is approved. if the ${console.short} is your pick, it'll come from there.`)
       return
     }
     this.#talkTo("seller")
-    const before = ask?.status === "denied" ? `${ask.host} didn't work out. ` : ""
-    this.#say(`${before}paste a link to the ${console.short} at a seller nearer you, so it gets to you without customs. same console, same spec. someone checks it.`)
+    const before = ask?.status === "denied" ? `${ask.host} didn't work out. ` : ask?.status === "declined" ? `you kept ${console.vendor} last time. ` : ""
+    this.#say(`${before}paste a link to the ${console.short} at a seller nearer you, so it gets to you without customs. same console, same spec. someone checks it. heads up: other sellers have their own rate, so it can take more hours from there.`)
   }
 
   #answer(index) {
@@ -411,8 +435,9 @@ export default class extends Controller {
   #about() {
     const console = this.#console(this.selected)
     this.clippy.play("Explain")
-    const deal = console.prize ? " one of the two we promised, so it's 10 hours as it comes." : ""
-    this.#say(`${lower(console.blurb)} ${console.screen} screen, by ${console.maker}.${deal}`)
+    const deal = console.prize ? ` one of the two we promised, so it's ${hrs(this.#hoursOf(console.id, { options: {} }))} hours as it comes.` : ""
+    const screen = console.screen ? ` ${console.screen} screen,` : ""
+    this.#say(`${lower(console.blurb)}${screen} by ${console.maker}.${deal}`)
   }
 
   async #setColor(colorId, { back = false } = {}) {
@@ -455,6 +480,7 @@ export default class extends Controller {
 
   async #pick() {
     const id = this.selected
+    if (!this.#available(id)) return
     const saved = await this.#save(id)
     if (!saved) return
     this.#fx(saved.formula)
@@ -505,7 +531,7 @@ export default class extends Controller {
       tile.dataset.state = state
       tile.toggleAttribute("data-yours", id === this.pickValue)
       tile.toggleAttribute("data-selected", id === this.selected)
-      tile.querySelector("[data-shop-target='cost']").textContent = `${hrs(this.#hoursOf(id))} hrs`
+      tile.querySelector("[data-shop-target='cost']").textContent = state === "unavailable" ? "#N/A" : `${hrs(this.#hoursOf(id))} hrs`
       tile.querySelector("[data-shop-target='tag']").textContent = this.#tagOf(id)
       tile.querySelector("button").setAttribute("aria-pressed", id === this.pickValue)
     })
@@ -554,7 +580,7 @@ export default class extends Controller {
     this.sellerTarget.href = ask ? ask.url : console.url
     const extras = console.options.map((option) => this.#choiceOf(id, option).id)
     this.costFormulaTarget.textContent = `=HOURS(${[ `"${id}"`, ...extras.map((extra) => `"${extra}"`) ].join(", ")})`
-    this.customizeCostTarget.textContent = `${hrs(this.#hoursOf(id))} hrs`
+    this.customizeCostTarget.textContent = this.#available(id) ? `${hrs(this.#hoursOf(id))} hrs` : "#N/A"
   }
 
   #renderChoices() {

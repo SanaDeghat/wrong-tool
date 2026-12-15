@@ -1,13 +1,26 @@
 <%# locals: (project:) %>
-<%# The project's name, renamable in place: click it, type, then Enter (or click away) to keep it or Escape to put it
-    back. Renaming it to nothing puts back your idea and tool. %>
-<div class="project__title-wrap" data-controller="project-title">
+<%# The game's name, renamable in place: click it, type, then Enter (or click away) to keep it or Escape to put it
+    back. Renaming it to nothing puts back your idea and tool. The pencil beside it has what changes this game (and
+    your handheld), so nothing under the name reads as the way to start another. %>
+<div class="project__title-wrap" data-controller="project-title" <%= "data-project-title-rename-value=true" if params[:rename] %>
+     data-action="click@document->project-title#dismiss keydown.esc@document->project-title#dismiss">
   <h1 class="project__title-heading">
-    <button type="button" class="project__title-button" title="Rename project" data-project-title-target="view"
+    <button type="button" class="project__title-button" title="Rename" data-project-title-target="view"
             data-action="project-title#edit">
       <span class="project__title"><%= project.title %></span>
-      <%= inline_svg_tag "icons/onboarding/edit.svg", class: "icon project__title-edit", aria_hidden: true %>
     </button>
+    <details class="project__edit" data-project-title-target="menu">
+      <summary class="project__edit-button" title="Edit this game" aria-label="Edit this game">
+        <%= inline_svg_tag "icons/onboarding/edit.svg", class: "icon", aria_hidden: true %>
+      </summary>
+      <div class="project__edit-menu">
+        <button type="button" class="project__edit-item" data-action="project-title#edit">Rename</button>
+        <%= link_to "Change this game's tool", project_path(edit: "tool"), class: "project__edit-item",
+              data: { capture: "change_tool_clicked", capture_location: "project" } %>
+        <%= link_to "Change your handheld", shop_path, class: "project__edit-item",
+              data: { capture: "shop_clicked", capture_location: "project" } %>
+      </div>
+    </details>
   </h1>
   <%= form_with model: project, url: project_path, method: :patch, class: "project__title-form", html: { hidden: true },
         data: { project_title_target: "form" } do |form| %>

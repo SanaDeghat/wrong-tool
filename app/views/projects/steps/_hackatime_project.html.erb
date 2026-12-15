@@ -36,9 +36,9 @@
       </summary>
       <div class="project__picker-list" role="group" aria-label="Your Hackatime projects">
         <% choices[:projects].each do |choice| %>
-          <label class="project__picker-option">
+          <label class="project__picker-option" <%= "data-taken" if choice[:taken] %>>
             <input type="checkbox" name="project[hackatime_project_names][]" value="<%= choice[:name] %>"
-                   class="project__picker-box" <%= "checked" if choice[:linked] %>>
+                   class="project__picker-box" <%= "checked" if choice[:linked] %> <%= "disabled" if choice[:taken] %>>
             <span class="project__picker-name"><%= choice[:name] %></span>
             <span class="project__picker-note"><%= choice[:note] %></span>
           </label>

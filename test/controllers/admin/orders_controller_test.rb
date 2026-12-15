@@ -6,7 +6,7 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
   setup do
     @admins = Rails.configuration.x.admin_slack_ids
     Rails.configuration.x.admin_slack_ids = [ "U0ORPHEUS" ]
-    @order = projects(:ana).orders.new(prize: "miyoo", prize_color: "purple", prize_options: { storage: "64" }, hours: 10,
+    @order = users(:ana).orders.new(prize: "miyoo", prize_color: "purple", prize_options: { storage: "64" }, hours: 10,
                                        seller_url: "https://www.amazon.de/dp/B0MIYOO", address: HQ_ADDRESS)
     @order.save!(validate: false) # as if their approved hours covered it
   end
@@ -23,6 +23,11 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr##{dom_id(@order)}", text: /Ana Lovelace.*ana@hackclub\.com.*Miyoo Mini Plus in purple, 64GB.*amazon\.de.*a seller we approved.*10 hrs/m
     assert_select "tr##{dom_id(@order)} a[href='https://www.amazon.de/dp/B0MIYOO']", "amazon.de"
     assert_select "tr##{dom_id(@order)} .admin__address", /15 Falls Rd\s+Shelburne, VT 05482\s+US/
+    assert_select "tr##{dom_id(@order)} .admin__phone", /No phone: look it up on Hack Club Auth/
+
+    @order.user.update!(phone_number: "+1 (802) 555-0142")
+    get admin_orders_path
+    assert_select "tr##{dom_id(@order)} .admin__phone a[href='tel:+18025550142']", "+1 (802) 555-0142"
 
     patch admin_order_path(@order), params: { tracking_url: "" }
     assert @order.reload.waiting?, "not without a link to follow it by"
@@ -49,7 +54,7 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
 
   test "an order whose owner's asked for another seller waits on that, decided from the queue" do
     @order.update_columns(seller_url: Console.find("miyoo").url)
-    ask = projects(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO2")
+    ask = users(:ana).seller_requests.create!(prize: "miyoo", url: "https://www.amazon.de/dp/B0MIYOO2")
     sign_in_as(users(:orpheus))
     get admin_orders_path
 

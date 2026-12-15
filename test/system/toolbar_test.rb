@@ -2,6 +2,8 @@ require "application_system_test_case"
 
 class ToolbarTest < ApplicationSystemTestCase
   setup do
+    # Wide enough for every tool: over the holidays the Snow button takes the room of the last two at 1400.
+    page.current_window.resize_to(1600, 1400)
     visit root_path
     # Record what the toolbar sends, whatever the sheet does with it.
     execute_script <<~JS
@@ -231,6 +233,8 @@ class ToolbarTest < ApplicationSystemTestCase
     toolbar_button("Undo").click
     assert_selector "[aria-label=Bold][aria-pressed=false]"
   end
+
+  teardown { page.current_window.resize_to(1400, 1400) }
 
   private
     def toolbar_button(label)

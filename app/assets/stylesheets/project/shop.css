@@ -161,6 +161,75 @@
     border-inline-start: 0;
   }
 
+  /* G1:H2, where it ships to: the hours on the shelf are for there. */
+  .shop__stat--region {
+    grid-column: 7 / 9;
+    border-inline-start: 0;
+    border-inline-end: 0;
+    min-inline-size: 0;
+  }
+
+  .shop__stat-value--region {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shop__region-form {
+    display: flex;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  .shop__region-select {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 2px 4px;
+    border: 1px solid var(--border-header);
+    border-radius: 4px;
+    background: var(--white);
+    font: 600 13px var(--font-mono);
+    color: var(--text-secondary);
+  }
+
+  /* Under TO SPEND: what each game got approved, summed. */
+  .shop__stat-sum {
+    grid-column: 11 / 13;
+    grid-row: 3;
+    align-self: center;
+    padding: 0 12px;
+    font: 12px var(--font-mono);
+    color: var(--grey-600);
+    white-space: nowrap;
+  }
+
+  /* Under what Clippy says: another game, for more hours. */
+  .shop__new-game {
+    --icon-size: 18px;
+
+    align-self: flex-start;
+    block-size: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-block-start: 8px;
+    padding: 0 16px 0 12px;
+    border-radius: 17px;
+    background: var(--sky-200);
+    font: 500 14px var(--font-chrome);
+    text-decoration: none;
+
+    &,
+    &:hover {
+      color: var(--navy-900);
+    }
+
+    &:hover {
+      background: var(--sky-250);
+    }
+  }
+
   .shop__stat-label {
     font: 600 10px var(--font-mono);
     letter-spacing: 0.5px;
@@ -353,6 +422,68 @@
 
     .shop__tile[data-state="ready"] & {
       color: var(--green);
+    }
+  }
+
+  /* Doesn't ship here: the tile reads like a sheet's error cell. A faded, greyed photo under a light hatch, #N/A
+     stamped across it, a red triangle in the top-left corner the way a sheet flags an error, and #N/A for its value. */
+  .shop__tile-error,
+  .shop__tile-na {
+    display: none;
+  }
+
+  .shop__tile[data-state="unavailable"] {
+    .shop__tile-button {
+      background:
+        repeating-linear-gradient(135deg, transparent 0 7px, var(--grey-100) 7px 8px),
+        var(--grey-50);
+      cursor: default;
+    }
+
+    .shop__tile-image {
+      filter: grayscale(1);
+      opacity: 0.35;
+    }
+
+    .shop__tile-name {
+      color: var(--grey-600);
+    }
+
+    .shop__tile-cost {
+      color: var(--red);
+    }
+
+    .shop__tile-tag {
+      color: var(--red);
+    }
+
+    .shop__tile-error {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 0;
+      display: block;
+      border-block-start: 10px solid var(--red);
+      border-inline-end: 10px solid transparent;
+    }
+
+    .shop__tile-na {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      display: block;
+      padding: 2px 8px;
+      border: 1.5px solid var(--red);
+      background: var(--white);
+      font: 700 15px var(--font-mono);
+      letter-spacing: 0.04em;
+      color: var(--red);
+      transform: translate(-50%, -50%) rotate(-6deg);
+    }
+
+    &[data-selected] .shop__tile-button {
+      background:
+        repeating-linear-gradient(135deg, transparent 0 7px, var(--grey-200) 7px 8px),
+        var(--grey-75);
     }
   }
 
@@ -561,7 +692,54 @@
   /* Asking for another seller: the link, and send. */
   .shop__ask {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
+  }
+
+  /* Hours offered from another seller: take them or keep the maker's store. */
+  .shop__offer {
+    display: grid;
+    gap: 8px;
+    margin-block: 8px;
+    padding: 10px 12px;
+    border: 2px solid var(--selection);
+    background: var(--surface-grid);
+  }
+
+  .shop__offer-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .shop__offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .shop__offer-button {
+    min-block-size: 32px;
+    padding: 0 12px;
+    border: 2px solid var(--selection);
+    background: transparent;
+    font: 13px var(--font-cell);
+    color: var(--text-primary);
+    cursor: pointer;
+
+    &.shop__offer-button--yes {
+      background: var(--selection);
+      color: var(--white, #fff);
+    }
+  }
+
+  /* Another seller can cost more hours: said before they send the link. */
+  .shop__ask-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-secondary, var(--text-primary));
   }
 
   .shop__ask-input {
@@ -862,6 +1040,17 @@
     }
   }
 
+  /* Under the seller: a grant to buy it locally if we can't get it to them. */
+  .shop__customize-note {
+    margin: 0;
+    padding: 6px 10px;
+    border-inline-end: 1px solid var(--border-grid);
+    border-block-end: 1px solid var(--border-grid);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--grey-600);
+  }
+
   .shop__customize-row--hours {
     min-block-size: 30px;
     grid-template-columns: 100px minmax(0, 1fr) 100px;
@@ -900,6 +1089,10 @@
   /* Phones: four columns, the shelf as two columns of tiles under their headers, and Clippy docked at the
      bottom, where customizing happens in the conversation. */
   @media (width <= 600px) {
+    .shop__stat-sum {
+      display: none;
+    }
+
     .shop__column-headers {
       min-inline-size: 0;
     }

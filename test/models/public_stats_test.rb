@@ -6,7 +6,7 @@ class PublicStatsTest < ActiveSupport::TestCase
     count.times.map do |index|
       user = User.create!(hca_id: "ident!builder#{index}", first_name: "Builder#{index}", current_streak: index + 1,
                           hackatime_uid: "90#{index}", hackatime_access_token: "token")
-      user.create_project!(tool:, tool_name: tool.capitalize, idea: "a game", prize: "miyoo", pace_minutes: 45,
+      user.projects.create!(tool:, tool_name: tool.capitalize, idea: "a game", pace_minutes: 45,
                            build_time: "evening", signed_on: Program::DATES.begin, hackatime_projects: [ "game" ])
       user.streak_activities.create!(activity_date: Program::DATES.begin, coded_seconds: hours * 3600)
       user

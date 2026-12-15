@@ -21,7 +21,7 @@
       <div class="sheet__cells" tabindex="0"
            data-cell-selection-target="grid" data-sheet-editor-target="grid"
            data-action="mousedown->cell-selection#press mousedown->landing-analytics#pressCell click->cell-selection#click dblclick->sheet-editor#edit
-                        keydown->flap-game#key keydown->sheet-editor#key keydown->cell-selection#move">
+                        keydown->sheet-editor#key keydown->cell-selection#move">
         <% section_names.each_with_index do |name, index| %>
           <%= tag.section id: name.parameterize, class: [ "sheet__section", "sheet__section--#{name.parameterize}" ], aria: { label: name },
                 hidden: !index.zero?, data: { sheet_tabs_target: "section", landing_analytics_target: "section" } do %>

@@ -7,9 +7,9 @@ class RewardTest < ActiveSupport::TestCase
     @orpheus, @ana = users(:orpheus), users(:ana)
   end
 
-  # Days in October someone built `minutes` on.
+  # Days of the round (see round_date) someone built `minutes` on.
   def built(user, days, minutes: 20)
-    days.each { |day| user.streak_activities.create!(activity_date: Date.new(2026, 10, day), coded_seconds: minutes * 60) }
+    days.each { |day| user.streak_activities.create!(activity_date: round_date(day), coded_seconds: minutes * 60) }
   end
 
   def slack_messages
@@ -18,12 +18,12 @@ class RewardTest < ActiveSupport::TestCase
 
   test "streak rewards are earned once, as the streak reaches them, and each sends a DM" do
     built(@orpheus, 6..10)
-    travel_to(Time.utc(2026, 10, 10, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(10, 12)) { @orpheus.recalculate_streak! }
 
     assert_equal %w[flame gold_star], @orpheus.rewards.pluck(:key).sort
     assert_includes slack_messages, [ "U0ORPHEUS", "3-day streak. Clippy now wears a gold star on your sheet." ]
 
-    travel_to(Time.utc(2026, 10, 10, 13)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(10, 13)) { @orpheus.recalculate_streak! }
     assert_equal 2, @orpheus.rewards.count
   end
 
@@ -31,18 +31,18 @@ class RewardTest < ActiveSupport::TestCase
     @orpheus.project.update!(hackatime_projects: [ "rhythm-game" ])
     link_hackatime(@orpheus)
     built(@orpheus, 6..8, minutes: 90) # 4.5 hours
-    travel_to(Time.utc(2026, 10, 8, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(8, 12)) { @orpheus.recalculate_streak! }
     assert_not @orpheus.earned?("hours_shoutout")
 
     built(@orpheus, [ 9 ], minutes: 30)
-    travel_to(Time.utc(2026, 10, 9, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(9, 12)) { @orpheus.recalculate_streak! }
 
     assert @orpheus.reload.earned?("hours_shoutout")
     assert_includes slack_messages, [ "U0ORPHEUS", "5 hours logged. We posted *#{@orpheus.project.title}* in #wrong." ]
     assert_includes slack_messages, [ Program::SLACK_CHANNEL_ID, ":yay: <@U0ORPHEUS> just logged 5 hours on *#{@orpheus.project.title}*, built in " \
                                                                   "#{@orpheus.project.tool_name}. well on the way to a handheld.\n_:clippy-proud: clippy is doing a little dance. :dino-bbq:_" ]
 
-    travel_to(Time.utc(2026, 10, 9, 13)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(9, 13)) { @orpheus.recalculate_streak! }
     assert_equal 1, @orpheus.rewards.where(key: "hours_shoutout").count
   end
 
@@ -52,7 +52,7 @@ class RewardTest < ActiveSupport::TestCase
       user.update!(hackatime_uid: "hackatime-#{user.id}", hackatime_access_token: "token")
       built(user, 6..8, minutes: 120)
     end
-    now = Time.utc(2026, 10, 8, 12)
+    now = round_time(8, 12)
     travel_to(now) { [ @orpheus, @ana ].each(&:recalculate_streak!) }
 
     assert_equal [ now, now + 10.minutes ], [ @orpheus, @ana ].map { |user| user.rewards.find_by(key: "hours_shoutout").announce_at }
@@ -61,7 +61,7 @@ class RewardTest < ActiveSupport::TestCase
     dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ANA" && job[:args].second.start_with?("5 hours") }
     assert_equal (now + 10.minutes).to_f, dm[:at]
 
-    later = Time.utc(2026, 10, 15, 12) # a 10-day streak, long after the last slot: so its slot is now
+    later = round_time(15, 12) # a 10-day streak, long after the last slot: so its slot is now
     travel_to(later) { built(@orpheus, 9..15); @orpheus.recalculate_streak! }
     assert_equal later, @orpheus.rewards.find_by(key: "streak_shoutout").announce_at
     assert_nil @orpheus.rewards.find_by(key: "gold_star").announce_at
@@ -69,26 +69,26 @@ class RewardTest < ActiveSupport::TestCase
 
   test "hours don't count towards a shoutout without Hackatime linked" do
     built(@orpheus, 6..8, minutes: 120)
-    travel_to(Time.utc(2026, 10, 8, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(8, 12)) { @orpheus.recalculate_streak! }
     assert_not @orpheus.earned?("hours_shoutout")
   end
 
   test "after 7 days, the first day you miss is covered, and the next one isn't" do
     built(@orpheus, [ *6..12, 14, 15 ])
-    travel_to(Time.utc(2026, 10, 15, 12)) do
+    travel_to(round_time(15, 12)) do
       @orpheus.recalculate_streak!
       assert_equal 9, @orpheus.current_streak
-      assert_equal Date.new(2026, 10, 13), @orpheus.streak_skip_used_on
-      assert @orpheus.streak_week.find { |day| day[:date] == Date.new(2026, 10, 13) }[:skipped]
+      assert_equal round_date(13), @orpheus.streak_skip_used_on
+      assert @orpheus.streak_week.find { |day| day[:date] == round_date(13) }[:skipped]
     end
 
-    travel_to(Time.utc(2026, 10, 17, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(17, 12)) { @orpheus.recalculate_streak! }
     assert_equal 0, @orpheus.current_streak
   end
 
   test "before 7 days there's no skip day" do
     built(@orpheus, [ 6, 7, 8, 10 ])
-    travel_to(Time.utc(2026, 10, 10, 12)) { @orpheus.recalculate_streak! }
+    travel_to(round_time(10, 12)) { @orpheus.recalculate_streak! }
     assert_equal 1, @orpheus.current_streak
     assert_nil @orpheus.streak_skip_used_on
   end
@@ -96,7 +96,7 @@ class RewardTest < ActiveSupport::TestCase
   test "a pair week is a program week you both log 4h in, and earns stickers" do
     built(@orpheus, [ 6, 7 ], minutes: 120)
     built(@ana, [ 8 ], minutes: 180)
-    travel_to(Time.utc(2026, 10, 9, 12)) do
+    travel_to(round_time(9, 12)) do
       pair = projects(:orpheus).pair_with(projects(:ana)) # paired that week, so it counts
       @orpheus.recalculate_streak!
       assert_equal 0, pair.pair_weeks
@@ -113,7 +113,7 @@ class RewardTest < ActiveSupport::TestCase
     pair = projects(:orpheus).pair_with(projects(:ana))
     built(@orpheus, 6..10, minutes: 120)
     built(@ana, 6..10, minutes: 120)
-    travel_to(Time.utc(2026, 10, 10, 12)) { @ana.recalculate_streak! }
+    travel_to(round_time(10, 12)) { @ana.recalculate_streak! }
 
     assert_equal pair, Reward.desktop_pair
     assert_includes slack_messages,

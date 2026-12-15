@@ -23,9 +23,11 @@ class NudgeTest < ActiveSupport::TestCase
     Hackatime.stubbed_spans = {}
   end
 
-  # Orpheus builds in the evening: 7pm in New York.
-  def at_slot(day = 8, hour: 19, min: 5)
-    Time.find_zone("America/New_York").local(2026, 10, day, hour, min)
+  # Orpheus builds in the evening: 7pm in New York, on a day of the round (6 is its first, as Oct 6 was the first
+  # round's; 7 its second, and so on), or `before_end` days before its last.
+  def at_slot(day = 8, hour: 19, min: 5, before_end: nil)
+    date = before_end ? Program::DATES.end - before_end : Program::DATES.begin + (day - 6)
+    Time.find_zone("America/New_York").local(date.year, date.month, date.day, hour, min)
   end
 
   def deliver(at = at_slot)
@@ -40,20 +42,17 @@ class NudgeTest < ActiveSupport::TestCase
     { "start_time" => at.to_f, "end_time" => (at + minutes.minutes).to_f, "duration" => minutes * 60 }
   end
 
-  test "wrong tool's first day starts with the kickoff" do
+  test "wrong tool's first day has no kickoff of its own: Clippy's welcome back goes out by hand" do
     nudge = deliver(at_slot(6))
 
-    assert_equal [ "program", "kickoff" ], [ nudge.kind, nudge.arm ]
-    assert nudge.delivered
-    assert_equal [ "D0ORPHEUS", "1.0" ], [ nudge.slack_channel, nudge.slack_ts ]
-    assert_equal "U0ORPHEUS", @sent.sole.first
+    assert_not_equal "program", nudge&.kind
   end
 
   test "the last days go by wrong tool's last day, extension or not" do
     @user.project.create_extension!(reason: "exams", status: "approved")
-    assert_equal "three_days_left", deliver(at_slot(24)).arm
-    assert_equal "last_day", deliver(at_slot(27)).arm
-    assert_nil deliver(at_slot(28)), "wrong tool's over for you"
+    assert_equal "three_days_left", deliver(at_slot(before_end: 3)).arm
+    assert_equal "last_day", deliver(at_slot(before_end: 0)).arm
+    assert_nil deliver(at_slot(before_end: -1)), "wrong tool's over for you"
   end
 
   test "then milestones, then setup steps, before the bandit" do
@@ -197,7 +196,7 @@ class NudgeTest < ActiveSupport::TestCase
     assert_nil deliver(at_slot(8, hour: 18))
     assert_nil deliver(at_slot(8, hour: 19, min: 15))
     assert_nil deliver(at_slot(5))
-    assert_nil deliver(at_slot(28))
+    assert_nil deliver(at_slot(before_end: -1))
 
     @user.update!(slack_muted_at: Time.current)
     assert_nil deliver

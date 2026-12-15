@@ -2,7 +2,7 @@
 # and everything in hours (Shop keeps the prices to itself). What he says is in the nudges' voice (Nudge::Copy): a
 # plain, short, lowercase line, with a Slack emote on the end where one fits (ApplicationHelper#emotes draws it).
 module ShopHelper
-  # The shelf: the two prizes we promised (10 hrs as they come), then, past a column of empty cells, the rest by the
+  # The shelf: the two prizes we promised (Console::PRIZE_HOURS as they come), then, past a column of empty cells, the rest by the
   # hours they take. The tiles start at row 4 (row 3 is empty cells), three columns wide, so the first sits at A4,
   # the next at D4, and the first of the rest at H4.
   SHELF_ROW = 4
@@ -12,23 +12,34 @@ module ShopHelper
   # or ship again, so they're approved), ready (what's left of your approved hours covers it: buy it) and shipping
   # (bought: in the queue, then ordered). Approved hours are spent like money, on one of each console. What each
   # says in the tile's corner.
-  TAGS = { "unlocked" => "ship first", "ready" => "ready" }.freeze
+  # Unavailable: its store won't ship it to where you live (Console#ships_to?), so it can't be picked or bought, and
+  # the tile reads like a sheet's #N/A cell.
+  TAGS = { "unlocked" => "ship first", "ready" => "ready", "unavailable" => "doesn't ship to you" }.freeze
   CLAIMED_TAGS = { "waiting" => "in the queue", "ordered" => "ordered" }.freeze
+
+  # Where the shop's hours are for (Region): where you live, by your address, or for someone just looking, the region
+  # they picked from SHIPS TO (a cookie), the United States until they do.
+  def shop_region(project = nil)
+    return project.user.region if project
+
+    Region.valid?(cookies[:region]) ? cookies[:region] : Region::DEFAULT
+  end
 
   # Without a project (the public shop, for anyone), every tile's as it comes, with nothing yours and no tag.
   def shop_shelf(project)
     return shop_public_shelf unless project
 
-    Console.by_hours.each_with_index.map do |console, index|
+    region = shop_region(project)
+    Console.by_hours(region).each_with_index.map do |console, index|
       yours = console == project.console
       order = project.order_for(console.id)
       choices = if order then order.prize_options
       elsif yours then project.prize_choices
       else console.default_choices
       end
-      hours = order ? order.hours.to_f : console.hours_for(choices)
+      hours = order ? order.hours.to_f : project.user.hours_for(console, choices)
       to_go = [ (hours - project.hours_unspent_logged).round(1), 0 ].max
-      state = shop_state(project, order:, hours:)
+      state = shop_state(project, order:, hours:, available: console.ships_to?(region))
       { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:,
         color: order&.color || (yours ? project.console_color : console.default_color), order: order&.status,
         tag: shop_tag(project, state, to_go, order) }
@@ -36,10 +47,12 @@ module ShopHelper
   end
 
   def shop_public_shelf
-    Console.by_hours.each_with_index.map do |console, index|
+    region = shop_region
+    Console.by_hours(region).each_with_index.map do |console, index|
       choices = console.default_choices
-      { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices), to_go: 0, state: "locked",
-        color: console.default_color, order: nil, tag: "" }
+      available = console.ships_to?(region)
+      { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices, region), to_go: 0,
+        state: available ? "locked" : "unavailable", color: console.default_color, order: nil, tag: available ? "" : "doesn't ship there" }
     end
   end
 
@@ -59,8 +72,9 @@ module ShopHelper
     Array.new(TILE_COLUMNS) { |offset| column_name(first + offset) }
   end
 
-  def shop_state(project, order:, hours:)
+  def shop_state(project, order:, hours:, available: true)
     if order then "shipping"
+    elsif !available then "unavailable"
     elsif project.hours_to_spend >= hours then "ready"
     elsif project.hours_unspent_logged >= hours then "unlocked"
     else "locked"
@@ -71,6 +85,7 @@ module ShopHelper
     case state
     when "locked" then "#{project_hours(to_go)} to go"
     when "shipping" then CLAIMED_TAGS.fetch(order.status)
+    when "unavailable" then TAGS.fetch(state)
     when "unlocked" then project.shipped? ? "ship again" : TAGS.fetch(state)
     else TAGS.fetch(state)
     end
@@ -83,8 +98,8 @@ module ShopHelper
 
   # What a choice adds against the option's default, in hours, with the tile's other choices as they are: "+7.5 hrs",
   # "−2.5 hrs", or "included".
-  def shop_choice_hours(console, choices, option, choice)
-    difference = (console.hours_for(choices.merge(option.id => choice.id)) - console.hours_for(choices.merge(option.id => option.default))).round(1)
+  def shop_choice_hours(console, choices, option, choice, region = Region::DEFAULT)
+    difference = (console.hours_for(choices.merge(option.id => choice.id), region) - console.hours_for(choices.merge(option.id => option.default), region)).round(1)
     return "included" if difference.zero?
     "#{difference.positive? ? "+" : "−"}#{project_hours(difference.abs)} #{difference.abs == 1 ? "hr" : "hrs"}"
   end
@@ -126,25 +141,40 @@ module ShopHelper
   def shop_says(project, picked: false)
     console = project.console
     name = "#{console.name} in #{project.console_color.label}"
-    hours = project_hours(project.hours_logged)
+    hours = project_hours(project.user.hours_logged)
     to_go = project_hours(project.hours_to_go)
     to_spend = project_hours(project.hours_to_spend)
     if (order = project.order_for(project.prize))
       bought = if order.ordered? then "your #{name} is ordered."
-      elsif (ask = order.pending_seller_request) then "your #{name} is bought. it's ordered once we've checked #{ask.host}."
+      elsif (ask = order.pending_seller_request)&.offered? then "your #{name} is bought. it's ordered once you've picked #{ask.host} or #{console.vendor.name}, just above."
+      elsif ask then "your #{name} is bought. it's ordered once we've checked #{ask.host}."
       else "your #{name} is bought. someone will order it soon."
       end
       project.hours_to_spend.positive? ? "#{bought} #{to_spend} hours left to spend." : "#{bought} :yay:"
+    elsif !project.user.ships_here?(console)
+      "the #{console.name}'s store doesn't ship to #{Region.name(project.user.region).sub(/\ARest of world\z/, "where you are")}, so pick another one. " \
+        "if we can't get a prize to you, you'll get a grant to buy it locally."
     elsif project.claimable?
       "#{to_spend} hours to spend. that covers the #{name}, so it's yours to buy. :yay:"
     elsif picked
       project.afford? ? "#{name}. your hours cover it, so ship your game and it's yours. :yay:" : "#{name}. #{to_go} hours to go."
     elsif !project.tracking? then "link hackatime on your sheet and your hours will show up here."
-    elsif project.hours_logged.zero? then "nothing logged yet. the #{console.name} is #{project_hours(project.hours_needed)} hours."
+    elsif project.user.hours_logged.zero? then "nothing logged yet. the #{console.name} is #{project_hours(project.hours_needed)} hours."
     elsif project.afford? && project.shipped? then "#{to_spend} hours to spend. ship again so the rest count for the #{name}."
     elsif project.afford? then "your hours cover the #{name}. ship your game and it's yours. :yay:"
     else "#{hours} hours so far, #{to_go} to go for the #{name}."
     end
+  end
+
+  # "=10+4 · 2 games": the approved hours of each of your games that has some, when that's more than one. With the
+  # welcome back bonus, it's on the end: "=12+2 · 1 game + welcome back bonus".
+  def shop_games_sum(user)
+    approved = user.projects.map(&:hours_approved).select(&:positive?)
+    bonus = user.welcome_back_hours
+    return unless approved.many? || (bonus.positive? && approved.any?)
+
+    games = "#{approved.size} #{"game".pluralize(approved.size)}"
+    "=#{[ *approved, *(bonus if bonus.positive?) ].map { |hours| project_hours(hours) }.join("+")} · #{games}#{" + welcome back bonus" if bonus.positive?}"
   end
 
   # What Clippy says to someone just looking (the public shop).
@@ -154,20 +184,21 @@ module ShopHelper
 
   # The emotes the counter uses, as pictures (SlackEmoji), for lines said as you go.
   # Asking for another seller (SellerRequest), as the shop shows it: the link, where it is, and how it's going.
-  ASK_STATUSES = { "pending" => "in review", "approved" => "approved", "denied" => "not this one" }.freeze
+  ASK_STATUSES = { "pending" => "in review", "offered" => "your call on the hours", "approved" => "approved",
+                   "denied" => "not this one", "declined" => "you kept the store" }.freeze
 
   def shop_ask_data(ask)
-    { url: ask.url, host: ask.host, status: ask.status, label: ASK_STATUSES.fetch(ask.status) }
+    { url: ask.url, host: ask.host, status: ask.status, label: ASK_STATUSES.fetch(ask.status), hours: ask.hours&.to_f }.compact
   end
 
   # The latest ask for each console the project's asked about: { "miyoo" => { url:, host:, status:, label: } }.
   def shop_asks_data(project)
-    project.seller_requests.order(:created_at).to_h { |ask| [ ask.prize, shop_ask_data(ask) ] }
+    project.user.seller_requests.order(:created_at).to_h { |ask| [ ask.prize, shop_ask_data(ask) ] }
   end
 
   # The Seller row on the Customize panel: the console's store, or the seller you asked for and how it's going.
   def shop_seller(console, ask)
-    return [ console.vendor.name, console.url ] if ask.nil? || ask[:status] == "denied"
+    return [ console.vendor.name, console.url ] if ask.nil? || %w[denied declined].include?(ask[:status])
 
     [ "#{ask[:host]} · #{ask[:label]}", ask[:url] ]
   end
@@ -178,23 +209,26 @@ module ShopHelper
 
   # How Clippy feels (a mood in mascot/clippy.js).
   def shop_mood(project)
-    if project.claimable? || project.afford? then "happy"
+    if project.console && !project.user.ships_here?(project.console) then "attention"
+    elsif project.claimable? || project.afford? then "happy"
     elsif !project.tracking? then "attention"
     else "idle"
     end
   end
 
   # The shelf for shop_controller.js: each console with the hours every way of picking it takes.
-  def shop_consoles_data(shelf)
+  # With a shopper, their hours (an approved seller's, where an admin set them: User::Shopper#hours_table).
+  def shop_consoles_data(shelf, region = Region::DEFAULT, user = nil)
     shelf.map do |tile|
       console = tile[:console]
       { id: console.id, name: console.full, short: console.name, maker: console.maker, kind: console.kind, prize: console.prize?, screen: console.screen,
         blurb: console.blurb, image: image_path(console.image), alt: console.alt, site: console.site, vendor: console.vendor.name, url: console.url, cell: tile[:cell],
+        available: console.ships_to?(region),
         colors: console.colors.map { |color| { id: color.id, name: color.name, hex: color.hex, clear: color.clear } },
         options: console.options.map do |option|
           { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name } } }
         end,
-        hours: console.hours_table }
+        hours: user ? user.hours_table(console) : console.hours_table(region) }
     end
   end
 
@@ -213,7 +247,7 @@ module ShopHelper
 
   def shop_state_data(project, picked: true)
     { prize: project.prize, prize_color: project.console_color.id, prize_options: project.prize_choices,
-      hours_logged: project.hours_logged, hours_to_spend: project.hours_to_spend, hours_spent: project.hours_spent,
+      hours_logged: project.user.hours_logged, hours_to_spend: project.hours_to_spend, hours_spent: project.hours_spent,
       hours_needed: project.hours_needed, to_go: project.hours_to_go, afford: project.afford?,
       says: shop_says(project, picked:), sum: shop_sum(project), formula: shop_formula(project) }
   end

@@ -58,7 +58,7 @@ class Reward < ApplicationRecord
   # Every hours reward your logged hours have reached. Nothing without Hackatime linked and projects picked, since
   # hours only count from there.
   def self.award_hours!(user)
-    return unless user.project&.tracking?
+    return unless user.tracking?
     hours = user.hours_in(Program::HACKATIME_START..)
     HOURS.each { |reward| earn(user:, key: reward[:key]) if hours >= reward[:hours] }
   end

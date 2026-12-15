@@ -59,6 +59,9 @@
                 <span class="leaderboard__builder">
                   <% if row[:screenshot] %><%= image_tag url_for(row[:screenshot]), alt: "", class: "leaderboard__shot" %><% end %>
                   <span class="leaderboard__name"><%= row[:building] %></span>
+                  <% if row[:more].positive? %>
+                    <span class="leaderboard__more" title="<%= pluralize(row[:more], "more game") %>">+<%= row[:more] %></span>
+                  <% end %>
                 </span>
               </td>
               <td class="leaderboard__number" <%= "data-sorted" if @sort == "week" %>><%= row[:off] ? "—" : "#{row[:hours]} hrs" %></td>
@@ -67,7 +70,7 @@
           <% end %>
         </tbody>
       </table>
-      <p class="leaderboard__footnote">Hours come from Hackatime, counting only linked projects. Week 1 is Oct 6 to 12, week 2 is Oct 13 to 20.</p>
+      <p class="leaderboard__footnote">Hours come from Hackatime, counting every game you've linked. <%= Program::WEEKS.first(2).map.with_index(1) { |week, number| "#{number == 1 ? "Week" : "week"} #{number} is #{week.begin.strftime("%b %-d")} to #{week.end.day}" }.join(", ") %>.</p>
     </div>
   </main>
 

@@ -1,5 +1,5 @@
-# Spending approved hours (Project#hours_to_spend) on a console, like money: one of each, as many as they cover,
-# exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for), from where (the maker's
+# Spending approved hours (User::Shopper#hours_to_spend, every project's) on a console, like money: one of each, as many as they cover,
+# exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for, for where they live: User::Shopper#region), from where (the maker's
 # store, or a seller an admin approved for it: SellerRequest), to their address as it is then. It waits until an
 # admin or shop staff orders it (Admin::OrdersController), with a link to follow it by (tracking, or the order on the
 # seller's site), and Clippy DMs them then (OrderNotifier). While they've asked for another seller for it and nobody's
@@ -7,7 +7,9 @@
 class Order < ApplicationRecord
   STATUSES = %w[waiting ordered].freeze
 
-  belongs_to :project
+  belongs_to :user
+  # The project they were on when they bought it: only for showing.
+  belongs_to :project, optional: true
   belongs_to :ordered_by, class_name: "User", optional: true
 
   # Where to post it, as their address was when they bought it (User#address).
@@ -20,8 +22,8 @@ class Order < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
   validates :prize, inclusion: { in: Console.ids }
-  validates :prize, uniqueness: { scope: :project_id, message: "is one you've bought already" }
-  validate :as_its_maker_sells_it, :covered_by_approved_hours, :addressed, on: :create
+  validates :prize, uniqueness: { scope: :user_id, message: "is one you've bought already" }
+  validate :as_its_maker_sells_it, :ships_where_they_live, :covered_by_approved_hours, :addressed, on: :create
 
   scope :waiting, -> { where(status: "waiting") }
   scope :ordered, -> { where(status: "ordered") }
@@ -48,9 +50,10 @@ class Order < ApplicationRecord
     error&.attribute == :prize ? "#{console&.name || "That"} #{error.message}" : error&.message
   end
 
-  # The ask for another seller for it that nobody's decided yet, if there is one.
+  # The ask for another seller for it that isn't settled yet (waiting on an admin, or on them to say yes to the hours
+  # they were offered), if there is one.
   def pending_seller_request
-    project.seller_requests.pending.find_by(prize:)
+    user.seller_requests.unsettled.find_by(prize:)
   end
 
   # Ordered, once, with the link to follow it by. Why not, if it can't be: Clippy's line for the queue.
@@ -58,6 +61,7 @@ class Order < ApplicationRecord
     tracking_url = tracking_url.to_s.strip
     return "That one's been ordered already." unless waiting?
     if (ask = pending_seller_request)
+      return "They've been offered #{ask.host} at #{ask.hours.to_f.round(1).to_s.delete_suffix(".0")} hours and haven't answered yet." if ask.offered?
       return "They've asked for it from #{ask.host}. Approve or deny that first, so it's ordered from the right place."
     end
     return "Paste the tracking link or the order's link first." unless tracking_url.match?(SellerRequest::URL_FORMAT)
@@ -74,14 +78,14 @@ class Order < ApplicationRecord
     # Its hours, its every option (defaults for any not made), its colour (the first if none), where it comes from
     # and where it goes, all as they are now.
     def price_and_route
-      return unless console && project
+      return unless console && user
 
       @unknown_options = console.unknown_choices(prize_options)
       self.prize_options = console.choices_for(prize_options)
       self.prize_color = prize_color.presence || console.default_color.id
-      self.hours = console.hours_for(prize_options)
-      self.seller_url ||= project.seller_requests.find_by(prize:, status: "approved")&.url || console.url
-      self.address ||= project.user.address
+      self.hours = user.hours_for(console, prize_options)
+      self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url
+      self.address ||= user.address
     end
 
     def as_its_maker_sells_it
@@ -91,14 +95,20 @@ class Order < ApplicationRecord
       errors.add(:base, "The #{console.name} doesn't come with that.") if @unknown_options.present?
     end
 
-    def covered_by_approved_hours
-      return unless project && hours && errors.empty?
+    def ships_where_they_live
+      return unless console && user && errors.empty? && !user.ships_here?(console)
 
-      left = project.hours_to_spend
+      errors.add(:base, "The #{console.name} doesn't ship to #{Region.name(user.region)}, so it can't be bought there.")
+    end
+
+    def covered_by_approved_hours
+      return unless user && hours && errors.empty?
+
+      left = user.hours_to_spend
       errors.add(:base, "That's #{hours.to_f.round(1).to_s.delete_suffix(".0")} hours, and you've #{left.round(1).to_s.delete_suffix(".0")} approved to spend.") if hours > left
     end
 
     def addressed
-      errors.add(:base, "We need your address to post it. Share it through Hack Club first.") if project&.user&.needs_address?
+      errors.add(:base, "We need your address to post it. Share it through Hack Club first.") if user&.needs_address?
     end
 end

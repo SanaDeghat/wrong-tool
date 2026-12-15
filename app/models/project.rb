@@ -1,9 +1,12 @@
-# What someone pledged at the end of onboarding (their wrong tool, idea, prize, pace and when they build),
-# and how far they've got setting up to build it.
+# What someone pledged to build (their wrong tool, idea, pace and when they build), and how far they've got setting up
+# to build it. Someone can have a few: each counts its own Hackatime projects' hours and ships on its own, and every
+# one's approved hours add up to what they spend in the shop (User::Shopper), where the console they're working
+# towards is theirs, not a project's.
 class Project < ApplicationRecord
+  # The console, its colour and extras moved to the user (User::Shopper); the columns stay until they're dropped.
+  self.ignored_columns += %w[prize prize_color prize_options]
+
   TOOLS = %w[spreadsheet figma email ssh shaders other].freeze
-  # The console you're building for (Console), and the colour and extras you picked for it in the shop.
-  PRIZES = Console.ids
   PACES = [ 20, 45, 60, 120, 180 ].freeze
   BUILD_TIMES = [ "after school", "evening", "late night", "weekends" ].freeze
 
@@ -20,8 +23,9 @@ class Project < ApplicationRecord
   belongs_to :user
   has_many :ships, dependent: :destroy
   has_one :extension, dependent: :destroy
-  has_many :seller_requests, dependent: :destroy
-  has_many :orders, dependent: :destroy
+  # Bought or asked for while this was the project they were on, from before orders were theirs (User::Shopper).
+  has_many :seller_requests, dependent: :nullify
+  has_many :orders, dependent: :nullify
   has_one :pair_as_first, class_name: "Pair", foreign_key: :first_project_id, dependent: :destroy, inverse_of: :first_project
   has_one :pair_as_second, class_name: "Pair", foreign_key: :second_project_id, dependent: :destroy, inverse_of: :second_project
   # Shows on the leaderboard and your ship post.
@@ -30,20 +34,15 @@ class Project < ApplicationRecord
   # Renaming it to nothing puts back the name it had (your idea and tool).
   normalizes :name, with: ->(name) { name.strip.presence }
   normalizes :hackatime_projects, with: ->(names) { Array(names).map { |name| name.to_s.strip }.compact_blank.uniq }
-  normalizes :prize_options, with: ->(options) { Console.picks(options) }
 
   validates :tool, inclusion: { in: TOOLS }
-  validates :prize, inclusion: { in: PRIZES }
-  # Changing console drops the colour and extras, unless the new console has them too (grey, a 128 GB card).
-  before_validation :drop_picks_of_other_console, if: :will_save_change_to_prize?
-  validate :prize_color_is_one_it_comes_in
-  validate :prize_options_are_ones_it_offers
   validates :pace_minutes, inclusion: { in: PACES }
   validates :build_time, inclusion: { in: BUILD_TIMES }
   validates :tool_name, :idea, :signed_on, presence: true
   validates :name, length: { maximum: 80 }
   validate :screenshot_is_an_image
   validate :picking_hackatime_projects_you_have
+  validate :hackatime_projects_not_on_another_of_yours
   after_update_commit :refresh_streak, if: :saved_change_to_hackatime_projects?
 
   validates :repo_url, format: { with: %r{\Ahttps?://\S+\z}, message: "should be a link, like https://github.com/you/game" },
@@ -91,79 +90,36 @@ class Project < ApplicationRecord
     CODE.include?(tool) || (tool == "other" && tool_name.to_s.match?(CODE_NAMES))
   end
 
-  # The console you're building for.
-  def console
-    Console.find(prize)
+  # The console you're working towards, and what you've to spend on it: yours, whichever project you're on.
+  delegate :prize, :prize_color, :prize_options, :console, :console_color, :prize_name, :prize_choices,
+           :prize_configuration, :prize_price, :hours_needed, to: :user
+
+  # How many more hours your pick takes than you've built (on every project, less what you've spent).
+  delegate :hours_to_go, :hours_spent, :hours_to_spend, :hours_unspent_logged, :order_for, :claimable?, to: :user
+
+  # Your hours, less what you've spent, cover your pick. On its own, it's every project's hours.
+  def afford?(hours = user.hours_logged)
+    user.afford?(hours)
   end
 
-  # The colour of it you picked, or the first it comes in.
-  def console_color
-    console && (console.color(prize_color) || console.default_color)
-  end
-
-  # "ANBERNIC RG35XX Pro in transparent teal"
-  def prize_name
-    "#{console.full} in #{console_color.label}"
-  end
-
-  # The extras you picked, with the defaults for any you didn't: { "storage" => "128", "bag" => "no" }.
-  def prize_choices
-    console.choices_for(prize_options)
-  end
-
-  # "ANBERNIC RG35XX Pro in transparent teal, 128 GB card"
-  def prize_configuration
-    [ prize_name, console.extras_label(prize_options) ].compact.join(", ")
-  end
-
-  # What your pick costs, as its maker charges it (Console#price_for).
-  def prize_price
-    console.price_for(prize_options)
-  end
-
-  # The hours your pick takes (Console#hours_for: a promised prize is 10 as it comes; the rest is priced), and how
-  # many more that is than you've built.
-  def hours_needed
-    console.hours_for(prize_options)
-  end
-
-  def hours_to_go
-    [ (hours_needed - hours_unspent_logged).round(1), 0 ].max
-  end
-
-  # Your hours, less what you've spent, cover your pick.
-  def afford?(hours = hours_logged)
-    hours - hours_spent >= hours_needed
-  end
-
-  # The hours your ships got approved with: the most of any approved ship, since each counts every hour logged up to
-  # it (Ship#hours), and an admin can approve fewer (Ship#approved_hours). The shop spends them like money (Order).
+  # The hours this project's ships got approved with: the most of any approved ship, since each counts every hour
+  # logged up to it (Ship#hours), and an admin can approve fewer (Ship#approved_hours). Every project's add up to what
+  # its maker spends in the shop (User::Shopper#hours_approved).
   def hours_approved
     ships.select(&:approved?).map { |ship| ship.approved_hours || ship.hours }.max.to_f
   end
 
-  # What you've spent in the shop (orders made, not one being made), and what's left of your approved hours to spend.
-  def hours_spent
-    orders.select(&:persisted?).sum(&:hours).to_f
-  end
-
-  def hours_to_spend
-    [ (hours_approved - hours_spent).round(2), 0 ].max
-  end
-
-  # The hours you've logged that haven't been spent: what's working towards the next thing.
-  def hours_unspent_logged
-    [ hours_logged - hours_spent, 0 ].max
-  end
-
-  # Your order for a console, if you've bought one.
-  def order_for(prize_id)
-    orders.find { |order| order.persisted? && order.prize == prize_id }
-  end
-
-  # What's left to spend covers your pick as it's set up, and you've not bought one already.
-  def claimable?
-    order_for(prize).nil? && hours_to_spend >= hours_needed && !user.needs_address?
+  # The welcome back bonus's ask (Program::WELCOME_BACK): an approved ship of this game, sent in this round by the
+  # bonus's last day where you are, with enough hours built on it this round by the day it shipped. Hours from the
+  # first round don't count towards it, so shipping an old game again as it was earns nothing.
+  def welcome_back_earned?
+    offer = Program::WELCOME_BACK
+    zone = user.time_zone
+    open = Program::DATES.begin.in_time_zone(zone)..offer[:by].in_time_zone(zone).end_of_day
+    ships.any? do |ship|
+      ship.approved? && open.cover?(ship.created_at) &&
+        hours_in(Program::DATES.begin..user.local_date(ship.created_at)) >= offer[:build_hours]
+    end
   end
 
   # Where your hours come from: the Hackatime editor plugin if you're writing code, Lapse recordings otherwise.
@@ -304,7 +260,9 @@ class Project < ApplicationRecord
       return
     end
 
-    newest = available.reject { |project| hackatime_baseline.include?(project.name) }.select { |project| project.seconds.positive? }
+    taken = user.projects.reject { |other| other.id == id }.flat_map(&:hackatime_projects)
+    newest = available.reject { |project| hackatime_baseline.include?(project.name) || taken.include?(project.name) }
+                      .select { |project| project.seconds.positive? }
                       .max_by(&:seconds)
     return unless newest
 
@@ -314,18 +272,23 @@ class Project < ApplicationRecord
     newest.name
   end
 
-  # Hours on your linked Hackatime projects since Hackatime time started counting (Program::HACKATIME_START), to a
-  # tenth, from your synced streak days: the same days your weekly hours and the leaderboard count, so they always
-  # agree. Nothing until Hackatime's linked and a project picked. `refresh` brings the days up to date from Hackatime
-  # first (what we last saw, if it can't be reached right now).
+  # Hours on this project's linked Hackatime projects since Hackatime time started counting (Program::HACKATIME_START),
+  # to a tenth, from the synced streak days (each keeps how long went on each project: StreakActivity#project_seconds).
+  # Nothing until Hackatime's linked and a project picked. `refresh` brings the days up to date from Hackatime first
+  # (what we last saw, if it can't be reached right now).
   def hours_logged(refresh: false)
     return 0 unless tracking?
 
     @hours_logged = nil if refresh
     @hours_logged ||= begin
       refresh_hours if refresh
-      user.hours_in(Program::HACKATIME_START..)
+      hours_in(Program::HACKATIME_START..)
     end
+  end
+
+  # Hours on this project over some days, as of the last sync.
+  def hours_in(dates)
+    (user.streak_activities.for_range(dates).sum { |day| day.seconds_on(self) } / 3600.0).round(1)
   end
 
   # This program week (Program::WEEKS), as of the last streak sync. Nothing outside the program.
@@ -429,20 +392,12 @@ class Project < ApplicationRecord
       errors.add(:hackatime_projects, "don't include #{unknown.to_sentence} on Hackatime") if unknown.any?
     end
 
-    def drop_picks_of_other_console
-      self.prize_color = nil unless console&.color(prize_color)
-      self.prize_options = Console.picks(prize_options).select { |option, choice| console&.option(option)&.choice(choice) }
-    end
+    # A Hackatime project's hours can only go to one of your projects, or they'd count twice.
+    def hackatime_projects_not_on_another_of_yours
+      return unless user && will_save_change_to_hackatime_projects?
 
-    def prize_options_are_ones_it_offers
-      return if console.nil? || prize_options.blank?
-      unknown = console.unknown_choices(prize_options)
-      errors.add(:prize_options, "include #{unknown.to_sentence}, which the #{console.name} doesn't offer") if unknown.any?
-    end
-
-    def prize_color_is_one_it_comes_in
-      return if prize_color.blank? || console.nil?
-      errors.add(:prize_color, "isn't one the #{console.name} comes in") unless console.color(prize_color)
+      taken = user.projects.reject { |other| other.id == id }.flat_map(&:hackatime_projects) & hackatime_projects
+      errors.add(:hackatime_projects, "#{taken.to_sentence} #{taken.one? ? "is" : "are"} linked to another of your projects") if taken.any?
     end
 
     def screenshot_is_an_image

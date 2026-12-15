@@ -1,17 +1,17 @@
 <% content_for :title, "Start building · Wrong Tool" %>
 
-<%# Onboarding is a sheet too: four questions down column A (A1 → A4). The active row opens up, answered rows
+<%# Onboarding is a sheet too: questions down column A (platform, project, prize, then the pledge). The active row opens up, answered rows
     fold back into cells you can reopen, and the file name and formula bar keep a running receipt. %>
 <div class="spreadsheet onboarding"
      data-controller="onboarding"
-     data-action="pageshow@window->onboarding#resume"
+     data-action="pageshow@window->onboarding#resume keydown@window->onboarding#portalKey click->onboarding#advanceStory"
      data-onboarding-tools-value="<%= onboarding_tools.to_json %>"
      data-onboarding-code-names-value="<%= Project::CODE_NAMES.source %>"
      data-onboarding-engines-value="<%= onboarding_engines.to_json %>"
      data-onboarding-genres-value="<%= onboarding_genres.to_json %>"
      data-onboarding-twists-value="<%= onboarding_twists.to_json %>"
      data-onboarding-taken-value="<%= onboarding_taken_ideas.to_json %>"
-     data-onboarding-prizes-value="<%= onboarding_prizes.map { |prize| prize.slice(:id, :name, :full, :hours) }.to_json %>"
+     data-onboarding-prizes-value="<%= onboarding_prizes.map { |prize| prize.slice(:id, :name, :full, :cheer, :delivery, :hours) }.to_json %>"
      data-onboarding-hours-value="<%= hours_per_reward %>"
      data-onboarding-signed-in-value="<%= signed_in? %>"
      data-onboarding-project-url-value="<%= project_path %>"
@@ -21,7 +21,8 @@
      data-onboarding-check-ins-value="<%= onboarding_build_times.to_h.to_json %>"
      data-onboarding-program-value="<%= { start: program_dates.begin.iso8601, end: program_dates.end.iso8601 }.to_json %>"
      data-onboarding-sounds-value="<%= { first: asset_path("clippy-congratulate-1.mp3"), second: asset_path("clippy-congratulate-2.mp3") }.to_json %>">
-  <%= render "pages/app_bar", onboarding: true %>
+  <% steps = onboarding_steps %>
+  <%= render "pages/app_bar", onboarding: true, progress: "Step 1 of #{steps.size}" %>
   <%= render "pages/toolbar" %>
   <%= render "onboarding/formula_bar" %>
 
@@ -34,11 +35,15 @@
     </div>
 
     <div class="onboarding__rows">
-      <% onboarding_steps.each.with_index(1) do |step, number| %>
+      <% steps.each.with_index(1) do |step, number| %>
         <%= render "onboarding/row", step:, number: %>
       <% end %>
     </div>
+
+    <%= render "onboarding/portal" unless signed_in? %>
+    <%= render "onboarding/story" %>
   </div>
 
   <%= render "onboarding/tabs", project_open: current_user&.project.present? %>
+  <%= render "onboarding/handoff" unless signed_in? %>
 </div>

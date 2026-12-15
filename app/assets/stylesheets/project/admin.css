@@ -47,6 +47,11 @@
     white-space: pre-line;
   }
 
+  /* Their phone, under the address: couriers ask for one. */
+  .admin__phone {
+    display: block;
+  }
+
   /* An order whose owner's asked for another seller: it waits on that, so it stands out. */
   .admin__pending {
     display: block;

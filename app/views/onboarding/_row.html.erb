@@ -1,13 +1,13 @@
 <%# One question, one row. data-state is active (open), done (folded into a filled cell that reopens it) or
     locked (not reached yet). Steps are answered by tapping; there are no Next buttons. %>
 <%= tag.section class: "onboarding-row", aria: { labelledby: "onboarding-question-#{number}" },
-      data: { onboarding_target: "row", state: number == 1 ? "active" : "locked" } do %>
-  <span class="onboarding-row__header"><%= number %></span>
+      data: { onboarding_target: "row", step_name: step[:id], state: number == 1 ? "active" : "locked" } do %>
+  <span class="onboarding-row__header" data-onboarding-target="number"><%= number %></span>
 
   <button type="button" class="onboarding-row__summary" disabled
           data-onboarding-target="summary" data-action="onboarding#open" data-onboarding-step-param="<%= number %>">
     <span class="onboarding-row__label">
-      <span class="onboarding-row__cell">A<%= number %></span>
+      <span class="onboarding-row__cell" data-onboarding-target="cell">A<%= number %></span>
       <span class="onboarding-row__name"><%= step[:label] %></span>
     </span>
     <span class="onboarding-row__answer">
@@ -22,6 +22,6 @@
   </div>
 
   <div class="onboarding-row__stage">
-    <%= render "onboarding/steps/#{%w[tool idea prize commit][number - 1]}" %>
+    <%= render "onboarding/steps/#{step[:id]}" %>
   </div>
 <% end %>

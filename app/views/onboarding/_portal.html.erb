@@ -1,0 +1,88 @@
+<%# Clippy's portal, for anyone not signed in yet, before they sign: a cell cracks open onto Hack Club. Three scenes
+    (data-scene): real Hack Clubbers, real prizes from #treasure-cove, then what signing makes (a free Hack Club account),
+    with your email (the one field) and the hold that signs. Clippy narrates in his box; the form goes to Hack Club Auth with your email
+    as login_hint once you've held (onboarding#…, via the handoff). %>
+<div class="portal" data-onboarding-target="portal" data-scene="people" hidden>
+  <button type="button" class="portal__close" data-action="onboarding#closePortal">
+    <%= inline_svg_tag "icons/onboarding/arrow-back.svg", class: "icon", aria_hidden: true %>Back to my pledge
+  </button>
+
+  <%# Hack Club, as a sheet that zooms out from your game: your cell in the middle, Hack Clubbers and three facts around
+      it. A click while it moves settles it (onboarding#advanceStory). %>
+  <section class="portal__scene portal__scene--people" aria-labelledby="portal-people-title">
+    <div class="portal__people-head">
+      <h2 class="portal__title" id="portal-people-title">This is <em>Hack Club</em>.</h2>
+      <p class="portal__people-lead">The nonprofit that runs Wrong Tool and mails your prize: a community of teenagers who make things, like you.</p>
+    </div>
+    <div class="portal__wall">
+      <% portal_wall.each_with_index do |cell, index| %>
+        <% if cell == :you %>
+          <div class="portal__cell portal__cell--you" style="--i: <%= index %>">
+            <span class="portal__you-label">You</span>
+            <span class="portal__you-game" data-onboarding-target="portalYou">your game</span>
+          </div>
+        <% elsif cell[:big] %>
+          <div class="portal__cell portal__cell--fact" data-tone="<%= cell[:tone] %>" style="--i: <%= index %>">
+            <span class="portal__fact-big"><%= cell[:big] %></span>
+            <span class="portal__fact-small"><%= cell[:small] %></span>
+          </div>
+        <% else %>
+          <figure class="portal__cell portal__cell--photo" style="--i: <%= index %>"><%= image_tag cell[:image], alt: cell[:alt] %></figure>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="portal__scene portal__scene--treasure" aria-labelledby="portal-treasure-title">
+    <h2 class="portal__title" id="portal-treasure-title">The prizes are <em>real</em>.</h2>
+    <div class="portal__polaroids">
+      <% portal_prizes.each do |prize| %>
+        <figure class="portal__polaroid" <%= "data-ours" if prize[:from] == "wrong" %>>
+          <%= image_tag prize[:image], alt: prize[:what], loading: "lazy" %>
+          <figcaption><span class="portal__what"><%= prize[:what] %></span><span class="portal__from">#<%= prize[:from] %></span></figcaption>
+        </figure>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="portal__scene portal__scene--signup" aria-labelledby="portal-signup-title">
+    <h2 class="portal__title" id="portal-signup-title">One account for <em>all</em> of Hack Club.</h2>
+    <p class="portal__lead">Free. It's yours for Wrong Tool, every other Hack Club program, and the Slack.</p>
+
+    <%= form_tag "/auth/hackclub", class: "portal__form", novalidate: true,
+          data: { turbo: false, onboarding_target: "signInForm", action: "submit->onboarding#submitEmail" } do %>
+      <%= hidden_field_tag :origin, onboarding_path, id: nil %>
+      <%# Your email is the one thing to do here, so it's the one field: big, with the hold right under it. What comes
+          after (the code, then back here) is a quiet line below, not boxes that look like somewhere to type. %>
+      <div class="portal__field">
+        <label class="portal__field-label" for="onboarding-email">Your email</label>
+        <%= email_field_tag :login_hint, nil, id: "onboarding-email", class: "portal__email",
+              maxlength: 254, pattern: '[^\s@]+@[^\s@]+\.[^\s@]+', spellcheck: false, autocomplete: "email", autocapitalize: "off",
+              autocorrect: "off", inputmode: "email", enterkeyhint: "go", placeholder: "you@example.com",
+              aria: { describedby: "onboarding-email-note" },
+              data: { onboarding_target: "email", action: "input->onboarding#typeEmail", ph_mask: true } %>
+        <p class="portal__field-note" id="onboarding-email-note" aria-live="polite">
+          <span data-onboarding-target="emailNote">Hack Club emails you a 6-digit code here.</span>
+          <button type="button" class="portal__fix" hidden
+                  data-onboarding-target="emailFix" data-action="onboarding#fixEmail"></button>
+        </p>
+      </div>
+
+      <button type="button" class="portal__hold" disabled
+              data-onboarding-target="portalHold"
+              data-action="pointerdown->onboarding#holdStart pointerup->onboarding#holdEnd pointerleave->onboarding#holdEnd pointercancel->onboarding#holdEnd keydown->onboarding#holdKey keyup->onboarding#holdKeyEnd click->onboarding#holdClick contextmenu->onboarding#holdClick">
+        <span class="portal__hold-fill" data-onboarding-target="portalHoldFill"></span>
+        <span class="portal__hold-label" data-onboarding-target="portalHoldLabel">Hold to sign your pledge</span>
+      </button>
+
+      <ol class="portal__next" aria-label="What happens next">
+        <li>Hold to sign</li>
+        <li>Type the code from your inbox <span class="portal__next-note">new? your name and birthday too (it's for teens)</span></li>
+        <li>Back here: pledge signed, Day 1 <span class="portal__next-note">keep this tab open</span></li>
+      </ol>
+      <% if alert %>
+        <p class="portal__error" role="alert"><%= alert %></p>
+      <% end %>
+    <% end %>
+  </section>
+</div>
