@@ -213,7 +213,7 @@ export default class extends Controller {
   }
 
   #tagOf(id) {
-    if (this.#stateOf(id) === "unavailable") return this.publicValue ? "doesn't ship there" : "doesn't ship to you"
+    if (this.#stateOf(id) === "unavailable") return this.#console(id).sold_out ? "sold out" : this.publicValue ? "doesn't ship there" : "doesn't ship to you"
     if (this.publicValue) return ""
     const state = this.#stateOf(id)
     if (state === "locked") return `${hrs(this.#toGo(id))} to go`
@@ -291,6 +291,9 @@ export default class extends Controller {
     const console = this.#console(id)
     const state = this.#stateOf(id)
     const cost = `${hrs(this.#hoursOf(id))} hours`
+    if (state === "unavailable" && console.sold_out) {
+      return `the ${console.short} is sold out right now, so it's not in the shop. pick another one for now.`
+    }
     if (state === "unavailable") {
       const where = this.publicValue ? "there" : "to you"
       return `the ${console.short}'s store doesn't ship ${where}, so it's not in the shop${this.publicValue ? " for that region" : " for you"}. ` +

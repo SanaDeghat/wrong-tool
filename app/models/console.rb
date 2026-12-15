@@ -311,6 +311,20 @@ class Console
   # Its store ships it to that region (DELIVERED): if not, it isn't in the shop there, to pick or buy.
   def ships_to?(region = Region::DEFAULT) = @delivered.key?(region.to_s)
 
+  # Sold out at its store (Rails.configuration.x.sold_out): it isn't in the shop anywhere until it's back.
+  def sold_out? = Rails.configuration.x.sold_out.include?(id)
+
+  # In the shop for that region, to pick or buy: in stock, and its store ships there.
+  def available_in?(region = Region::DEFAULT) = !sold_out? && ships_to?(region)
+
+  # Why it isn't, as a sentence to finish: "The Mini Plus is sold out right now", or "The Switch 2 doesn't ship to
+  # India". Nil if it is.
+  def unavailable_because(region = Region::DEFAULT)
+    if sold_out? then "The #{name} is sold out right now"
+    elsif !ships_to?(region) then "The #{name} doesn't ship to #{Region.name(region)}"
+    end
+  end
+
   # Its price with these choices (defaults for any not made), delivered to a region (DELIVERED), with its extras at
   # what its maker charges for them. Somewhere it doesn't ship, the United States' price, so it still shows hours.
   def price_for(picked = {}, region = Region::DEFAULT)

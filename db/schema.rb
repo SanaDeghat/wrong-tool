@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -177,6 +177,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_050000) do
     t.text "address"
     t.string "tracking_url"
     t.bigint "user_id", null: false
+    t.text "notes"
+    t.bigint "notes_by_id"
+    t.datetime "notes_at"
+    t.index ["notes_by_id"], name: "index_orders_on_notes_by_id"
     t.index ["ordered_by_id"], name: "index_orders_on_ordered_by_id"
     t.index ["user_id", "prize"], name: "index_orders_on_user_id_and_prize", unique: true
     t.index ["user_id"], name: "index_orders_on_user_id"
@@ -562,6 +566,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_050000) do
   add_foreign_key "nudges", "users"
   add_foreign_key "orders", "projects"
   add_foreign_key "orders", "users"
+  add_foreign_key "orders", "users", column: "notes_by_id"
   add_foreign_key "orders", "users", column: "ordered_by_id"
   add_foreign_key "pairs", "projects", column: "first_project_id"
   add_foreign_key "pairs", "projects", column: "second_project_id"

@@ -2,7 +2,7 @@
 <%# One claim: who (with their email, for their address on Hack Club Auth), what exactly, where it goes (the address,
     and their phone from Hack Club Auth, which couriers ask for), where to order it from
     (and the other seller they've asked for, while nobody's decided: `ask`), the hours it took and when, then whatever
-    the table puts last (the form, or who ordered it). %>
+    the table puts last (the form, or who ordered it), and the staff's note on it, which only staff see. %>
 <% user = order.user %>
 <tr id="<%= dom_id(order) %>">
   <th scope="row">
@@ -34,4 +34,14 @@
   <td><%= project_hours(order.hours.to_f) %> hrs</td>
   <td><%= order.created_at.strftime("%b %-d") %></td>
   <%= yield %>
+  <td class="admin__notes">
+    <%= form_with url: note_admin_order_path(order), method: :patch, class: "admin__note-form", data: { turbo: false } do |form| %>
+      <%= form.text_area :notes, value: order.notes, rows: 2, maxlength: Order::NOTES_MAX, placeholder: "Leave a note for the team…",
+            class: "admin__note", aria: { label: "Notes on #{user.name.presence || user.public_name}'s #{order.console.name}" } %>
+      <%= form.button "Save note", class: "admin__button" %>
+    <% end %>
+    <% if order.notes_at %>
+      <small class="admin__muted">Last edited by <%= order.notes_by&.first_name.presence || "someone" %> · <%= order.notes_at.strftime("%b %-d") %></small>
+    <% end %>
+  </td>
 </tr>

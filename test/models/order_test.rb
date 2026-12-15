@@ -75,8 +75,8 @@ class OrderTest < ActiveSupport::TestCase
   test "an admin orders it once, with a link to follow it by, and Clippy DMs them" do
     approve(hours: 12)
     order = buy("miyoo")
-    assert_equal "Paste the tracking link or the order's link first.", order.ordered!(by: users(:ana), tracking_url: " ")
-    assert_equal "Paste the tracking link or the order's link first.", order.ordered!(by: users(:ana), tracking_url: "1Z999")
+    assert_equal "That isn't a link. Paste the tracking or order link, or leave it empty if there isn't one.",
+                 order.ordered!(by: users(:ana), tracking_url: "1Z999")
     assert order.reload.waiting?
 
     travel_to Time.utc(2026, 10, 20, 12) do
@@ -88,8 +88,18 @@ class OrderTest < ActiveSupport::TestCase
     assert_equal "That one's been ordered already.", order.ordered!(by: users(:ana), tracking_url: "https://ups.com/2")
 
     dm = enqueued_jobs.find { |job| job[:job] == SlackMessageJob && job[:args].first == "U0ORPHEUS" }
+    assert dm, "Clippy DMs them"
     assert_equal "Your Miyoo Mini Plus in gray, 64GB is ordered. It'll get to you from Miyoo's store.\n" \
                  ":clippy-excited: clippy is doing a little dance. :partyparrot:", dm[:args].second
+  end
+
+  test "with no link to follow it by, it's still ordered, and there's just no link" do
+    approve(hours: 12)
+    order = buy("miyoo")
+    assert_nil order.ordered!(by: users(:ana), tracking_url: "  ")
+    assert order.ordered?
+    assert_nil order.tracking_url
+    assert_nil order.tracking_host
   end
 
   test "asked for another seller, it waits on that, then goes from wherever's decided" do

@@ -16,9 +16,9 @@
         <p class="leaderboard__note">
           Each is a console someone claimed with the hours their ship got approved, exactly as they set it up. Order it
           from the link, to the address under it (as it was when they claimed, with their phone for the courier), then paste the tracking link (or the
-          order's link, until there's tracking) and mark it ordered: Clippy DMs them. If they've asked for it from another
+          order's link, until there's tracking, or nothing if there's neither) and mark it ordered: Clippy DMs them. If they've asked for it from another
           seller, decide that first, here or on <%= link_to "Sellers", admin_seller_requests_path %>: it decides where
-          it's ordered from.
+          it's ordered from. Notes are for the team (who to chase, what's odd about this one): only staff see them.
         </p>
         <% if flash[:alert] %><p class="leaderboard__note" role="alert"><%= flash[:alert] %></p><% end %>
       </header>
@@ -40,6 +40,7 @@
                     <th scope="col">Hours</th>
                     <th scope="col">Claimed</th>
                     <th scope="col"><%= orders.equal?(@waiting) ? "Tracking or order link" : "Ordered" %></th>
+                    <th scope="col">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -57,8 +58,8 @@
                       <% elsif order.waiting? %>
                         <td>
                           <%= form_with url: admin_order_path(order), method: :patch, class: "admin__approve", data: { turbo: false } do |form| %>
-                            <%= form.url_field :tracking_url, required: true, placeholder: "https://…", class: "admin__link",
-                                  aria: { label: "Tracking or order link for #{order.configuration}" }, autocomplete: "off" %>
+                            <%= form.url_field :tracking_url, placeholder: "https://… (optional)", class: "admin__link",
+                                  aria: { label: "Tracking or order link for #{order.configuration}, if there is one" }, autocomplete: "off" %>
                             <%= form.button "Mark ordered", class: "admin__button" %>
                           <% end %>
                         </td>
@@ -67,7 +68,7 @@
                           <%= order.ordered_by&.first_name.presence || "someone" %>
                           <small class="admin__muted">
                             <%= order.ordered_at.strftime("%b %-d") %>
-                            <% if order.tracking_url %>· <%= link_to order.tracking_host, order.tracking_url, target: "_blank", rel: "noopener noreferrer" %><% end %>
+                            <% if order.tracking_url %>· <%= link_to order.tracking_host, order.tracking_url, target: "_blank", rel: "noopener noreferrer" %><% else %>· no link<% end %>
                           </small>
                         </td>
                       <% end %>

@@ -121,16 +121,16 @@
             <% shelf.each_with_index do |tile, index| %>
               <% console = tile[:console] %>
               <%= form_with url: shop_path, method: :patch, class: "shop__tile", id: "shop-#{console.id}",
-                    data: { shop_target: "tile", console: console.id, group: (console.prize? ? "prize" : "more"), state: tile[:state],
+                    data: { shop_target: "tile", console: console.id, group: (console.prize? ? "prize" : "more"), state: tile[:state], sold_out: ("" if console.sold_out?),
                             yours: ("" if tile[:yours]), selected: ("" if tile == yours) }.compact do %>
                 <%= hidden_field_tag "project[prize]", console.id, id: "shop-#{console.id}-prize" %>
                 <% unavailable = tile[:state] == "unavailable" %>
                 <button class="shop__tile-button" data-action="click->shop#select"
-                        aria-label="<%= console.full %>, <%= unavailable ? "doesn't ship #{public ? "there" : "to you"}" : shop_hours(tile[:hours]) %>"
+                        aria-label="<%= console.full %>, <%= unavailable ? shop_unavailable_tag(console, public:) : shop_hours(tile[:hours]) %>"
                         aria-pressed="<%= tile[:yours] %>">
                   <span class="shop__tile-photo">
                     <%= image_tag console.image, alt: console.alt, class: "shop__tile-image" %>
-                    <% if unavailable %><span class="shop__tile-na" aria-hidden="true">#N/A</span><% end %>
+                    <% if unavailable %><span class="shop__tile-na" aria-hidden="true"><%= shop_unavailable_stamp(console) %></span><% end %>
                   </span>
                   <span class="shop__tile-name">
                     <span><%= console.full %></span>

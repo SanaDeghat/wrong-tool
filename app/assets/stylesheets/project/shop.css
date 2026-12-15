@@ -468,6 +468,7 @@
 
     .shop__tile-na {
       position: absolute;
+      white-space: nowrap;
       inset-inline-start: 50%;
       inset-block-start: 50%;
       display: block;

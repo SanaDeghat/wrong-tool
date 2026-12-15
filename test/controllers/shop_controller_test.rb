@@ -271,6 +271,28 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a sold-out console says so on its tile, can't be picked, and Clippy asks you to pick another if it's yours" do
+    sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
+    with_sold_out("miyoo") do
+      get shop_path
+      assert_select "#shop-miyoo[data-state=unavailable][data-sold-out][data-yours] .shop__tile-tag", "sold out"
+      assert_select "#shop-miyoo .shop__tile-na", "SOLD OUT"
+      assert_select "#shop-miyoo .shop__tile-cost", "#N/A"
+      assert_select ".shop__say [data-shop-target=typed]", /\Athe Mini Plus is sold out right now, so pick another one for now\./
+      miyoo = JSON.parse(css_select("[data-controller=shop]").first["data-shop-consoles-value"]).find { |console| console["id"] == "miyoo" }
+      assert_equal [ false, true ], miyoo.values_at("available", "sold_out")
+
+      patch shop_path, params: { project: { prize: "rg35xx" } }, as: :json
+      assert_response :success
+      patch shop_path, params: { project: { prize: "miyoo" } }, as: :json
+      assert_response :unprocessable_entity
+      assert_equal "The Mini Plus is sold out right now, so it isn't in the shop for you", response.parsed_body["error"]
+    end
+
+    get shop_path, params: {}
+    assert_select "#shop-miyoo[data-state=unavailable]", 0, "back in stock"
+  end
+
   private
     def approve_ship(hours:)
       projects(:orpheus).ships.create!(title: "Beat Sheet", description: "A rhythm game where every cell is a drum pad, built in Sheets.",

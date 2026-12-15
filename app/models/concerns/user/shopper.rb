@@ -143,9 +143,9 @@ module User::Shopper
     orders.find { |order| order.persisted? && order.prize == prize_id }
   end
 
-  # What's left to spend covers your pick as it's set up, it ships to you, and you've not bought one already.
+  # What's left to spend covers your pick as it's set up, it's in the shop for you, and you've not bought one already.
   def claimable?
-    console.present? && order_for(prize).nil? && ships_here?(console) && hours_to_spend >= hours_needed && !needs_address?
+    console.present? && order_for(prize).nil? && can_get?(console) && hours_to_spend >= hours_needed && !needs_address?
   end
 
   # Set while onboarding saves the prize you aim for (ProjectsController#create): that's a goal, not a purchase, so one
@@ -154,6 +154,9 @@ module User::Shopper
 
   # Its store ships it to where you live (Console#ships_to?): if not, it isn't in the shop for you.
   def ships_here?(console) = console.ships_to?(region)
+
+  # In the shop for you, to pick or buy (Console#available_in?): in stock, and it ships to where you live.
+  def can_get?(console) = console.available_in?(region)
 
   private
     def drop_picks_of_other_console
@@ -167,12 +170,12 @@ module User::Shopper
       errors.add(:prize_options, "include #{unknown.to_sentence}, which the #{console.name} doesn't offer") if unknown.any?
     end
 
-    # Picking one its store won't ship to where you live: no. (One you'd picked before you moved, or before it stopped
-    # shipping there, stays yours to look at, but can't be bought.)
+    # Picking one that's sold out, or that its store won't ship to where you live: no. (One you'd picked before it sold
+    # out, before you moved or before it stopped shipping there, stays yours to look at, but can't be bought.)
     def prize_ships_here
-      return if console.nil? || ships_here?(console)
+      return if console.nil? || can_get?(console)
 
-      errors.add(:base, "The #{console.name} doesn't ship to #{Region.name(region)}, so it isn't in the shop for you")
+      errors.add(:base, "#{console.unavailable_because(region)}, so it isn't in the shop for you")
     end
 
     def prize_color_is_one_it_comes_in

@@ -29,9 +29,9 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
     get admin_orders_path
     assert_select "tr##{dom_id(@order)} .admin__phone a[href='tel:+18025550142']", "+1 (802) 555-0142"
 
-    patch admin_order_path(@order), params: { tracking_url: "" }
-    assert @order.reload.waiting?, "not without a link to follow it by"
-    assert_equal "Paste the tracking link or the order's link first.", flash[:alert]
+    patch admin_order_path(@order), params: { tracking_url: "1Z999" }
+    assert @order.reload.waiting?, "not with something that isn't a link"
+    assert_equal "That isn't a link. Paste the tracking or order link, or leave it empty if there isn't one.", flash[:alert]
 
     patch admin_order_path(@order), params: { tracking_url: "https://www.ups.com/track?tracknum=1Z999" }
     assert_redirected_to admin_orders_path
@@ -43,7 +43,8 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select ".formula-bar__content", /0 to order/
-    assert_select "tr##{dom_id(@order)} form", 0
+    assert_select "tr##{dom_id(@order)} form[action=?]", admin_order_path(@order), 0, "nothing left to mark"
+    assert_select "tr##{dom_id(@order)} form[action=?]", note_admin_order_path(@order), 1, "but notes stay open"
     assert_select "tr##{dom_id(@order)} [data-decision=approved]", /Orpheus/
     assert_select "tr##{dom_id(@order)} a[href=?]", "https://www.ups.com/track?tracknum=1Z999", "ups.com"
 
@@ -111,6 +112,31 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
     patch admin_order_path(@order), params: { tracking_url: "https://www.ups.com/track?tracknum=1Z999" }
     assert_response :not_found
     assert @order.reload.waiting?
+  end
+
+  test "staff leave a note on an order for the team, and see who last edited it" do
+    sign_in_as(users(:orpheus))
+    get admin_orders_path
+    assert_select "tr##{dom_id(@order)} form[action=?] textarea[name=notes]", note_admin_order_path(@order)
+
+    patch note_admin_order_path(@order), params: { notes: "  Asked for a gift receipt. Check the colour with them first.  " }
+    assert_redirected_to admin_orders_path(anchor: dom_id(@order))
+    assert_equal [ "Asked for a gift receipt. Check the colour with them first.", users(:orpheus) ], @order.reload.values_at(:notes, :notes_by)
+    follow_redirect!
+    assert_select "tr##{dom_id(@order)} textarea[name=notes]", "Asked for a gift receipt. Check the colour with them first."
+    assert_select "tr##{dom_id(@order)} .admin__notes small", /Last edited by Orpheus/
+
+    patch note_admin_order_path(@order), params: { notes: "x" * (Order::NOTES_MAX + 1) }
+    assert_match(/too long/, flash[:alert])
+    patch note_admin_order_path(@order), params: { notes: "" }
+    assert_nil @order.reload.notes, "blank clears it"
+  end
+
+  test "only staff can leave notes" do
+    sign_in_as(users(:ana))
+    patch note_admin_order_path(@order), params: { notes: "hi" }
+    assert_response :not_found
+    assert_nil @order.reload.notes
   end
 
   private
