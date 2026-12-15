@@ -55,7 +55,9 @@ Rails.application.routes.draw do
     resources :metrics, only: :index
     resources :extensions, only: %i[index update]
     resources :seller_requests, only: %i[index update]
-    resources :orders, only: %i[index update]
+    resources :orders, only: %i[index update] do
+      patch :note, on: :member
+    end
     resources :projects, only: %i[index show]
     resources :users, only: %i[index update] do
       resource :impersonation, only: :create

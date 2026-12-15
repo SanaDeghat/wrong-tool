@@ -180,6 +180,15 @@ module ShopHelpers
     Console.alias_method(:hours_for, :hours_for_without_test)
     Console.remove_method(:hours_for_without_test)
   end
+
+  # As if these consoles were sold out at their stores (Console#sold_out?): tests start with none.
+  def with_sold_out(*ids)
+    was = Rails.configuration.x.sold_out
+    Rails.configuration.x.sold_out = ids
+    yield
+  ensure
+    Rails.configuration.x.sold_out = was
+  end
 end
 
 ActiveSupport::TestCase.include ShopHelpers

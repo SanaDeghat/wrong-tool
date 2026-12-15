@@ -47,6 +47,23 @@
     white-space: pre-line;
   }
 
+  /* The staff's note on an order: a small box and a save button, with who last edited it under them. */
+  .admin__note-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .admin__note {
+    inline-size: 220px;
+    min-block-size: 44px;
+    padding: 4px 6px;
+    border: 1px solid var(--border-header);
+    font: 12px var(--font-cell, inherit);
+    resize: vertical;
+  }
+
   /* Their phone, under the address: couriers ask for one. */
   .admin__phone {
     display: block;

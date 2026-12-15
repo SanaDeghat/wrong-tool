@@ -6,6 +6,9 @@
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Nothing's sold out unless a test says so (ShopHelpers#with_sold_out), so the shop's tests aren't about stock.
+  config.x.sold_out = []
+
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false
 

@@ -83,4 +83,31 @@ class RegionTest < ActiveSupport::TestCase
     user.prize = "steamdeck"
     assert user.valid?, "onboarding's pledge is a goal: it's let through"
   end
+
+  test "a sold-out console is in no one's shop: a pick from before stays, but nobody picks or buys one till it's back" do
+    user = users(:orpheus)
+    with_sold_out("miyoo") do
+      miyoo = Console.find("miyoo")
+      assert miyoo.sold_out?
+      assert_equal [ false ], Region.ids.map { |region| miyoo.available_in?(region) }.uniq
+      assert_equal "The Mini Plus is sold out right now", miyoo.unavailable_because("in")
+      assert_nil Console.find("rg35xx").unavailable_because
+
+      assert_equal "miyoo", user.prize
+      assert user.valid?, "their pick stays theirs"
+      assert_not user.claimable?
+      user.prize = "rg35xx"
+      user.save!
+      user.prize = "miyoo"
+      assert_not user.valid?
+      assert_equal [ "The Mini Plus is sold out right now, so it isn't in the shop for you" ], user.errors.full_messages
+
+      order = Order.new(user: user.reload, prize: "miyoo")
+      assert_not order.valid?
+      assert_equal "The Mini Plus is sold out right now, so it can't be bought.", order.problem
+      assert_not SellerRequest.new(user:, prize: "miyoo", url: "https://example.com/miyoo").valid?
+    end
+
+    assert Console.find("miyoo").available_in?("us"), "back in stock"
+  end
 end

@@ -110,9 +110,9 @@ class SellerRequest < ApplicationRecord
     end
 
     def in_the_shop_for_them
-      return unless user && console && !user.ships_here?(console)
+      return unless user && console && !user.can_get?(console)
 
-      errors.add(:base, "The #{console.name} doesn't ship to #{Region.name(user.region)}, so it isn't in the shop for you")
+      errors.add(:base, "#{console.unavailable_because(user.region)}, so it isn't in the shop for you")
     end
 
     def not_ordered_yet

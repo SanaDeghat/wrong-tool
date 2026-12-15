@@ -25,6 +25,10 @@ module WrongTool
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # Consoles sold out at their store (Console#sold_out?): on the shelf as sold out, and nobody can pick or buy one
+    # until it's back. Take an id out when it's back in stock. (Tests start with none: see config/environments/test.rb.)
+    config.x.sold_out = %w[miyoo]
+
     # Before posthog-rails' PostHog::Rails::RequestContext, which it also puts before ShowExceptions, but later.
     config.middleware.insert_before ActionDispatch::ShowExceptions, PosthogSessionCookie
   end

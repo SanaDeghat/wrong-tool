@@ -12,9 +12,9 @@ module ShopHelper
   # or ship again, so they're approved), ready (what's left of your approved hours covers it: buy it) and shipping
   # (bought: in the queue, then ordered). Approved hours are spent like money, on one of each console. What each
   # says in the tile's corner.
-  # Unavailable: its store won't ship it to where you live (Console#ships_to?), so it can't be picked or bought, and
-  # the tile reads like a sheet's #N/A cell.
-  TAGS = { "unlocked" => "ship first", "ready" => "ready", "unavailable" => "doesn't ship to you" }.freeze
+  # Unavailable: sold out, or its store won't ship it to where you live (Console#available_in?), so it can't be
+  # picked or bought, and the tile reads like a sheet's error cell (shop_unavailable_tag says which).
+  TAGS = { "unlocked" => "ship first", "ready" => "ready" }.freeze
   CLAIMED_TAGS = { "waiting" => "in the queue", "ordered" => "ordered" }.freeze
 
   # Where the shop's hours are for (Region): where you live, by your address, or for someone just looking, the region
@@ -39,10 +39,10 @@ module ShopHelper
       end
       hours = order ? order.hours.to_f : project.user.hours_for(console, choices)
       to_go = [ (hours - project.hours_unspent_logged).round(1), 0 ].max
-      state = shop_state(project, order:, hours:, available: console.ships_to?(region))
+      state = shop_state(project, order:, hours:, available: console.available_in?(region))
       { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:,
         color: order&.color || (yours ? project.console_color : console.default_color), order: order&.status,
-        tag: shop_tag(project, state, to_go, order) }
+        tag: shop_tag(project, state, to_go, order, console) }
     end
   end
 
@@ -50,9 +50,10 @@ module ShopHelper
     region = shop_region
     Console.by_hours(region).each_with_index.map do |console, index|
       choices = console.default_choices
-      available = console.ships_to?(region)
+      available = console.available_in?(region)
       { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices, region), to_go: 0,
-        state: available ? "locked" : "unavailable", color: console.default_color, order: nil, tag: available ? "" : "doesn't ship there" }
+        state: available ? "locked" : "unavailable", color: console.default_color, order: nil,
+        tag: available ? "" : shop_unavailable_tag(console, public: true) }
     end
   end
 
@@ -81,15 +82,26 @@ module ShopHelper
     end
   end
 
-  def shop_tag(project, state, to_go, order)
+  def shop_tag(project, state, to_go, order, console = nil)
     case state
     when "locked" then "#{project_hours(to_go)} to go"
     when "shipping" then CLAIMED_TAGS.fetch(order.status)
-    when "unavailable" then TAGS.fetch(state)
+    when "unavailable" then shop_unavailable_tag(console)
     when "unlocked" then project.shipped? ? "ship again" : TAGS.fetch(state)
     else TAGS.fetch(state)
     end
   end
+
+  # Why a tile can't be had, in its corner: "sold out" everywhere, or "doesn't ship to you" (or, just looking,
+  # "doesn't ship there").
+  def shop_unavailable_tag(console, public: false)
+    return "sold out" if console.sold_out?
+
+    public ? "doesn't ship there" : "doesn't ship to you"
+  end
+
+  # "SOLD OUT" or "#N/A": what's stamped across a tile that can't be had.
+  def shop_unavailable_stamp(console) = console.sold_out? ? "SOLD OUT" : "#N/A"
 
   # "12 hrs"
   def shop_hours(hours)
@@ -151,6 +163,8 @@ module ShopHelper
       else "your #{name} is bought. someone will order it soon."
       end
       project.hours_to_spend.positive? ? "#{bought} #{to_spend} hours left to spend." : "#{bought} :yay:"
+    elsif console.sold_out?
+      "the #{console.name} is sold out right now, so pick another one for now. what you've built still counts for whichever you pick."
     elsif !project.user.ships_here?(console)
       "the #{console.name}'s store doesn't ship to #{Region.name(project.user.region).sub(/\ARest of world\z/, "where you are")}, so pick another one. " \
         "if we can't get a prize to you, you'll get a grant to buy it locally."
@@ -209,7 +223,7 @@ module ShopHelper
 
   # How Clippy feels (a mood in mascot/clippy.js).
   def shop_mood(project)
-    if project.console && !project.user.ships_here?(project.console) then "attention"
+    if project.console && !project.user.can_get?(project.console) then "attention"
     elsif project.claimable? || project.afford? then "happy"
     elsif !project.tracking? then "attention"
     else "idle"
@@ -223,7 +237,7 @@ module ShopHelper
       console = tile[:console]
       { id: console.id, name: console.full, short: console.name, maker: console.maker, kind: console.kind, prize: console.prize?, screen: console.screen,
         blurb: console.blurb, image: image_path(console.image), alt: console.alt, site: console.site, vendor: console.vendor.name, url: console.url, cell: tile[:cell],
-        available: console.ships_to?(region),
+        available: console.available_in?(region), sold_out: console.sold_out?,
         colors: console.colors.map { |color| { id: color.id, name: color.name, hex: color.hex, clear: color.clear } },
         options: console.options.map do |option|
           { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name } } }
