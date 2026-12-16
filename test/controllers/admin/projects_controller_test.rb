@@ -37,7 +37,7 @@ class Admin::ProjectsControllerTest < ActionDispatch::IntegrationTest
     get admin_project_path(@ana)
     assert_response :success
     assert_select "h1", "Pong in Figma"
-    assert_select ".leaderboard__note", /By\s+Ana Lovelace \(ana@hackclub\.com, pixelana on Slack\), signed Sep 30, in Europe\/Lisbon/m
+    assert_select ".leaderboard__note", /By\s+Ana Lovelace \(ana@hackclub\.com, pixelana on Slack\), signed Dec 14, in Europe\/Lisbon/m
     assert_select ".admin__tile", text: /Hours\s*2\.2\s*2\.2 of \d+ hrs/m
     assert_select ".admin__tile", text: /Streak\s*1\s*2 days built/m
     assert_select ".admin__tile", text: /Ship\s*Not yet\s*can ship/m

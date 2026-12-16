@@ -38,6 +38,29 @@ class NudgeTest < ActiveSupport::TestCase
     @user.nudges.create!(kind:, arm:, delivered: true, sent_at: at)
   end
 
+  test "someone from the first round who hasn't come back hears nothing from Clippy, until they build this round" do
+    @user.project.update!(signed_on: Date.new(2026, 9, 30))
+    Hackatime.stubbed_spans = {}
+    assert_not @user.reload.in_this_round?
+    assert_nil deliver
+    assert_empty @sent
+
+    Hackatime.stubbed_spans = { "1001" => [ span(at_slot(7, hour: 17), 90) ] }
+    assert deliver, "building this round is coming back"
+    assert @user.reload.in_this_round?
+    assert_equal 1, @sent.size
+  end
+
+  test "pledging a game this round is joining it, built or not" do
+    Hackatime.stubbed_spans = {}
+    assert @user.reload.in_this_round?, "the fixture's game was pledged on the round's first day"
+    @user.project.update!(signed_on: Program::DATES.begin - 1)
+    assert_not @user.reload.in_this_round?
+    @user.projects.create!(tool: "email", tool_name: "Email", idea: "a mystery", pace_minutes: 20, build_time: "evening",
+                           signed_on: Program::DATES.begin + 1)
+    assert @user.reload.in_this_round?
+  end
+
   def span(at, minutes)
     { "start_time" => at.to_f, "end_time" => (at + minutes.minutes).to_f, "duration" => minutes * 60 }
   end
