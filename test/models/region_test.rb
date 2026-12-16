@@ -110,4 +110,20 @@ class RegionTest < ActiveSupport::TestCase
 
     assert Console.find("miyoo").available_in?("us"), "back in stock"
   end
+
+  test "the ROG Xbox Ally is each region's Xbox price, India included, with the Ally X as an upgrade" do
+    ally = Console.find("rogally")
+    assert_equal({ "us" => 120, "ca" => 111, "uk" => 128, "eu" => 129, "au" => 128, "in" => 152 },
+                 Region.ids.select { |region| ally.ships_to?(region) }.to_h { |region| [ region, ally.hours_for({}, region) ] })
+    assert_not ally.ships_to?("xx")
+    assert_equal 200, ally.hours_for({ "model" => "allyx" }, "us"), "$400 more, at $5 an hour"
+    assert_equal "ally X upgrade: black, 24GB, 1TB", ally.extras_label({ "model" => "allyx" })
+    assert_nil ally.extras_label, "the Ally as it comes"
+  end
+
+  test "a gift card can be for the Nintendo eShop, the same price as the rest" do
+    card = Console.find("giftcard")
+    assert_equal "Nintendo eShop", card.option("store").choice("nintendo").name
+    assert_equal card.hours_for({ "store" => "steam", "amount" => "25" }), card.hours_for({ "store" => "nintendo", "amount" => "25" })
+  end
 end
