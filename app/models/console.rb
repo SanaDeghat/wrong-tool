@@ -15,8 +15,9 @@ class Console
 
   # One of a maker's extras: what it adds to the price (0 for what's included), and, where picking it means buying
   # from somewhere else (a gift card's store), who sells it: { name:, url: }.
-  Choice = Data.define(:id, :name, :price, :seller) do
-    def initialize(id:, name:, price: 0, seller: nil) = super(id:, name:, price:, seller: seller && Vendor.new(**seller))
+  # `note`: what Clippy says when you pick it (a catch worth knowing first).
+  Choice = Data.define(:id, :name, :price, :seller, :note) do
+    def initialize(id:, name:, price: 0, seller: nil, note: nil) = super(id:, name:, price:, seller: seller && Vendor.new(**seller), note:)
   end
 
   # A choice to make, one way or another: storage, a bag. `default` is the choice you get without saying.
@@ -82,6 +83,12 @@ class Console
   SALES = {
     # ASUS India, Dec 16, 2026: ₹59,990 (M.R.P. ₹83,990; Xbox's price ₹69,990), at Wise's rate. No end date given.
     "rogally" => { "in" => 650.24 }
+  }.freeze
+
+  # Choices that cost more together than apart, in US dollars: an Epic card starts at $15 (Fortnite gift cards come in
+  # $15, $30, $50, $100 or $15 to $150), so a small Epic one is a $15 card, $5 (an hour) over a small Steam one.
+  TOGETHER = {
+    "giftcard" => { { "store" => "epic", "amount" => "10" } => 5 }
   }.freeze
 
   # From this many hours, a console's hours are rounded up to the next 5 (hours_for): 111 is 115. Under it they're as
@@ -241,7 +248,9 @@ class Console
         # Games Store) and Nintendo's through retailers. No GOG: it sells no gift cards, only games given as gifts.
         options: [ { id: "store", label: "Store", choices: [
                      { id: "steam", name: "Steam" },
-                     { id: "epic", name: "Epic Games", seller: { name: "Epic's retailers", url: "https://www.epicgames.com/redeem" } },
+                     { id: "epic", name: "Epic Games", seller: { name: "Epic's retailers", url: "https://www.epicgames.com/redeem" },
+                       note: "heads up: epic cards are fortnite gift cards, and they only redeem on an epic account that pays in US dollars. " \
+                             "check yours before you buy. epic doesn't sell cards as small as steam's, so a small one takes an hour more." },
                      { id: "nintendo", name: "Nintendo eShop", seller: { name: "Nintendo's retailers", url: "https://www.nintendo.com/us/giftcards/" } } ] },
                    # The amount is its id in dollars, for whoever orders it; the shop only ever shows hours.
                    { id: "amount", label: "Size", choices: [ { id: "10", name: "Small" }, { id: "25", name: "Medium", price: 15 },
@@ -274,7 +283,7 @@ class Console
     # The Ally X is the upgrade: 24GB and 1TB for $400 more, what it costs over the Ally in the US. It only comes in
     # black (the Ally only in white), which its choice says, so whoever orders it knows.
     new(id: "rogally", maker: "ASUS", name: "ROG Xbox Ally", short: "ROG Ally", kind: "handheld", screen: "7″",
-        blurb: "A Windows handheld built with Xbox: a 7-inch 120Hz screen, Xbox controls, and your PC games and Game Pass on it.",
+        blurb: "An Xbox you can take anywhere: a Windows handheld with Xbox grips and buttons, and Game Pass and your Steam games on it.",
         image: "prizes/rog-xbox-ally.webp", alt: "ASUS ROG Xbox Ally handheld in white",
         url: "https://www.xbox.com/en-US/handhelds/rog-xbox-ally",
         colors: [ { id: "white", name: "White", hex: "#f2f2f0" } ],
@@ -393,7 +402,9 @@ class Console
   # price_for, hours_for and hours_table, with or without a sale. (Positional, so a braceless hash of choices, as in
   # hours_for("amount" => "100"), is never read as keywords.)
   def priced(picked, region, sale)
-    extras = choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }
+    choices = choices_for(picked)
+    extras = choices.sum { |option_id, choice_id| option(option_id).choice(choice_id).price } +
+             TOGETHER.fetch(id, {}).sum { |together, price| together <= choices ? price : 0 }
     base = (sale && sale_price(region)) || @delivered[region.to_s] || @delivered.fetch(Region::DEFAULT)
     (base + extras).round(2)
   end
@@ -432,6 +443,13 @@ class Console
   def site = URI(vendor.url).host
 
   # The extras that cost something, for a sentence: "128 GB card, with a bag".
+  # A gift card as whoever orders it needs it: "$15 Epic Games gift card". Its price is its face value (DELIVERED, its
+  # size and TOGETHER), so that's what to buy.
+  def card_label(picked = {})
+    store = option("store").choice(choices_for(picked)["store"]).name
+    "$#{price_for(picked).round} #{store} gift card"
+  end
+
   def extras_label(picked = {})
     choices_for(picked).filter_map { |option_id, choice_id| (choice = option(option_id).choice(choice_id)).price.positive? ? choice.name.downcase_first : nil }
                        .join(", ").presence

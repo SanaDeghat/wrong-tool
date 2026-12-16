@@ -230,6 +230,18 @@ class Review::ShipsControllerTest < ActionDispatch::IntegrationTest
     assert @ship.reload.in_review?
   end
 
+  test "admins review their own ships too, marked as theirs" do
+    Rails.configuration.x.admin_slack_ids = [ "U0ANA" ]
+    sign_in_as(users(:ana))
+    get review_root_path
+    assert_select "tr##{dom_id(@ship)} a[href=?]", review_ship_path(@ship)
+    assert_select "tr##{dom_id(@ship)}", text: /\(yours\)/
+
+    get review_ship_path(@ship)
+    assert_response :success
+    assert_select "form[action=?]", review_ship_decisions_path(@ship)
+  end
+
   test "fraud reviewers land in the fraud check, score it, and can't decide it" do
     users(:orpheus).update!(review_roles: [ "fraud" ])
     Rails.configuration.x.admin_slack_ids = []

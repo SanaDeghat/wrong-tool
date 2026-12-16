@@ -76,8 +76,16 @@ class RegionTest < ActiveSupport::TestCase
     assert_not order.valid?
     assert_equal "The Switch 2 doesn't ship to India, so it can't be bought there.", order.problem
 
-    ask = SellerRequest.new(user:, prize: "switch2", url: "https://example.com/switch2")
-    assert_not ask.valid?
+    ask = SellerRequest.create!(user:, prize: "switch2", url: "https://example.com/switch2")
+    assert_not user.can_get?(Console.find("switch2")), "asked isn't approved"
+    ask.decide!("approved", by: users(:ana), hours: 110)
+    ask.respond!(true)
+    user = User.find(user.id)
+    assert user.can_get?(Console.find("switch2")), "another seller that ships to India: it's in their shop"
+    assert_equal 110, user.hours_for(Console.find("switch2"))
+    user.prize = "switch2"
+    assert user.valid?
+    user.reload
 
     user.pledging = true
     user.prize = "steamdeck"
@@ -105,7 +113,7 @@ class RegionTest < ActiveSupport::TestCase
       order = Order.new(user: user.reload, prize: "miyoo")
       assert_not order.valid?
       assert_equal "The Mini Plus is sold out right now, so it can't be bought.", order.problem
-      assert_not SellerRequest.new(user:, prize: "miyoo", url: "https://example.com/miyoo").valid?
+      assert SellerRequest.new(user:, prize: "miyoo", url: "https://example.com/miyoo").valid?, "another seller might have it"
     end
 
     assert Console.find("miyoo").available_in?("us"), "back in stock"
@@ -142,6 +150,16 @@ class RegionTest < ActiveSupport::TestCase
     assert_equal 155, ally.regular_hours_for({}, "in"), "₹69,990, Xbox's price"
     assert_equal 120, ally.regular_hours_for({}, "us")
     assert_equal ally.regular_hours_for({ "model" => "allyx" }, "in") - 80, ally.regular_hours_for({}, "in")
+  end
+
+  test "a small Epic card is $15, the smallest Epic sells: an hour more than a small Steam one; the rest the same" do
+    card = Console.find("giftcard")
+    assert_equal [ 2, 3, 2 ], %w[steam epic nintendo].map { |store| card.hours_for({ "store" => store, "amount" => "10" }) }
+    assert_equal [ 5, 5, 5 ], %w[steam epic nintendo].map { |store| card.hours_for({ "store" => store, "amount" => "25" }) }
+    assert_equal "$15 Epic Games gift card", card.card_label({ "store" => "epic", "amount" => "10" })
+    assert_equal "$100 Steam gift card", card.card_label({ "amount" => "100" })
+    assert_match "US dollars", card.option("store").choice("epic").note
+    assert_no_match(/\$\d/, card.option("store").choice("epic").note, "the shop's data is hours, never prices")
   end
 
   test "a gift card can be for the Nintendo eShop, the same price as the rest" do

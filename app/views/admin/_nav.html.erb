@@ -3,4 +3,6 @@
   <% [ { label: "Admin", path: admin_root_path }, *admin_pages ].each do |page| %>
     <%= link_to page[:label], page[:path], aria: { current: ("page" if current_page?(page[:path])) } %>
   <% end %>
+  <%# Over to the shop, as people see it (an admin can pick the country it ships to there). %>
+  <%= link_to "Shop ↗", shop_path, class: "admin__nav-shop" %>
 </nav>

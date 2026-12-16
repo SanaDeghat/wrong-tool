@@ -28,7 +28,8 @@ class SellerRequest < ApplicationRecord
   validates :url, format: { with: URL_FORMAT, message: "isn't a link to a listing" },
                   length: { maximum: URL_MAX }
   validates :hours, numericality: { greater_than: 0, less_than: 1000 }, allow_nil: true
-  validate :not_the_shops_seller, :one_live_ask_per_console, :not_ordered_yet, :in_the_shop_for_them, on: :create
+  # Sold out or not shipped to them is fine: another seller that has it is how they'd get it (User::Shopper#can_get?).
+  validate :not_the_shops_seller, :one_live_ask_per_console, :not_ordered_yet, on: :create
 
   scope :pending, -> { where(status: "pending") }
   scope :decided, -> { where.not(status: "pending") }
@@ -109,11 +110,6 @@ class SellerRequest < ApplicationRecord
       errors.add(:base, "There's a link in for the #{console&.name} already")
     end
 
-    def in_the_shop_for_them
-      return unless user && console && !user.can_get?(console)
-
-      errors.add(:base, "#{console.unavailable_because(user.region)}, so it isn't in the shop for you")
-    end
 
     def not_ordered_yet
       return unless user&.orders&.ordered&.exists?(prize:)

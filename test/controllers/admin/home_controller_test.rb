@@ -18,7 +18,7 @@ class Admin::HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "/admin", admin_root_path
     assert_select ".admin__nav a[aria-current=page]", "Admin"
-    assert_equal [ "Admin", "Orders", "Review", "Fraud check", "Extensions", "Sellers", "Projects", "People", "Numbers", "Bandit", "Blazer" ], css_select(".admin__nav a").map(&:text)
+    assert_equal [ "Admin", "Orders", "Review", "Fraud check", "Extensions", "Sellers", "Projects", "People", "Numbers", "Bandit", "Blazer", "Shop ↗" ], css_select(".admin__nav a").map(&:text)
     assert_select ".formula-bar__content", /3 waiting/
     assert_select "a.admin__tile[href=?][data-waiting]", admin_extensions_path, /Extensions\s*1\s*waiting/
     assert_select "a.admin__tile[href=?][data-waiting]", admin_seller_requests_path, /Sellers\s*2\s*waiting/

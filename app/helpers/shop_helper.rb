@@ -39,7 +39,7 @@ module ShopHelper
       end
       hours = order ? order.hours.to_f : project.user.hours_for(console, choices)
       to_go = [ (hours - project.hours_unspent_logged).round(1), 0 ].max
-      state = shop_state(project, order:, hours:, available: console.available_in?(region))
+      state = shop_state(project, order:, hours:, available: project.user.can_get?(console))
       sale = shop_sale(console, region, project.user) unless order
       { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:, sale:,
         was: (console.regular_hours_for(choices, region) if sale),
@@ -180,11 +180,12 @@ module ShopHelper
       else "your #{name} is bought. someone will order it soon."
       end
       project.hours_to_spend.positive? ? "#{bought} #{to_spend} hours left to spend." : "#{bought} :yay:"
-    elsif console.sold_out?
-      "the #{console.name} is sold out right now, so pick another one for now. what you've built still counts for whichever you pick."
-    elsif !project.user.ships_here?(console)
+    elsif !project.user.can_get?(console) && console.sold_out?
+      "the #{console.name} is sold out right now, so pick another one for now. what you've built still counts for whichever you pick. " \
+        "know a seller that has it? send a link with another seller."
+    elsif !project.user.can_get?(console)
       "the #{console.name}'s store doesn't ship to #{Region.name(project.user.region).sub(/\ARest of world\z/, "where you are")}, so pick another one. " \
-        "if we can't get a prize to you, you'll get a grant to buy it locally."
+        "if we can't get a prize to you, you'll get a grant to buy it locally. know a seller that ships to you? send a link with another seller."
     elsif project.claimable?
       "#{to_spend} hours to spend. that covers the #{name}, so it's yours to buy. :yay:"
     elsif picked
@@ -255,10 +256,10 @@ module ShopHelper
       console = tile[:console]
       { id: console.id, name: console.full, short: console.name, maker: console.maker, kind: console.kind, prize: console.prize?, screen: console.screen,
         blurb: console.blurb, image: image_path(console.image), alt: console.alt, site: console.site, vendor: console.vendor.name, url: console.url, cell: tile[:cell],
-        available: console.available_in?(region), sold_out: console.sold_out?, sale: shop_sale(console, region, user),
+        available: user ? user.can_get?(console) : console.available_in?(region), sold_out: console.sold_out?, sale: shop_sale(console, region, user),
         colors: console.colors.map { |color| { id: color.id, name: color.name, hex: color.hex, clear: color.clear } },
         options: console.options.map do |option|
-          { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name, seller: choice.seller&.to_h, usd: shop_card_usd(console, option, choice) }.compact } }
+          { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name, seller: choice.seller&.to_h, usd: shop_card_usd(console, option, choice), note: choice.note }.compact } }
         end,
         hours: user ? user.hours_table(console) : console.hours_table(region) }
     end

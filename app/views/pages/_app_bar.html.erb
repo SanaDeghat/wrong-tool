@@ -61,6 +61,11 @@
       <%= inline_svg_tag "icons/arrow-drop-down.svg", class: "icon", aria_hidden: true %>
     </button>
 
+    <%# Staff: over to where their work is, from anywhere (ApplicationHelper#staff_link). %>
+    <% if (staff = staff_link(user || (current_user if signed_in?))) %>
+      <%= link_to staff[:label], staff[:path], class: "app-bar__staff-link", title: staff[:title] %>
+    <% end %>
+
     <% if onboarding %>
       <% if new_game %>
         <%= render "pages/new_game_button" %>

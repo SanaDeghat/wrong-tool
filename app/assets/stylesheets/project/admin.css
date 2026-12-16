@@ -393,6 +393,12 @@
         color: var(--text-primary);
       }
     }
+
+    /* Out to the shop, at the far end. */
+    .admin__nav-shop {
+      margin-inline-start: auto;
+      font-weight: 600;
+    }
   }
 
   .admin__table--extensions {
