@@ -137,7 +137,7 @@ module OnboardingHelper
       { id: console.id, name: target.label, full: console.full, tier: target.tier, goal: target.goal, need: target.need,
         example: target.example_sentence, example_title: target.example_title, example_where: target.example_where,
         shot: target.shot, image: target.image, alt: console.alt,
-        kind: target.gift_card? ? "for Steam, GOG, Epic or Nintendo" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
+        kind: target.gift_card? ? "for Steam, Epic or Nintendo" : "#{article_for(console.kind_label)} #{console.kind_label.downcase}",
         cheer: target.gift_card? ? "Gift cards!" : "The #{target.label}!",
         delivery: target.gift_card? ? "sends it to your email" : "mails it to you", hours: onboarding_estimate(console.hours_for) }
     end

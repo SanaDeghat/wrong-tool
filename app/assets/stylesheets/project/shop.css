@@ -432,6 +432,70 @@
     display: none;
   }
 
+  /* On sale (Console::SALES): a green stamp on the photo, like #N/A's, and the old hours struck through. */
+  .shop__tile-sale {
+    display: none;
+  }
+
+  .shop__tile[data-sale]:not([data-state="unavailable"]) {
+    .shop__tile-sale {
+      position: absolute;
+      inset-inline-start: -10px;
+      inset-block-start: -4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3px 8px 2px;
+      border: 1.5px solid var(--green);
+      background: var(--green-50);
+      color: var(--green);
+      font-family: var(--font-mono);
+      line-height: 1.05;
+      transform: rotate(-8deg);
+      box-shadow: 2px 2px 0 var(--green);
+      animation: shop-sale-wiggle 4s ease-in-out infinite;
+
+      b {
+        font-size: 15px;
+        letter-spacing: 0.08em;
+      }
+
+      small {
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+    }
+
+    .shop__tile-foot {
+      background: var(--green-50);
+    }
+
+    .shop__tile-cost {
+      color: var(--green);
+    }
+  }
+
+  .shop__tile-was {
+    margin-inline-end: 2px;
+    font-weight: 500;
+    color: var(--grey-600);
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--red);
+  }
+
+  @keyframes shop-sale-wiggle {
+    0%, 88%, 100% { transform: rotate(-8deg); }
+    92% { transform: rotate(-3deg) scale(1.06); }
+    96% { transform: rotate(-11deg) scale(1.06); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shop__tile-sale {
+      animation: none !important;
+    }
+  }
+
   .shop__tile[data-state="unavailable"] {
     .shop__tile-button {
       background:

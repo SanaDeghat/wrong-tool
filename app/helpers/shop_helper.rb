@@ -40,7 +40,9 @@ module ShopHelper
       hours = order ? order.hours.to_f : project.user.hours_for(console, choices)
       to_go = [ (hours - project.hours_unspent_logged).round(1), 0 ].max
       state = shop_state(project, order:, hours:, available: console.available_in?(region))
-      { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:,
+      sale = shop_sale(console, region, project.user) unless order
+      { console:, cell: shop_cell(console, index), yours:, choices:, hours:, to_go:, state:, sale:,
+        was: (console.regular_hours_for(choices, region) if sale),
         color: order&.color || (yours ? project.console_color : console.default_color), order: order&.status,
         tag: shop_tag(project, state, to_go, order, console) }
     end
@@ -51,7 +53,9 @@ module ShopHelper
     Console.by_hours(region).each_with_index.map do |console, index|
       choices = console.default_choices
       available = console.available_in?(region)
+      sale = shop_sale(console, region)
       { console:, cell: shop_cell(console, index), yours: false, choices:, hours: console.hours_for(choices, region), to_go: 0,
+        sale:, was: (console.regular_hours_for(choices, region) if sale),
         state: available ? "locked" : "unavailable", color: console.default_color, order: nil,
         tag: available ? "" : shop_unavailable_tag(console, public: true) }
     end
@@ -106,6 +110,19 @@ module ShopHelper
   # "12 hrs"
   def shop_hours(hours)
     "#{project_hours(hours)} hrs"
+  end
+
+  # On sale where it ships (Console::SALES), for the tile's stamp and Clippy: the hours without the sale, for every
+  # way of picking it, and where. Nothing for someone an admin gave another seller's hours, who isn't paying the sale.
+  def shop_sale(console, region, user = nil)
+    return if !console.on_sale?(region) || !console.available_in?(region) || user&.seller_hours&.key?(console.id)
+
+    { was: console.regular_hours_table(region), where: Region.name(region) }
+  end
+
+  # A gift card size's face value in US dollars (its id), for Clippy to say: the shop's prices are otherwise hours.
+  def shop_card_usd(console, option, choice)
+    choice.id.to_i if console.gift_card? && option.id == "amount"
   end
 
   # What a choice adds against the option's default, in hours, with the tile's other choices as they are: "+7.5 hrs",
@@ -210,9 +227,10 @@ module ShopHelper
     project.user.seller_requests.order(:created_at).to_h { |ask| [ ask.prize, shop_ask_data(ask) ] }
   end
 
-  # The Seller row on the Customize panel: the console's store, or the seller you asked for and how it's going.
-  def shop_seller(console, ask)
-    return [ console.vendor.name, console.url ] if ask.nil? || %w[denied declined].include?(ask[:status])
+  # The Seller row on the Customize panel: who sells it as it's set up (its store, or a gift card's), or the seller you
+  # asked for and how it's going.
+  def shop_seller(console, ask, choices = {})
+    return [ console.seller_for(choices).name, console.url_for(choices) ] if ask.nil? || %w[denied declined].include?(ask[:status])
 
     [ "#{ask[:host]} · #{ask[:label]}", ask[:url] ]
   end
@@ -237,10 +255,10 @@ module ShopHelper
       console = tile[:console]
       { id: console.id, name: console.full, short: console.name, maker: console.maker, kind: console.kind, prize: console.prize?, screen: console.screen,
         blurb: console.blurb, image: image_path(console.image), alt: console.alt, site: console.site, vendor: console.vendor.name, url: console.url, cell: tile[:cell],
-        available: console.available_in?(region), sold_out: console.sold_out?,
+        available: console.available_in?(region), sold_out: console.sold_out?, sale: shop_sale(console, region, user),
         colors: console.colors.map { |color| { id: color.id, name: color.name, hex: color.hex, clear: color.clear } },
         options: console.options.map do |option|
-          { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name } } }
+          { id: option.id, label: option.label, default: option.default, choices: option.choices.map { |choice| { id: choice.id, name: choice.name, seller: choice.seller&.to_h, usd: shop_card_usd(console, option, choice) }.compact } }
         end,
         hours: user ? user.hours_table(console) : console.hours_table(region) }
     end
