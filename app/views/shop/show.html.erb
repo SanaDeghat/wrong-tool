@@ -9,7 +9,7 @@
 <% offers = public ? [] : current_user.seller_requests.offered.order(:decided_at) %>
 <% ship_status, ship_tone = shop_ship_status(@project) unless public %>
 <% asks = public ? {} : shop_asks_data(@project) %>
-<% seller_name, seller_url = shop_seller(yours[:console], asks[yours[:console].id]) %>
+<% seller_name, seller_url = shop_seller(yours[:console], asks[yours[:console].id], yours[:choices]) %>
 <% columns = ("A".."L").to_a %>
 <% selected_columns = shop_tile_columns(yours[:cell]) %>
 
@@ -121,23 +121,25 @@
             <% shelf.each_with_index do |tile, index| %>
               <% console = tile[:console] %>
               <%= form_with url: shop_path, method: :patch, class: "shop__tile", id: "shop-#{console.id}",
-                    data: { shop_target: "tile", console: console.id, group: (console.prize? ? "prize" : "more"), state: tile[:state], sold_out: ("" if console.sold_out?),
+                    data: { shop_target: "tile", console: console.id, group: (console.prize? ? "prize" : "more"), state: tile[:state], sold_out: ("" if console.sold_out?), sale: ("" if tile[:sale]),
                             yours: ("" if tile[:yours]), selected: ("" if tile == yours) }.compact do %>
                 <%= hidden_field_tag "project[prize]", console.id, id: "shop-#{console.id}-prize" %>
                 <% unavailable = tile[:state] == "unavailable" %>
                 <button class="shop__tile-button" data-action="click->shop#select"
-                        aria-label="<%= console.full %>, <%= unavailable ? shop_unavailable_tag(console, public:) : shop_hours(tile[:hours]) %>"
+                        aria-label="<%= console.full %>, <%= unavailable ? shop_unavailable_tag(console, public:) : shop_hours(tile[:hours]) %><%= ", on sale for a limited time, was #{shop_hours(tile[:was])}" if tile[:sale] %>"
                         aria-pressed="<%= tile[:yours] %>">
                   <span class="shop__tile-photo">
                     <%= image_tag console.image, alt: console.alt, class: "shop__tile-image" %>
                     <% if unavailable %><span class="shop__tile-na" aria-hidden="true"><%= shop_unavailable_stamp(console) %></span><% end %>
+                    <%# On sale here (Console::SALES): a stamp like the #N/A one, in green, for as long as the sale lasts. %>
+                    <span class="shop__tile-sale" aria-hidden="true"><b>SALE</b><small>LIMITED TIME</small></span>
                   </span>
                   <span class="shop__tile-name">
                     <span><%= console.full %></span>
                     <%= shop_icon(:flag, "shop__tile-flag") %>
                   </span>
                   <span class="shop__tile-foot">
-                    <b class="shop__tile-cost" data-shop-target="cost"><%= unavailable ? "#N/A" : shop_hours(tile[:hours]) %></b>
+                    <b class="shop__tile-cost" data-shop-target="cost"><% if tile[:sale] && !unavailable %><s class="shop__tile-was"><%= project_hours(tile[:was]) %></s> <% end %><%= unavailable ? "#N/A" : shop_hours(tile[:hours]) %></b>
                     <span class="shop__tile-tag" data-shop-target="tag"><%= tile[:tag] %></span>
                   </span>
                   <span class="shop__tile-corner"></span>

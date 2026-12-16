@@ -16,7 +16,7 @@ class ConsoleTest < ActiveSupport::TestCase
   end
 
   test "the holiday shelf goes past handhelds: a gift card, the Pocket, Switch 2, PS5 and Steam Deck" do
-    assert_equal({ "giftcard" => 2, "pocket" => 53, "switch2" => 100, "ps5" => 130, "steamdeck" => 158 },
+    assert_equal({ "giftcard" => 2, "pocket" => 53, "switch2" => 100, "ps5" => 130, "steamdeck" => 160 },
                  %w[giftcard pocket switch2 ps5 steamdeck].to_h { |id| [ id, Console.find(id).hours_for ] })
     assert_equal 20, Console.find("giftcard").hours_for("amount" => "100")
     assert_equal "Nintendo Switch 2", User.new(prize: "switch2").prize_name

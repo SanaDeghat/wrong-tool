@@ -46,7 +46,7 @@ class Order < ApplicationRecord
 
   # Where it's ordered from: "Miyoo's store", or the approved seller's site.
   def seller_name
-    seller_url == console.url ? console.vendor.name : URI(seller_url).host.to_s.delete_prefix("www.")
+    seller_url == console.url_for(prize_options) ? console.seller_for(prize_options).name : URI(seller_url).host.to_s.delete_prefix("www.")
   end
 
   # Why it can't be bought, as Clippy says it.
@@ -99,7 +99,7 @@ class Order < ApplicationRecord
       self.prize_options = console.choices_for(prize_options)
       self.prize_color = prize_color.presence || console.default_color.id
       self.hours = user.hours_for(console, prize_options)
-      self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url
+      self.seller_url ||= user.seller_requests.find_by(prize:, status: "approved")&.url || console.url_for(prize_options)
       self.address ||= user.address
     end
 

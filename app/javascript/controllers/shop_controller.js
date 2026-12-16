@@ -187,6 +187,22 @@ export default class extends Controller {
     return console.hours[key]
   }
 
+  // On sale (ShopHelper#shop_sale): the hours it'd take without the sale, picked as it is. Nothing if it isn't.
+  #wasOf(id, config = this.#config(id)) {
+    const console = this.#console(id)
+    if (!console.sale) return null
+    const options = { ...Object.fromEntries(console.options.map((option) => [ option.id, option.default ])), ...config.options }
+    return console.sale.was[Object.keys(options).sort().map((option) => `${option}=${options[option]}`).join("|")]
+  }
+
+  // What Clippy adds about a sale: what it was, and that it won't last.
+  #saleLine(id) {
+    const was = this.#available(id) && !this.ordersValue[id] ? this.#wasOf(id) : null
+    if (!was) return ""
+    return ` it's on sale in ${this.#console(id).sale.where} for a limited time: ${hrs(was)} hours down to ${hrs(this.#hoursOf(id))}. ` +
+           "when the sale ends it goes back up, so grab it while it lasts. :yay:"
+  }
+
   // The hours you've logged that you haven't spent: what's working towards the next thing.
   #unspent() {
     return Math.max(this.hoursValue - this.spentValue, 0)
@@ -260,7 +276,7 @@ export default class extends Controller {
     this.#render()
     this.tileTargets.find((tile) => tile.dataset.console === id)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
     this.#fx(`=HANDHELD("${id}")  →  ${this.#available(id) ? `${hrs(this.#hoursOf(id))} hrs` : "#N/A"}`)
-    if (say) this.#say(this.#lineFor(id))
+    if (say) this.#say(this.#lineFor(id) + this.#saleLine(id))
   }
 
   #step(by) {
@@ -281,6 +297,10 @@ export default class extends Controller {
     this.talk = talk
     this.marked = -1
     this.#renderChoices()
+    if (talk.startsWith("option:")) {
+      const option = this.#console(this.selected).options.find((option) => option.id === talk.slice(7))
+      if (option?.choices.some((choice) => choice.usd)) this.#say(this.#sizesLine(option))
+    }
     this.counterTarget.toggleAttribute("data-customizing", talk === "color" || talk.startsWith("option:"))
     this.askTarget.hidden = talk !== "seller"
     if (talk === "seller") this.askInputTarget.focus()
@@ -367,7 +387,8 @@ export default class extends Controller {
     if (!this.#available(id)) return
     const console = this.#console(id)
     const ask = this.#liveAsk(id)
-    const from = ask?.status === "approved" ? ask.host : console.vendor
+    const seller = console.options.map((option) => this.#choiceOf(id, option).seller).find(Boolean)
+    const from = ask?.status === "approved" ? ask.host : seller ? seller.name : console.vendor
     if (this.needsAddressValue) {
       this.#talkTo("address")
       this.#say("we need your address to post it. share it through hack club, then come back and buy it.")
@@ -461,6 +482,12 @@ export default class extends Controller {
     }
   }
 
+  // A gift card's sizes in dollars, at $5 an hour: "small is a $10 card, medium $25, ...".
+  #sizesLine(option) {
+    const sizes = option.choices.map((choice, index) => `${lower(choice.name)}${index ? "" : " is a"} $${choice.usd}${index ? "" : " card"}`)
+    return `${sizes.slice(0, -1).join(", ")} and ${sizes.at(-1)}. it's $5 an hour, so that's ${option.choices.map((choice) => hrs(choice.usd / 5)).join(", ")} hours.`
+  }
+
   async #setChoice(optionId, choiceId, { back = false } = {}) {
     if (this.ordersValue[this.selected]) return // bought as it is
     const id = this.selected
@@ -474,10 +501,11 @@ export default class extends Controller {
     if (back) this.#talkTo("main")
     this.#hop()
     const total = `${hrs(this.#hoursOf(id))} hours`
+    const named = choice.usd ? `${lower(choice.name)}: a $${choice.usd} card` : lower(choice.name)
     if (id === this.pickValue) {
-      if (await this.#save(id)) this.#say(`${lower(choice.name)}. that makes it ${total}. saved.`)
+      if (await this.#save(id)) this.#say(`${named}. that makes it ${total}. saved.`)
     } else {
-      this.#say(`${lower(choice.name)}. that makes it ${total}${this.publicValue ? "" : ", if you pick it"}.`)
+      this.#say(`${named}. that makes it ${total}${this.publicValue ? "" : ", if you pick it"}.`)
     }
   }
 
@@ -534,7 +562,10 @@ export default class extends Controller {
       tile.dataset.state = state
       tile.toggleAttribute("data-yours", id === this.pickValue)
       tile.toggleAttribute("data-selected", id === this.selected)
-      tile.querySelector("[data-shop-target='cost']").textContent = state === "unavailable" ? "#N/A" : `${hrs(this.#hoursOf(id))} hrs`
+      const cost = tile.querySelector("[data-shop-target='cost']")
+      const was = state === "unavailable" || this.ordersValue[id] ? null : this.#wasOf(id)
+      cost.replaceChildren(...(was ? [ element("s", { class: "shop__tile-was" }, hrs(was)), " " ] : []),
+        state === "unavailable" ? "#N/A" : `${hrs(this.#hoursOf(id))} hrs`)
       tile.querySelector("[data-shop-target='tag']").textContent = this.#tagOf(id)
       tile.querySelector("button").setAttribute("aria-pressed", id === this.pickValue)
     })
@@ -579,8 +610,10 @@ export default class extends Controller {
       return row
     }))
     const ask = this.#liveAsk(id)
-    this.sellerTarget.textContent = ask ? `${ask.host} · ${ask.label}` : console.vendor
-    this.sellerTarget.href = ask ? ask.url : console.url
+    // Who sells it as it's set up: a choice that's bought somewhere else (a gift card's store) says so.
+    const seller = console.options.map((option) => this.#choiceOf(id, option).seller).find(Boolean)
+    this.sellerTarget.textContent = ask ? `${ask.host} · ${ask.label}` : seller ? seller.name : console.vendor
+    this.sellerTarget.href = ask ? ask.url : seller ? seller.url : console.url
     const extras = console.options.map((option) => this.#choiceOf(id, option).id)
     this.costFormulaTarget.textContent = `=HOURS(${[ `"${id}"`, ...extras.map((extra) => `"${extra}"`) ].join(", ")})`
     this.customizeCostTarget.textContent = this.#available(id) ? `${hrs(this.#hoursOf(id))} hrs` : "#N/A"

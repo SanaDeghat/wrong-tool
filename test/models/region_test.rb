@@ -25,7 +25,7 @@ class RegionTest < ActiveSupport::TestCase
     assert_equal console.hours_table("in").values.min, console.hours_for({}, "in")
 
     deck = Console.find("steamdeck")
-    assert_equal 995.47, deck.price_for({ "storage" => "1tb" }, "uk")
+    assert_equal 987.25, deck.price_for({ "storage" => "1tb" }, "uk")
   end
 
   test "where its store won't ship, it isn't in the shop, but still shows the US hours" do
@@ -113,7 +113,7 @@ class RegionTest < ActiveSupport::TestCase
 
   test "the ROG Xbox Ally is each region's Xbox price, India included, with the Ally X as an upgrade" do
     ally = Console.find("rogally")
-    assert_equal({ "us" => 120, "ca" => 111, "uk" => 128, "eu" => 129, "au" => 128, "in" => 152 },
+    assert_equal({ "us" => 120, "ca" => 115, "uk" => 130, "eu" => 130, "au" => 130, "in" => 135 },
                  Region.ids.select { |region| ally.ships_to?(region) }.to_h { |region| [ region, ally.hours_for({}, region) ] })
     assert_not ally.ships_to?("xx")
     assert_equal 200, ally.hours_for({ "model" => "allyx" }, "us"), "$400 more, at $5 an hour"
@@ -121,9 +121,47 @@ class RegionTest < ActiveSupport::TestCase
     assert_nil ally.extras_label, "the Ally as it comes"
   end
 
+  test "from 60 hours, hours are rounded up to the next 5, everywhere and with every upgrade; under, as priced" do
+    Console::ALL.each do |console|
+      Region.ids.select { |region| console.ships_to?(region) }.each do |region|
+        console.hours_table(region).each do |key, hours|
+          assert_equal 0, hours % 5, "#{console.id} #{key} in #{region}: #{hours}" if hours >= Console::ROUND_UP_FROM
+        end
+      end
+    end
+    assert_equal [ 95, 115, 160 ], %w[switch2 ps5 steamdeck].map { |id| Console.find(id).hours_for({}, "ca") }
+    assert_equal 53, Console.find("pocket").hours_for, "under 60: as priced"
+    assert_equal 58, Console.find("pocket").hours_for({}, "uk"), "under 60: as priced"
+  end
+
+  test "on sale, it's the sale price where it's on sale, and only there; without the sale, what it was" do
+    ally = Console.find("rogally")
+    assert ally.on_sale?("in")
+    assert_not ally.on_sale?("us")
+    assert_equal 135, ally.hours_for({}, "in"), "₹59,990 at ASUS India"
+    assert_equal 155, ally.regular_hours_for({}, "in"), "₹69,990, Xbox's price"
+    assert_equal 120, ally.regular_hours_for({}, "us")
+    assert_equal ally.regular_hours_for({ "model" => "allyx" }, "in") - 80, ally.regular_hours_for({}, "in")
+  end
+
   test "a gift card can be for the Nintendo eShop, the same price as the rest" do
     card = Console.find("giftcard")
     assert_equal "Nintendo eShop", card.option("store").choice("nintendo").name
     assert_equal card.hours_for({ "store" => "steam", "amount" => "25" }), card.hours_for({ "store" => "nintendo", "amount" => "25" })
+  end
+
+  test "a gift card is bought from its store's own seller, and the order goes there" do
+    card = Console.find("giftcard")
+    assert_equal [ "Steam", "https://store.steampowered.com/digitalgiftcards/" ], [ card.seller_for.name, card.url_for ]
+    assert_equal [ "Steam", "Epic's retailers", "Nintendo's retailers" ],
+                 %w[steam epic nintendo].map { |store| card.seller_for("store" => store).name }
+    assert_nil card.option("store").choice("gog"), "GOG sells no gift cards"
+    assert_equal "https://www.nintendo.com/us/giftcards/", card.url_for("store" => "nintendo")
+    assert_equal Console.find("rg35xx").vendor, Console.find("rg35xx").seller_for("storage" => "128"), "a handheld's extras come from its maker"
+
+    user = users(:orpheus)
+    order = Order.new(user:, prize: "giftcard", prize_options: { store: "nintendo", amount: "25" })
+    order.valid?
+    assert_equal [ "https://www.nintendo.com/us/giftcards/", "Nintendo's retailers" ], [ order.seller_url, order.seller_name ]
   end
 end

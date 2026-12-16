@@ -253,8 +253,8 @@
       background: #171a21;
     }
 
-    img:nth-child(2) { background: linear-gradient(135deg, #86328a, #5c1f60); }
-    img:nth-child(3) { background: #2a2a2a; }
+    /* Steam, then Epic. */
+    img:nth-child(2) { background: #2a2a2a; }
   }
 
   .onboarding-prizes__more {

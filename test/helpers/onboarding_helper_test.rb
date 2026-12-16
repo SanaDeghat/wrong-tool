@@ -33,7 +33,7 @@ class OnboardingHelperTest < ActionView::TestCase
                    example: "sudo noclip, 3D horror, made in the terminal", hours: 55 }, pocket.slice(:name, :kind, :goal, :cheer, :need, :example, :hours))
     assert_equal [ 2, 10, 25, 30, 55, 100, 130, 160 ], prizes.map { |prize| prize[:hours] }, "estimates, rounded"
     gift = prizes.first
-    assert_equal [ "Gift cards", "for Steam, GOG, Epic or Nintendo", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
+    assert_equal [ "Gift cards", "for Steam, Epic or Nintendo", "Gift cards!", nil ], gift.values_at(:name, :kind, :cheer, :image)
     assert_equal "Someone can play it to the end. 1 person has played it.", gift[:need]
     assert_equal "People you've never met play it. Two ways there: a huge game that 25 strangers play, or any game that spreads to 500 players. " \
                  "It has to be your own game: ports of someone else's don't count.", prizes.last[:need]

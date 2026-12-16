@@ -13,9 +13,10 @@ class Console
     def label = name.downcase
   end
 
-  # One of a maker's extras: what it adds to the price (0 for what's included).
-  Choice = Data.define(:id, :name, :price) do
-    def initialize(id:, name:, price: 0) = super
+  # One of a maker's extras: what it adds to the price (0 for what's included), and, where picking it means buying
+  # from somewhere else (a gift card's store), who sells it: { name:, url: }.
+  Choice = Data.define(:id, :name, :price, :seller) do
+    def initialize(id:, name:, price: 0, seller: nil) = super(id:, name:, price:, seller: seller && Vendor.new(**seller))
   end
 
   # A choice to make, one way or another: storage, a bag. `default` is the choice you get without saying.
@@ -37,7 +38,8 @@ class Console
   # What each one costs delivered to a region, in US dollars, as it comes: the store's price plus its cheapest
   # shipping there, quoted at checkout on Dec 15, 2026 (Brazil stood in for the rest of the world; import tax that
   # comes due on delivery isn't in it, except ModRetro's, which includes it). The big consoles (Switch 2, PS5, Steam
-  # Deck) are each region's official store price instead, converted at that day's rates. A region that's missing is
+  # Deck, ROG Ally) are each region's official price instead, converted at Wise's mid-market rate on Dec 16, 2026
+  # (US$1 = C$1.44805, £0.784529, €0.937734, A$1.56605, ₹92.258; wise.com/rates). A region that's missing is
   # one its store won't ship to (or doesn't sell in): it isn't in the shop there. Sold out when checked (Mini Plus,
   # Pocket Classic, Flip 2): the store's shipping for what it sells like it.
   DELIVERED = {
@@ -59,14 +61,14 @@ class Console
     "giftcard" => { "us" => 10.00, "ca" => 10.00, "uk" => 10.00, "eu" => 10.00, "au" => 10.00, "in" => 10.00, "xx" => 10.00 },
     "pocket" => { "us" => 264.99, "ca" => 273.98, "uk" => 285.98, "eu" => 285.98, "au" => 289.98, "in" => 280.98 },
     # US$499.99, C$679.99, £419.99, €499.99, A$769.95. No official store in India.
-    "switch2" => { "us" => 499.99, "ca" => 471.56, "uk" => 540.66, "eu" => 537.69, "au" => 499.32 },
+    "switch2" => { "us" => 499.99, "ca" => 469.59, "uk" => 535.34, "eu" => 533.19, "au" => 491.65 },
     # US$649.99, C$819.99, £569.99, €649.99, A$999.95, ₹69,990.
-    "ps5" => { "us" => 649.99, "ca" => 568.65, "uk" => 733.76, "eu" => 699.00, "au" => 648.48, "in" => 759.19 },
+    "ps5" => { "us" => 649.99, "ca" => 566.27, "uk" => 726.54, "eu" => 693.15, "au" => 638.52, "in" => 758.63 },
     # US$789, C$1,129, £649, €779, A$1,199. Valve doesn't sell it in India.
-    "steamdeck" => { "us" => 789.00, "ca" => 782.94, "uk" => 835.47, "eu" => 837.73, "au" => 777.56 },
-    # Xbox's estimated retail price, Dec 16, 2026, at that day's rates: US$599.99, C$799.99, £499, €599, A$999, ₹69,990.
+    "steamdeck" => { "us" => 789.00, "ca" => 779.67, "uk" => 827.25, "eu" => 830.73, "au" => 765.62 },
+    # Xbox's estimated retail price: US$599.99, C$799.99, £499, €599, A$999, ₹69,990.
     # Sold in India, unlike the Steam Deck and Switch 2.
-    "rogally" => { "us" => 599.99, "ca" => 553.85, "uk" => 636.73, "eu" => 641.17, "au" => 639.44, "in" => 759.93 }
+    "rogally" => { "us" => 599.99, "ca" => 552.46, "uk" => 636.05, "eu" => 638.77, "au" => 637.91, "in" => 758.63 }
   }.freeze
 
   # The two we promised, as they come: 12 hours, and 20 in India, where shipping costs most (agreed with Kartikey,
@@ -74,6 +76,17 @@ class Console
   # one number.
   PRIZE_HOURS = { "in" => 20 }.freeze
   PRIZE_HOURS_DEFAULT = 12
+  # On sale: a region's store selling it below its price in DELIVERED, for now, in US dollars like DELIVERED. The
+  # shop prices it at the sale (price_for), shows what it was beside it and flags it limited time (ShopHelper#shop_sale).
+  # Orders keep the hours they were bought at, so take a sale out when it ends and nothing bought changes.
+  SALES = {
+    # ASUS India, Dec 16, 2026: ₹59,990 (M.R.P. ₹83,990; Xbox's price ₹69,990), at Wise's rate. No end date given.
+    "rogally" => { "in" => 650.24 }
+  }.freeze
+
+  # From this many hours, a console's hours are rounded up to the next 5 (hours_for): 111 is 115. Under it they're as
+  # priced, so the small ones, the Pocket and the two we promised keep their exact hours.
+  ROUND_UP_FROM = 60
 
   def initialize(id:, maker:, name:, short:, kind:, screen:, blurb:, image:, alt:, url:, colors:, price:, vendor:, options: [], prize: false)
     @id, @maker, @name, @short, @kind, @screen, @blurb, @image, @alt, @url = id, maker, name, short, kind, screen, blurb, image, alt, url
@@ -218,14 +231,18 @@ class Console
         price: 189.00, vendor: RETROID, options: [ RETROID_CASE ]),
     # The holiday round's shelf, past the handhelds (PagesHelper#hero_prizes): a gift card for the smallest games, up
     # to what a game that goes viral gets. Priced like everything else: its hours are its price in hours (Shop).
-    new(id: "giftcard", maker: "Steam, GOG, Epic or Nintendo", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
-        blurb: "A digital gift card for Steam, GOG, the Epic Games Store or the Nintendo eShop, sent to your email. Spend it on any game.",
+    new(id: "giftcard", maker: "Steam, Epic or Nintendo", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
+        blurb: "A digital gift card for Steam, the Epic Games Store or the Nintendo eShop, sent to your email. Spend it on any game.",
         image: "prizes/steam-logo.webp", alt: "The Steam logo",
         url: "https://store.steampowered.com/digitalgiftcards/",
         colors: [ { id: "digital", name: "Digital", hex: "#1b2838" } ],
         price: 10.00, vendor: VALVE,
-        options: [ { id: "store", label: "Store", choices: [ { id: "steam", name: "Steam" }, { id: "gog", name: "GOG" }, { id: "epic", name: "Epic Games" },
-                                                            { id: "nintendo", name: "Nintendo eShop" } ] },
+        # Each store is bought from somewhere of its own: Steam's from Steam, Epic's (Fortnite gift cards, for the Epic
+        # Games Store) and Nintendo's through retailers. No GOG: it sells no gift cards, only games given as gifts.
+        options: [ { id: "store", label: "Store", choices: [
+                     { id: "steam", name: "Steam" },
+                     { id: "epic", name: "Epic Games", seller: { name: "Epic's retailers", url: "https://www.epicgames.com/redeem" } },
+                     { id: "nintendo", name: "Nintendo eShop", seller: { name: "Nintendo's retailers", url: "https://www.nintendo.com/us/giftcards/" } } ] },
                    # The amount is its id in dollars, for whoever orders it; the shop only ever shows hours.
                    { id: "amount", label: "Size", choices: [ { id: "10", name: "Small" }, { id: "25", name: "Medium", price: 15 },
                                                              { id: "50", name: "Large", price: 40 }, { id: "100", name: "Extra large", price: 90 } ] } ]),
@@ -343,32 +360,72 @@ class Console
 
   # Its price with these choices (defaults for any not made), delivered to a region (DELIVERED), with its extras at
   # what its maker charges for them. Somewhere it doesn't ship, the United States' price, so it still shows hours.
-  def price_for(picked = {}, region = Region::DEFAULT)
-    extras = choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }
-    ((@delivered[region.to_s] || @delivered.fetch(Region::DEFAULT)) + extras).round(2)
-  end
+  def price_for(picked = {}, region = Region::DEFAULT) = priced(picked, region, true)
+
+  # What it'd cost without its sale (SALES): what the shop shows crossed out.
+  def regular_price_for(picked = {}, region = Region::DEFAULT) = priced(picked, region, false)
+
+  # Its sale price in a region (SALES), if it's on sale there.
+  def sale_price(region) = SALES.dig(id, region.to_s)
+
+  def on_sale?(region) = !sale_price(region).nil?
 
   # The hours it takes to afford, with these choices, in a region: its price in hours (Shop.hours_for). A prize is
   # PRIZE_HOURS as it comes (that's what we promised), and an extra on it adds what the extra costs, in hours (a
   # cheaper choice takes nothing off).
-  def hours_for(picked = {}, region = Region::DEFAULT)
-    return Shop.hours_for(price_for(picked, region)) unless prize?
+  def hours_for(picked = {}, region = Region::DEFAULT) = hours_priced(picked, region, true)
 
-    PRIZE_HOURS.fetch(region.to_s, PRIZE_HOURS_DEFAULT) + Shop.hours_for([ price_for(picked, region) - price_for({}, region), 0 ].max)
-  end
+  # The hours without its sale (SALES): what the shop shows crossed out.
+  def regular_hours_for(picked = {}, region = Region::DEFAULT) = hours_priced(picked, region, false)
+
+  # 111 → 115, 120 → 120: up to the next 5, from ROUND_UP_FROM; 59 and under as they are (53 stays 53).
+  def rounded(hours) = hours >= ROUND_UP_FROM ? (hours / 5.0).ceil * 5 : hours
 
   # Every way its options can be picked, and the hours each takes: { "bag=no|storage=64" => 12.0, ... }, keyed the
   # way shop_controller.js keys a pick, so the shop can total one without knowing what anything costs.
-  def hours_table(region = Region::DEFAULT)
+  def hours_table(region = Region::DEFAULT) = hours_table_priced(region, true)
+
+  # hours_table without its sale (SALES).
+  def regular_hours_table(region = Region::DEFAULT) = hours_table_priced(region, false)
+
+  private
+
+  # price_for, hours_for and hours_table, with or without a sale. (Positional, so a braceless hash of choices, as in
+  # hours_for("amount" => "100"), is never read as keywords.)
+  def priced(picked, region, sale)
+    extras = choices_for(picked).sum { |option_id, choice_id| option(option_id).choice(choice_id).price }
+    base = (sale && sale_price(region)) || @delivered[region.to_s] || @delivered.fetch(Region::DEFAULT)
+    (base + extras).round(2)
+  end
+
+  def hours_priced(picked, region, sale)
+    return rounded(Shop.hours_for(priced(picked, region, sale))) unless prize?
+
+    rounded(PRIZE_HOURS.fetch(region.to_s, PRIZE_HOURS_DEFAULT) + Shop.hours_for([ priced(picked, region, sale) - priced({}, region, sale), 0 ].max))
+  end
+
+  def hours_table_priced(region, sale)
     combinations = options.reduce([ {} ]) do |picks, option|
       picks.flat_map { |picked| option.choices.map { |choice| picked.merge(option.id => choice.id) } }
     end
-    combinations.to_h { |picked| [ self.class.choices_key(picked), hours_for(picked, region) ] }
+    combinations.to_h { |picked| [ self.class.choices_key(picked), hours_priced(picked, region, sale) ] }
   end
+
+  public
 
   # "bag=no|storage=64": choices in one string, options in order.
   def self.choices_key(picked)
     picks(picked).sort.map { |option, choice| "#{option}=#{choice}" }.join("|")
+  end
+
+  # Who sells it with these choices, and the link to buy it there: its maker's store, unless a choice says otherwise
+  # (a gift card's store).
+  def seller_for(picked = {})
+    choices_for(picked).filter_map { |option_id, choice_id| option(option_id).choice(choice_id).seller }.first || vendor
+  end
+
+  def url_for(picked = {})
+    (chosen = seller_for(picked)) == vendor ? url : chosen.url
   end
 
   # "anbernic.com": where it's ordered from, for the formula bar.
