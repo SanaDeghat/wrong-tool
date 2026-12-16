@@ -86,9 +86,9 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select "#shop-miyoo[data-yours][data-state=locked] .shop__tile-button[aria-pressed=true]"
     assert_select "#shop-rg35xxsp:not([data-yours]) .shop__tile-button[aria-pressed=false]"
     # The two we promised first, then the rest by hours, three columns each from A4.
-    assert_equal %w[rg35xx miyoo giftcard rg28xx v90s rg35xxsp miyooflip rg34xxsp rgdsplus rpclassic chromatic rpduolite rp5 rpflip2 pocket switch2 ps5 steamdeck], css_select(".shop__tile").map { |tile| tile["data-console"] }
+    assert_equal %w[rg35xx miyoo giftcard rg28xx v90s rg35xxsp miyooflip rg34xxsp rgdsplus rpclassic chromatic rpduolite rp5 rpflip2 pocket switch2 rogally ps5 steamdeck], css_select(".shop__tile").map { |tile| tile["data-console"] }
     assert_select ".shop__shelf-head", 0, "no headings over the shelf"
-    assert_equal %w[A4 D4 H4 K4 N4 Q4 T4 W4 Z4 AC4 AF4 AI4 AL4 AO4 AR4 AU4 AX4 BA4], css_select("[data-controller=shop]").first["data-shop-consoles-value"].then { |json| JSON.parse(json).map { |console| console["cell"] } }, "a column of empty cells after the prizes"
+    assert_equal %w[A4 D4 H4 K4 N4 Q4 T4 W4 Z4 AC4 AF4 AI4 AL4 AO4 AR4 AU4 AX4 BA4 BD4], css_select("[data-controller=shop]").first["data-shop-consoles-value"].then { |json| JSON.parse(json).map { |console| console["cell"] } }, "a column of empty cells after the prizes"
     assert_select ".shop__tile[data-group=prize] + .shop__shelf-gap", "or swap for one of these"
     assert_select ".shop__title", "Shop"
     assert_select ".shop__keeper-label", "CLIPPY"

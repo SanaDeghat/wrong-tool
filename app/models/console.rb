@@ -63,7 +63,10 @@ class Console
     # US$649.99, C$819.99, £569.99, €649.99, A$999.95, ₹69,990.
     "ps5" => { "us" => 649.99, "ca" => 568.65, "uk" => 733.76, "eu" => 699.00, "au" => 648.48, "in" => 759.19 },
     # US$789, C$1,129, £649, €779, A$1,199. Valve doesn't sell it in India.
-    "steamdeck" => { "us" => 789.00, "ca" => 782.94, "uk" => 835.47, "eu" => 837.73, "au" => 777.56 }
+    "steamdeck" => { "us" => 789.00, "ca" => 782.94, "uk" => 835.47, "eu" => 837.73, "au" => 777.56 },
+    # Xbox's estimated retail price, Dec 16, 2026, at that day's rates: US$599.99, C$799.99, £499, €599, A$999, ₹69,990.
+    # Sold in India, unlike the Steam Deck and Switch 2.
+    "rogally" => { "us" => 599.99, "ca" => 553.85, "uk" => 636.73, "eu" => 641.17, "au" => 639.44, "in" => 759.93 }
   }.freeze
 
   # The two we promised, as they come: 12 hours, and 20 in India, where shipping costs most (agreed with Kartikey,
@@ -91,6 +94,8 @@ class Console
   NINTENDO = { name: "Nintendo's store", url: "https://www.nintendo.com" }.freeze
   PLAYSTATION = { name: "PlayStation Direct", url: "https://direct.playstation.com" }.freeze
   VALVE = { name: "Steam", url: "https://store.steampowered.com" }.freeze
+  # The ROG Xbox Ally is sold through retailers: Xbox's page has each region's price and where to buy it.
+  XBOX = { name: "Xbox's retailers", url: "https://www.xbox.com" }.freeze
   # Anbernic sells the same card upgrades across its consoles (a second card, in the box with the one it comes with),
   # and a bag for each as its own $9.99 product.
   ANBERNIC_CARDS = { id: "storage", label: "SD Card",
@@ -213,13 +218,14 @@ class Console
         price: 189.00, vendor: RETROID, options: [ RETROID_CASE ]),
     # The holiday round's shelf, past the handhelds (PagesHelper#hero_prizes): a gift card for the smallest games, up
     # to what a game that goes viral gets. Priced like everything else: its hours are its price in hours (Shop).
-    new(id: "giftcard", maker: "Steam, GOG or Epic", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
-        blurb: "A digital gift card for Steam, GOG or the Epic Games Store, sent to your email. Spend it on any game.",
+    new(id: "giftcard", maker: "Steam, GOG, Epic or Nintendo", name: "gift card", short: "Gift card", kind: "gift_card", screen: nil,
+        blurb: "A digital gift card for Steam, GOG, the Epic Games Store or the Nintendo eShop, sent to your email. Spend it on any game.",
         image: "prizes/steam-logo.webp", alt: "The Steam logo",
         url: "https://store.steampowered.com/digitalgiftcards/",
         colors: [ { id: "digital", name: "Digital", hex: "#1b2838" } ],
         price: 10.00, vendor: VALVE,
-        options: [ { id: "store", label: "Store", choices: [ { id: "steam", name: "Steam" }, { id: "gog", name: "GOG" }, { id: "epic", name: "Epic Games" } ] },
+        options: [ { id: "store", label: "Store", choices: [ { id: "steam", name: "Steam" }, { id: "gog", name: "GOG" }, { id: "epic", name: "Epic Games" },
+                                                            { id: "nintendo", name: "Nintendo eShop" } ] },
                    # The amount is its id in dollars, for whoever orders it; the shop only ever shows hours.
                    { id: "amount", label: "Size", choices: [ { id: "10", name: "Small" }, { id: "25", name: "Medium", price: 15 },
                                                              { id: "50", name: "Large", price: 40 }, { id: "100", name: "Extra large", price: 90 } ] } ]),
@@ -247,7 +253,17 @@ class Console
         url: "https://store.steampowered.com/steamdeck",
         colors: [ { id: "black", name: "Black", hex: "#2a2a2a" } ],
         price: 789.00, vendor: VALVE,
-        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 160 } ] } ])
+        options: [ { id: "storage", label: "Storage", choices: [ { id: "512", name: "512GB" }, { id: "1tb", name: "1TB", price: 160 } ] } ]),
+    # The Ally X is the upgrade: 24GB and 1TB for $400 more, what it costs over the Ally in the US. It only comes in
+    # black (the Ally only in white), which its choice says, so whoever orders it knows.
+    new(id: "rogally", maker: "ASUS", name: "ROG Xbox Ally", short: "ROG Ally", kind: "handheld", screen: "7″",
+        blurb: "A Windows handheld built with Xbox: a 7-inch 120Hz screen, Xbox controls, and your PC games and Game Pass on it.",
+        image: "prizes/rog-xbox-ally.webp", alt: "ASUS ROG Xbox Ally handheld in white",
+        url: "https://www.xbox.com/en-US/handhelds/rog-xbox-ally",
+        colors: [ { id: "white", name: "White", hex: "#f2f2f0" } ],
+        price: 599.99, vendor: XBOX,
+        options: [ { id: "model", label: "Model", choices: [ { id: "ally", name: "Ally: 16GB, 512GB" },
+                                                             { id: "allyx", name: "Ally X upgrade: black, 24GB, 1TB", price: 400 } ] } ])
   ].freeze
 
   def self.ids = ALL.map(&:id)
