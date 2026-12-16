@@ -31,6 +31,15 @@ class User < ApplicationRecord
     saved.find { |project| project.id == current_project_id } || saved.last
   end
 
+  # In this round of wrong tool (Program::DATES): you pledged a game since it started (onboarding, or another game), or
+  # you've built since it started, which is how someone from the first round who kept going on their game counts.
+  # Clippy's nudges and cheers are only for you if you are: someone from the first round who hasn't come back hears
+  # once that it's back (bin/rails relaunch:welcome_back) and nothing else.
+  def in_this_round?
+    start = Program::DATES.begin
+    projects.any? { |project| project.persisted? && project.signed_on >= start } || hours_in(start..).positive?
+  end
+
   # Opening one of your projects makes it the one you're on.
   def switch_to!(project)
     update_column(:current_project_id, project.id) unless current_project_id == project.id

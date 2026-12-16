@@ -77,11 +77,12 @@ class Nudge::Context
     user.slack_dmed_at.present? && user.slack_dmed_at > now - Nudge::MESSAGE_GAP
   end
 
-  # Until their deadline (Project#program_dates), not quiet hours, Clippy not stopped and not just heard from, under
+  # In this round (User#in_this_round?), until their deadline (Project#program_dates), not quiet hours, Clippy not
+  # stopped and not just heard from, under
   # the caps, and they haven't built today already. Cheers aren't counted against the caps: they're earned, and they only go once the day's
   # building is done.
   def may_nudge?
-    return false unless project.program_dates.cover?(today) && reachable?
+    return false unless project.program_dates.cover?(today) && reachable? && user.in_this_round?
     return false if quiet? || just_messaged? || sent_today.exists?
     return false if user.nudges.delivered.where.not(kind: "cheer").where(sent_at: now - 7.days..).count >= Nudge::WEEKLY_CAP
     minutes_today < Nudge::REWARD_MINUTES
@@ -90,7 +91,7 @@ class Nudge::Context
   # A cheer for built_on is still owed: before their deadline, Clippy not stopped, the day's still today or yesterday
   # with its 20 minutes still there, and no cheer for that day, or any today, yet.
   def cheer_due?
-    return false unless built_on && project.program_dates.cover?(today) && reachable?
+    return false unless built_on && project.program_dates.cover?(today) && reachable? && user.in_this_round?
     return false if !(today - 1..today).cover?(built_on) || minutes_on(built_on) < Nudge::REWARD_MINUTES
     cheers = user.nudges.delivered.cheers
     !cheers.where(built_on:).or(cheers.where(sent_at: local_now.beginning_of_day..)).exists?

@@ -5,7 +5,7 @@ orpheus:
   idea: a rhythm game
   pace_minutes: 45
   build_time: evening
-  signed_on: 2026-09-30
+  signed_on: 2026-12-14
 
 ana:
   user: ana
@@ -14,5 +14,5 @@ ana:
   idea: pong
   pace_minutes: 20
   build_time: after school
-  signed_on: 2026-09-30
+  signed_on: 2026-12-14
   buddy_code: k3j9x2qa
