@@ -204,20 +204,21 @@
     white-space: nowrap;
   }
 
-  /* Under what Clippy says: another game, for more hours. */
+  /* Another game, for more hours: up in the corner, across from CLIPPY, so it never takes room from the answers. */
   .shop__new-game {
-    --icon-size: 18px;
+    --icon-size: 16px;
 
-    align-self: flex-start;
-    block-size: 34px;
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 14px;
+    block-size: 28px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-block-start: 8px;
-    padding: 0 16px 0 12px;
-    border-radius: 17px;
+    gap: 5px;
+    padding: 0 12px 0 9px;
+    border-radius: 14px;
     background: var(--sky-200);
-    font: 500 14px var(--font-chrome);
+    font: 500 13px var(--font-chrome);
     text-decoration: none;
 
     &,
@@ -723,6 +724,7 @@
 
   /* C12:H20: what Clippy says, typed out, and your answers under it. */
   .shop__keeper {
+    position: relative;
     grid-column: 3 / 9;
     grid-row: 12 / 21;
     display: flex;
@@ -732,6 +734,14 @@
     padding: 14px 18px 10px;
     border: 2px solid var(--text-primary);
     background: var(--white);
+    /* A long line and a long list of answers can be more than fits: it scrolls, and nothing squashes or covers
+       anything else. */
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    > * {
+      flex-shrink: 0;
+    }
   }
 
   .shop__keeper-label {
@@ -1360,6 +1370,13 @@
     .shop__keeper-label {
       padding: 1px 6px;
       font-size: 10px;
+    }
+
+    .shop__new-game {
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      block-size: 24px;
+      font-size: 12px;
     }
 
     .shop__say {

@@ -48,6 +48,38 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".shop__region-select option[selected]", "India", "not a region: nothing changes"
   end
 
+  test "an admin can see the shop as if it shipped elsewhere, for the session; buying's still for their address" do
+    admins, Rails.configuration.x.admin_slack_ids = Rails.configuration.x.admin_slack_ids, [ "U0ORPHEUS" ]
+    sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
+
+    get shop_path, params: { as_region: "in" }
+    assert_redirected_to shop_path
+    get shop_path
+    assert_select ".shop__stat--region .shop__stat-label", "SHIPS TO · ADMIN VIEW"
+    assert_select "a.app-bar__staff-link[href=?]", admin_root_path, "Admin"
+    assert_select ".shop__region-select option[selected]", "India"
+    assert_select "#shop-switch2[data-state=unavailable] .shop__tile-cost", "#N/A", "as India sees it"
+    assert_select "#shop-rogally[data-sale]"
+    assert_equal "us", users(:orpheus).reload.region, "their own region's as it was"
+
+    get shop_path, params: { as_region: "" }
+    get shop_path
+    assert_select ".shop__stat--region .shop__stat-label", "SHIPS TO"
+    assert_select ".shop__region-select option[selected]", /United States/
+    assert_select "#shop-switch2[data-state=unavailable]", 0
+  ensure
+    Rails.configuration.x.admin_slack_ids = admins
+  end
+
+  test "someone who isn't an admin can't pick where it ships" do
+    sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS"))
+    get shop_path, params: { as_region: "in" }
+    assert_response :success
+    assert_select ".shop__region-select", 0
+    assert_select "#shop-switch2[data-state=unavailable]", 0
+    assert_select ".app-bar__staff-link", 0
+  end
+
   test "yours ships to your address's country, in its hours, and buying spends them" do
     india = { "street_address" => "1 MG Road", "locality" => "Bengaluru", "postal_code" => "560001", "country" => "IN" }
     sign_in_as(mock_hack_club_auth(uid: users(:orpheus).hca_id, slack_id: "U0ORPHEUS", address: india))

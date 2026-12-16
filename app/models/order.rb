@@ -41,6 +41,8 @@ class Order < ApplicationRecord
 
   # "Miyoo Mini Plus in gray, 64GB", as it was bought.
   def configuration
+    return console.card_label(prize_options) if console.gift_card? # "$15 Epic Games gift card": the store and amount to buy
+
     [ "#{console.full} in #{color.label}", console.extras_label(prize_options) ].compact.join(", ")
   end
 

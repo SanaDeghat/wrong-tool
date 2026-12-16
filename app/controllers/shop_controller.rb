@@ -3,6 +3,7 @@
 # Anyone can look: without a project it's the public shop, every console as it comes, to browse and try colours on.
 class ShopController < ApplicationController
   before_action :require_project, except: :show
+  before_action :admin_region, only: %i[show update]
 
   # Your hours, as of the last sync (a sync's queued if it's time); or, without a project, the public shop.
   def show
@@ -42,6 +43,19 @@ class ShopController < ApplicationController
   end
 
   private
+    # An admin can see the shop as if it shipped to another region, to check what people there see: ?as_region=in,
+    # kept for the session (blank goes back to their address). Only the shop page and picking use it; buying is
+    # always for where they live.
+    def admin_region
+      return unless current_user&.admin?
+
+      if params.key?(:as_region)
+        session[:admin_shop_region] = (params[:as_region] if Region.valid?(params[:as_region]))
+        return redirect_to shop_path
+      end
+      Current.admin_shop_region = session[:admin_shop_region] if Region.valid?(session[:admin_shop_region])
+    end
+
     def require_project
       @project = current_user&.project
       redirect_to onboarding_path unless @project

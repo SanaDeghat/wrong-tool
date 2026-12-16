@@ -80,11 +80,20 @@
         <%# G1:H2, where it all ships to: the hours on every tile are for getting it there (Region). Yours is your
             address's country; someone just looking picks theirs, and the shelf comes back in its hours. %>
         <div class="shop__stat shop__stat--region">
-          <span class="shop__stat-label">SHIPS TO</span>
+          <span class="shop__stat-label">SHIPS TO<%= " · ADMIN VIEW" if Current.admin_shop_region %></span>
           <% if public %>
             <%= form_with url: shop_path, method: :get, class: "shop__region-form" do |form| %>
               <%= form.select :region, Region::NAMES.map { |id, name| [ name, id ] }, { selected: region },
                     class: "shop__region-select", aria: { label: "Where it ships to" }, data: { action: "change->shop#region" } %>
+              <noscript><%= form.submit "Go" %></noscript>
+            <% end %>
+          <% elsif current_user.admin? %>
+            <%# Admins: see the shop as if it shipped elsewhere (ShopController#admin_region). Buying still uses their address. %>
+            <%= form_with url: shop_path, method: :get, class: "shop__region-form",
+                  title: "Admins only: see the shop as people there see it. Buying still uses your own address." do |form| %>
+              <%= form.select :as_region, [ [ "#{Region.name(current_user.home_region)} (yours)", "" ] ] + Region::NAMES.map { |id, name| [ name, id ] },
+                    { selected: Current.admin_shop_region.to_s }, class: "shop__region-select",
+                    aria: { label: "See the shop as if it shipped to" }, data: { action: "change->shop#region" } %>
               <noscript><%= form.submit "Go" %></noscript>
             <% end %>
           <% else %>

@@ -311,13 +311,15 @@ export default class extends Controller {
     const console = this.#console(id)
     const state = this.#stateOf(id)
     const cost = `${hrs(this.#hoursOf(id))} hours`
+    // Signed in, they can send a link to a seller that has it (#askSeller): approved, it's in the shop for them.
+    const other = this.publicValue ? "" : this.#liveAsk(id) ? ` your link to ${this.#liveAsk(id).host}'s ${this.#liveAsk(id).label}.` : " know a seller that has it? send a link with another seller."
     if (state === "unavailable" && console.sold_out) {
-      return `the ${console.short} is sold out right now, so it's not in the shop. pick another one for now.`
+      return `the ${console.short} is sold out right now, so it's not in the shop. pick another one for now.${other}`
     }
     if (state === "unavailable") {
       const where = this.publicValue ? "there" : "to you"
       return `the ${console.short}'s store doesn't ship ${where}, so it's not in the shop${this.publicValue ? " for that region" : " for you"}. ` +
-             "if we can't get a prize to you, you'll get a grant to buy it locally."
+             `if we can't get a prize to you, you'll get a grant to buy it locally.${other}`
     }
     if (this.publicValue) return `${console.short}: ${cost} of building.`
     if (state === "shipping") {
@@ -339,7 +341,8 @@ export default class extends Controller {
     const id = this.selected
     const console = this.#console(id)
     const config = this.#config(id)
-    const back = { icon: "back", label: "back", run: () => this.#talkTo("main") }
+    // Back to the tile, and Clippy back to what he says about it, so the last answer doesn't hang over the list.
+    const back = { icon: "back", label: "back", run: () => { this.#talkTo("main"); this.#say(this.#lineFor(id) + this.#saleLine(id)) } }
 
     if (this.talk === "color") {
       return [
@@ -368,7 +371,14 @@ export default class extends Controller {
     console.options.forEach((option) => {
       list.push({ icon: ICON_FOR[option.id] ?? "extra", label: lower(this.#choiceOf(id, option).name), run: () => this.#talkTo(`option:${option.id}`) })
     })
-    if (this.#stateOf(id) === "unavailable") return list
+    if (this.#stateOf(id) === "unavailable") {
+      // Sold out, or not shipped to them: another seller that has it is the way in (approved, it's in the shop).
+      if (!this.publicValue) {
+        const ask = this.#liveAsk(id)
+        list.push({ icon: "store", label: ask ? `another seller: ${ask.label}` : (console.sold_out ? "another seller that has it" : "another seller that ships to you"), run: () => this.#askSeller() })
+      }
+      return list
+    }
     if (this.publicValue) {
       list.push({ icon: "flag", tone: "pick", label: "start building", run: () => window.Turbo ? window.Turbo.visit(this.startUrlValue) : window.location.assign(this.startUrlValue) })
       return list
@@ -446,7 +456,12 @@ export default class extends Controller {
     }
     this.#talkTo("seller")
     const before = ask?.status === "denied" ? `${ask.host} didn't work out. ` : ask?.status === "declined" ? `you kept ${console.vendor} last time. ` : ""
-    this.#say(`${before}paste a link to the ${console.short} at a seller nearer you, so it gets to you without customs. same console, same spec. someone checks it. heads up: other sellers have their own rate, so it can take more hours from there.`)
+    if (!this.#available(this.selected)) {
+      const why = console.sold_out ? `${console.vendor} is sold out` : `${console.vendor} doesn't ship to you`
+      this.#say(`${before}${why}, but another seller might have it. paste a link to the ${console.short} there: same console, same spec. someone checks it, and once it's approved it's in your shop.`)
+      return
+    }
+    this.#say(`${before}paste a link to the ${console.short} at a seller nearer you, so it gets to you without customs. same console, same spec. someone checks it.`)
   }
 
   #answer(index) {
@@ -483,9 +498,13 @@ export default class extends Controller {
   }
 
   // A gift card's sizes in dollars, at $5 an hour: "small is a $10 card, medium $25, ...".
+  // The dollars come from the hours ($5 each: a card's price is its face value), so a small Epic card says $15.
   #sizesLine(option) {
-    const sizes = option.choices.map((choice, index) => `${lower(choice.name)}${index ? "" : " is a"} $${choice.usd}${index ? "" : " card"}`)
-    return `${sizes.slice(0, -1).join(", ")} and ${sizes.at(-1)}. it's $5 an hour, so that's ${option.choices.map((choice) => hrs(choice.usd / 5)).join(", ")} hours.`
+    const id = this.selected
+    const config = this.#config(id)
+    const hours = option.choices.map((choice) => this.#hoursOf(id, { ...config, options: { ...config.options, [option.id]: choice.id } }))
+    const sizes = option.choices.map((choice, index) => `${lower(choice.name)}${index ? "" : " is a"} $${hours[index] * 5}${index ? "" : " card"}`)
+    return `${sizes.slice(0, -1).join(", ")} and ${sizes.at(-1)}. it's $5 an hour, so that's ${hours.map(hrs).join(", ")} hours.`
   }
 
   async #setChoice(optionId, choiceId, { back = false } = {}) {
@@ -501,11 +520,12 @@ export default class extends Controller {
     if (back) this.#talkTo("main")
     this.#hop()
     const total = `${hrs(this.#hoursOf(id))} hours`
-    const named = choice.usd ? `${lower(choice.name)}: a $${choice.usd} card` : lower(choice.name)
+    const named = choice.usd ? `${lower(choice.name)}: a $${this.#hoursOf(id) * 5} card` : lower(choice.name)
+    const note = choice.note ? ` ${choice.note}` : ""
     if (id === this.pickValue) {
-      if (await this.#save(id)) this.#say(`${named}. that makes it ${total}. saved.`)
+      if (await this.#save(id)) this.#say(`${named}. that makes it ${total}. saved.${note}`)
     } else {
-      this.#say(`${named}. that makes it ${total}${this.publicValue ? "" : ", if you pick it"}.`)
+      this.#say(`${named}. that makes it ${total}${this.publicValue ? "" : ", if you pick it"}.${note}`)
     }
   }
 

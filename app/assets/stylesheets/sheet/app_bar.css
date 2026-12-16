@@ -429,6 +429,24 @@
     margin-inline-start: 8px;
   }
 
+  /* Staff only: Admin or Review, a quiet text link like Sign in. */
+  .app-bar__staff-link {
+    flex: none;
+    display: flex;
+    align-items: center;
+    block-size: 40px;
+    margin-inline-start: 8px;
+    padding-inline: 14px;
+    border-radius: 20px;
+    color: var(--blue-700);
+    font: 500 14px var(--font-chrome);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--hover-chrome);
+    }
+  }
+
   .app-bar__sign-in-button {
     block-size: 40px;
     padding-inline: 16px;

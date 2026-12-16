@@ -29,4 +29,15 @@ module ApplicationHelper
     tag.span(class: [ "onboarding-mascot__sprite", class_name ], aria: { hidden: true }, data:,
              style: "background-image: url(#{image_path("mascot/clippy.webp")})")
   end
+
+  # Where staff go from the app bar: admins and shop staff to Admin (whose nav leads on to Review), reviewers and
+  # fraud reviewers to the review queue. Nil for everyone else, and on the pages it would lead to.
+  def staff_link(user)
+    return if user.nil? || request.path.start_with?("/admin", "/review")
+
+    if user.shop_staff? then { label: "Admin", path: admin_root_path, title: "Orders, sellers and everything else staff do" }
+    elsif user.reviewer? then { label: "Review", path: review_root_path, title: "The review queue" }
+    elsif user.fraud_reviewer? then { label: "Fraud check", path: review_root_path(queue: "fraud"), title: "The fraud queue" }
+    end
+  end
 end

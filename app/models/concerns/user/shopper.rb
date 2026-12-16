@@ -48,6 +48,11 @@ module User::Shopper
   # Where your prizes ship to (Region), from your address's country: what everything in the shop costs you goes by
   # it. Without an address yet, the United States, until Hack Club shares one.
   def region
+    Current.admin_shop_region || home_region
+  end
+
+  # Where your address is, whatever an admin's looking at the shop as (Current.admin_shop_region).
+  def home_region
     fields = address.is_a?(Hash) ? address : User.address_from(address)
     Region.for_country(fields&.dig("country"))
   end
@@ -155,8 +160,14 @@ module User::Shopper
   # Its store ships it to where you live (Console#ships_to?): if not, it isn't in the shop for you.
   def ships_here?(console) = console.ships_to?(region)
 
-  # In the shop for you, to pick or buy (Console#available_in?): in stock, and it ships to where you live.
-  def can_get?(console) = console.available_in?(region)
+  # In the shop for you, to pick or buy: in stock and its store ships to where you live (Console#available_in?), or
+  # an admin approved another seller for it, which is where it'd come from instead (sold out or not shipped here).
+  def can_get?(console) = console.available_in?(region) || approved_seller?(console)
+
+  def approved_seller?(console)
+    @approved_sellers ||= seller_requests.where(status: "approved").pluck(:prize).to_set
+    @approved_sellers.include?(console.id)
+  end
 
   private
     def drop_picks_of_other_console
